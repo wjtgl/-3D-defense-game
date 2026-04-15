@@ -2,48 +2,31 @@ using UnityEngine;
 
 public class Bullet : MonoBehaviour
 {
+    public float speed = 50f;
+    public int damage = 20;
     private Transform target;
-    public float speed = 70f;
-    public int damage = 10;
 
-    public void Seek(Transform _target)
-    {
-        target = _target;
-    }
+    public void Seek(Transform _target) { target = _target; }
+
     void Update()
     {
-        if (target == null)
-        {
-            Destroy(gameObject);
-            return;
-        }
+        if (target == null) { Destroy(gameObject); return; }
 
-        // 타겟 방향으로 이동
         Vector3 dir = target.position - transform.position;
-        float distanceThisFrame = speed * Time.deltaTime;
-
-        // 목표에 도달했는지 확인
-        if (dir.magnitude <= distanceThisFrame)
-        {
-            HitTarget();
-            return;
-        }
-
-        transform.Translate(dir.normalized * distanceThisFrame, Space.World);
-        transform.LookAt(target);
+        transform.Translate(dir.normalized * speed * Time.deltaTime, Space.World);
     }
 
-    void HitTarget()
+    // 몬스터의 Collider와 부딪히는 순간 호출
+    void OnTriggerEnter(Collider other)
     {
-       
-
-        // 데미지 전달
-        Enemy e = target.GetComponent<Enemy>();
-        if (e != null)
+        if (other.CompareTag("Enemy"))
         {
-            e.TakeDamage(damage);
+            Enemy enemy = other.GetComponent<Enemy>();
+            if (enemy != null)
+            {
+                enemy.TakeDamage(damage);
+            }
+            Destroy(gameObject); // 총알 삭제
         }
-
-        Destroy(gameObject);
     }
 }

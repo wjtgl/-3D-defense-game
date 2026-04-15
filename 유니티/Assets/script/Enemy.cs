@@ -2,15 +2,10 @@ using UnityEngine;
 
 public class Enemy : MonoBehaviour
 {
-    public float startHealth = 100f;
-    private float health;
-    public int worth = 50; // 죽었을 때 주는 돈
+    public float health = 100f;
+    public int moneyValue = 50; // 죽었을 때 주는 골드
 
-    void Start()
-    {
-        health = startHealth;
-    }
-
+    // 총알이 트리거로 설정되어 있을 때 호출됨
     public void TakeDamage(float amount)
     {
         health -= amount;
@@ -23,9 +18,8 @@ public class Enemy : MonoBehaviour
 
     void Die()
     {
-        // 여기서 인벤토리/경제 시스템에 돈을 추가하는 로직을 넣으세요
-        // PlayerStats.Money += worth; 
-
+        // 여기에 사망 파티클이나 효과음 추가
+        Debug.Log("몬스터 처치!");
         Destroy(gameObject);
     }
 }
