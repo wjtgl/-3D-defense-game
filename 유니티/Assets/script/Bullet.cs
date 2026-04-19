@@ -16,17 +16,13 @@ public class Bullet : MonoBehaviour
         transform.Translate(dir.normalized * speed * Time.deltaTime, Space.World);
     }
 
-    // 몬스터의 Collider와 부딪히는 순간 호출
     void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Enemy"))
         {
-            Enemy enemy = other.GetComponent<Enemy>();
-            if (enemy != null)
-            {
-                enemy.TakeDamage(damage);
-            }
-            Destroy(gameObject); // 총알 삭제
+            Enemy e = other.GetComponent<Enemy>();
+            if (e != null) e.TakeDamage(damage);
+            Destroy(gameObject);
         }
     }
 }

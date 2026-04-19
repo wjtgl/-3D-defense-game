@@ -1,57 +1,60 @@
-using Unity.Android.Gradle;
-using UnityEditor.Rendering;
+
 using UnityEngine;
 
 public class Turret : MonoBehaviour
 {
-    public float range = 15f;        // 사거리 (Collider와 맞추기)
-    public Transform partToRotate;   // 회전할 포탑의 윗부분
-    public float turnSpeed = 10f;    // 회전 속도
+    public float range = 15f;
+    public Transform partToRotate; // 회전할 머리
+    public float turnSpeed = 10f;
 
-    private Transform target;        // 현재 조준 중인 적
+    public GameObject bulletPrefab;
+    public Transform firePoint;
+    public float fireRate = 1f;
+    private float fireCountdown = 0f;
 
-    void Start()
-    {
-        // 0.5초마다 한 번씩 가장 가까운 적을 찾는 함수 실행 (성능 최적화)
-        InvokeRepeating("UpdateTarget", 0f, 0.5f);
-    }
+    private Transform target;
+
+    void Start() { InvokeRepeating("UpdateTarget", 0f, 0.5f); }
 
     void UpdateTarget()
     {
-        // "Enemy" 태그를 가진 모든 오브젝트를 찾음
         GameObject[] enemies = GameObject.FindGameObjectsWithTag("Enemy");
         float shortestDistance = Mathf.Infinity;
         GameObject nearestEnemy = null;
 
         foreach (GameObject enemy in enemies)
         {
-            float distanceToEnemy = Vector3.Distance(transform.position, enemy.transform.position);
-            if (distanceToEnemy < shortestDistance)
+            float distance = Vector3.Distance(transform.position, enemy.transform.position);
+            if (distance < shortestDistance)
             {
-                shortestDistance = distanceToEnemy;
+                shortestDistance = distance;
                 nearestEnemy = enemy;
             }
         }
-
-        // 가장 가까운 적이 사거리 안에 있으면 타겟으로 설정
-        if (nearestEnemy != null && shortestDistance <= range)
-        {
-            target = nearestEnemy.transform;
-        }
-        else
-        {
-            target = null;
-        }
+        target = (nearestEnemy != null && shortestDistance <= range) ? nearestEnemy.transform : null;
     }
 
     void Update()
     {
         if (target == null) return;
 
-        // 타겟을 향해 회전하는 로직
         Vector3 dir = target.position - transform.position;
         Quaternion lookRotation = Quaternion.LookRotation(dir);
-        Vector3 rotation = Quaternion.Lerp(partToRotate.rotation, lookRotation, Time.deltaTime * turnSpeed).eulerAngles;
-        partToRotate.rotation = Quaternion.Euler(0f, rotation.y, 0f); // Y축만 회전 (좌우 회전)
+        Vector3 rotation = Quaternion.Slerp(partToRotate.rotation, lookRotation, Time.deltaTime * turnSpeed).eulerAngles;
+        partToRotate.rotation = Quaternion.Euler(0f, rotation.y, 0f);
+
+        if (fireCountdown <= 0f)
+        {
+            Shoot();
+            fireCountdown = 1f / fireRate;
+        }
+        fireCountdown -= Time.deltaTime;
+    }
+
+    void Shoot()
+    {
+        GameObject bulletGO = Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
+        Bullet bullet = bulletGO.GetComponent<Bullet>();
+        if (bullet != null) bullet.Seek(target);
     }
 }
