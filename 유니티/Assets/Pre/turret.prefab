@@ -121,37 +121,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!1 &4493000257667021870
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3488169125363046729}
-  m_Layer: 0
-  m_Name: GameObject
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &3488169125363046729
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4493000257667021870}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.662, y: 0.878, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2683663993539415371}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8369536423572737692
 GameObject:
   m_ObjectHideFlags: 0
@@ -185,7 +154,6 @@ Transform:
   m_Children:
   - {fileID: 3141118013116263745}
   - {fileID: 2440520081919115891}
-  - {fileID: 3488169125363046729}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &3999808346690691069
@@ -222,8 +190,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Turret
   range: 15
-  partToRotate: {fileID: 3488169125363046729}
+  partToRotate: {fileID: 2683663993539415371}
   turnSpeed: 10
   bulletPrefab: {fileID: 7771679134901302820, guid: c2bbb3036ea190540b117c5f272e2be8, type: 3}
   firePoint: {fileID: 2440520081919115891}
+  muzzleFlashPrefab: {fileID: 4333675573145591185, guid: 742d80cc30bd77449a4dbe90df5f629e, type: 3}
   fireRate: 3
