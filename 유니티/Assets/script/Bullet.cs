@@ -4,25 +4,29 @@ public class Bullet : MonoBehaviour
 {
     public float speed = 50f;
     public int damage = 20;
-    private Transform target;
+    public float lifeTime = 3f; // 사거리 밖으로 나갈 경우를 대비한 자동 삭제 시간
 
-    public void Seek(Transform _target) { target = _target; }
+    void Start()
+    {
+        Destroy(gameObject, lifeTime);
+    }
 
     void Update()
     {
-        if (target == null) { Destroy(gameObject); return; }
-
-        Vector3 dir = target.position - transform.position;
-        transform.Translate(dir.normalized * speed * Time.deltaTime, Space.World);
+        // 생성된 시점의 Forward(정면) 방향으로 계속 이동
+        transform.Translate(Vector3.forward * speed * Time.deltaTime);
     }
 
     void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Enemy"))
         {
-            Enemy e = other.GetComponent<Enemy>();
-            if (e != null) e.TakeDamage(damage);
-            Destroy(gameObject);
+            Enemy enemy = other.GetComponent<Enemy>();
+            if (enemy != null)
+            {
+                enemy.TakeDamage(damage);
+            }
+            Destroy(gameObject); // 적중 시 제거
         }
     }
 }

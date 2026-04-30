@@ -48,7 +48,7 @@ MonoBehaviour:
   m_MinSize: {x: 300, y: 112}
   m_MaxSize: {x: 24288, y: 16192}
   vertical: 0
-  controlID: 103
+  controlID: 97
   draggingID: 0
 --- !u!114 &3
 MonoBehaviour:
@@ -69,8 +69,8 @@ MonoBehaviour:
     y: 0
     width: 598
     height: 1293.3334
-  m_MinSize: {x: 275, y: 50}
-  m_MaxSize: {x: 4000, y: 4000}
+  m_MinSize: {x: 276, y: 76}
+  m_MaxSize: {x: 4001, y: 4026}
   m_ActualView: {fileID: 15}
   m_Panes:
   - {fileID: 15}
@@ -94,7 +94,7 @@ MonoBehaviour:
     x: 0
     y: 0
     width: 484.66666
-    height: 858.6667
+    height: 862
   m_MinSize: {x: 201, y: 226}
   m_MaxSize: {x: 4001, y: 4026}
   m_ActualView: {fileID: 16}
@@ -118,9 +118,9 @@ MonoBehaviour:
   m_Position:
     serializedVersion: 2
     x: 0
-    y: 858.6667
+    y: 862
     width: 1962
-    height: 434.6667
+    height: 431.33337
   m_MinSize: {x: 231, y: 276}
   m_MaxSize: {x: 10001, y: 10026}
   m_ActualView: {fileID: 14}
@@ -246,7 +246,7 @@ MonoBehaviour:
     x: 0
     y: 0
     width: 1962
-    height: 858.6667
+    height: 862
   m_MinSize: {x: 200, y: 56}
   m_MaxSize: {x: 16192, y: 8096}
   vertical: 0
@@ -270,7 +270,7 @@ MonoBehaviour:
     x: 484.66666
     y: 0
     width: 1477.3334
-    height: 858.6667
+    height: 862
   m_MinSize: {x: 202, y: 226}
   m_MaxSize: {x: 4002, y: 4026}
   m_ActualView: {fileID: 17}
@@ -623,9 +623,9 @@ MonoBehaviour:
   m_Pos:
     serializedVersion: 2
     x: 0
-    y: 937.3334
+    y: 940.6667
     width: 1961
-    height: 408.6667
+    height: 405.33337
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -669,27 +669,17 @@ MonoBehaviour:
   m_FolderTreeState:
     scrollPos: {x: 0, y: 0}
     m_SelectedIDs:
-    - m_Data: 47518
+    - m_Data: 47606
     m_LastClickedID:
-      m_Data: 47518
+      m_Data: 47606
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 47518
-    - m_Data: 47824
-    - m_Data: 47830
-    - m_Data: 47834
-    - m_Data: 47926
-    - m_Data: 47944
-    - m_Data: 47946
-    - m_Data: 47950
-    - m_Data: 50382
-    - m_Data: 50384
-    - m_Data: 50602
+    - m_Data: 47606
     - m_Data: 1000000000
     m_RenameOverlay:
       m_UserAcceptedRename: 0
-      m_Name: Effect_13_Materials
-      m_OriginalName: Effect_13_Materials
+      m_Name: 
+      m_OriginalName: 
       m_EditFieldRect:
         serializedVersion: 2
         x: 0
@@ -697,10 +687,10 @@ MonoBehaviour:
         width: 0
         height: 0
       m_UserData:
-        m_Data: 50512
+        m_Data: 0
       m_IsWaitingForDelay: 0
       m_IsRenaming: 0
-      m_OriginalEventType: 0
+      m_OriginalEventType: 11
       m_IsRenamingFilename: 1
       m_TrimLeadingAndTrailingWhitespace: 0
       m_ClientGUIView: {fileID: 5}
@@ -718,7 +708,7 @@ MonoBehaviour:
       m_Data: 0
     m_ExpandedIDs:
     - m_Data: 0
-    - m_Data: 47518
+    - m_Data: 47606
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -746,8 +736,8 @@ MonoBehaviour:
       m_ResourceFile: 
   m_ListAreaState:
     m_SelectedInstanceIDs:
-    - m_Data: 47518
-    m_LastClickedInstanceID: 47518
+    - m_Data: 47606
+    m_LastClickedInstanceID: 47606
     m_HadKeyboardFocusLastEvent: 1
     m_ExpandedInstanceIDs:
     - m_Data: 47046
@@ -765,6 +755,7 @@ MonoBehaviour:
     - m_Data: 83172
     - m_Data: 83116
     - m_Data: 83164
+    - m_Data: 47904
     m_RenameOverlay:
       m_UserAcceptedRename: 0
       m_Name: 
@@ -869,7 +860,7 @@ MonoBehaviour:
     x: 0
     y: 78.66667
     width: 483.66666
-    height: 832.6667
+    height: 836
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -887,17 +878,15 @@ MonoBehaviour:
     m_TreeViewState:
       scrollPos: {x: 0, y: 0}
       m_SelectedIDs:
-      - m_Data: 47518
+      - m_Data: 47606
       m_LastClickedID:
         m_Data: 0
       m_ExpandedIDs:
       - m_Data: -1300
-      - m_Data: 47258
-      - m_Data: 47314
       m_RenameOverlay:
         m_UserAcceptedRename: 0
-        m_Name: Waypoints
-        m_OriginalName: Waypoints
+        m_Name: 
+        m_OriginalName: 
         m_EditFieldRect:
           serializedVersion: 2
           x: 0
@@ -905,10 +894,10 @@ MonoBehaviour:
           width: 0
           height: 0
         m_UserData:
-          m_Data: 47308
+          m_Data: 0
         m_IsWaitingForDelay: 0
         m_IsRenaming: 0
-        m_OriginalEventType: 0
+        m_OriginalEventType: 11
         m_IsRenamingFilename: 0
         m_TrimLeadingAndTrailingWhitespace: 0
         m_ClientGUIView: {fileID: 4}
@@ -943,7 +932,7 @@ MonoBehaviour:
     x: 484.6667
     y: 78.66667
     width: 1475.3334
-    height: 832.6667
+    height: 836
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -1346,9 +1335,9 @@ MonoBehaviour:
   m_AudioPlay: 0
   m_DebugDrawModesUseInteractiveLightBakingData: 0
   m_Position:
-    m_Target: {x: -43.733475, y: 46.64691, z: 10.261127}
+    m_Target: {x: -37.89945, y: 17.34724, z: -38.022537}
     speed: 2
-    m_Value: {x: -43.733475, y: 46.64691, z: 10.261127}
+    m_Value: {x: -37.89945, y: 17.34724, z: -38.022537}
   m_RenderMode: 0
   m_CameraMode:
     drawMode: 0
@@ -1394,13 +1383,13 @@ MonoBehaviour:
     m_GridAxis: 1
     m_gridOpacity: 0.5
   m_Rotation:
-    m_Target: {x: 0.2984566, y: 0.6737463, z: -0.34633654, w: 0.5806387}
+    m_Target: {x: -0.5651378, y: 0.18252711, z: -0.12869513, w: -0.7949665}
     speed: 2
-    m_Value: {x: 0.2984416, y: 0.6737124, z: -0.3463191, w: 0.5806095}
+    m_Value: {x: -0.56513786, y: 0.18252712, z: -0.12869513, w: -0.7949665}
   m_Size:
-    m_Target: 16.928185
+    m_Target: 27.52166
     speed: 2
-    m_Value: 16.928185
+    m_Value: 27.52166
   m_Ortho:
     m_Target: 0
     speed: 2
@@ -1458,7 +1447,7 @@ MonoBehaviour:
     x: 484.6667
     y: 78.66667
     width: 1475.3334
-    height: 832.6667
+    height: 836
   m_SerializedDataModeController:
     m_DataMode: 0
     m_PreferredDataMode: 0
@@ -1478,7 +1467,7 @@ MonoBehaviour:
   m_ShowGizmos: 0
   m_TargetDisplay: 0
   m_ClearColor: {r: 0, g: 0, b: 0, a: 0}
-  m_TargetSize: {x: 1475.3334, y: 811.6667}
+  m_TargetSize: {x: 1475.3334, y: 815}
   m_TextureFilterMode: 0
   m_TextureHideFlags: 61
   m_RenderIMGUI: 1
@@ -1495,8 +1484,8 @@ MonoBehaviour:
     vZoomLockedByDefault: 0
     m_HBaseRangeMin: -491.7778
     m_HBaseRangeMax: 491.7778
-    m_VBaseRangeMin: -270.55557
-    m_VBaseRangeMax: 270.55557
+    m_VBaseRangeMin: -271.6667
+    m_VBaseRangeMax: 271.6667
     m_HAllowExceedBaseRangeMin: 1
     m_HAllowExceedBaseRangeMax: 1
     m_VAllowExceedBaseRangeMin: 1
@@ -1515,9 +1504,9 @@ MonoBehaviour:
       x: 0
       y: 21
       width: 1475.3334
-      height: 811.6667
+      height: 815
     m_Scale: {x: 1.5, y: 1.5}
-    m_Translation: {x: 737.6667, y: 405.83337}
+    m_Translation: {x: 737.6667, y: 407.50003}
     m_MarginLeft: 0
     m_MarginRight: 0
     m_MarginTop: 0
@@ -1525,12 +1514,12 @@ MonoBehaviour:
     m_LastShownAreaInsideMargins:
       serializedVersion: 2
       x: -491.7778
-      y: -270.55557
+      y: -271.6667
       width: 983.5556
-      height: 541.11115
+      height: 543.3333
     m_MinimalGUI: 1
   m_defaultScale: 1
-  m_LastWindowPixelSize: {x: 2213, y: 1249}
+  m_LastWindowPixelSize: {x: 2213, y: 1254}
   m_ClearInEditMode: 1
   m_NoCameraWarning: 1
   m_LowResolutionForAspectRatios: 01000000000000000000
