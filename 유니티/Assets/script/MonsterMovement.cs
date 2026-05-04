@@ -4,12 +4,12 @@ using UnityEngine;
 public class MonsterMovement : MonoBehaviour
 {
     public float speed = 10f;
+    public int pathIndex = 0; // 스포너가 0 또는 1로 설정해 줌
     private Transform target;
     private int waypointIndex = 0;
 
     void Start()
     {
-        // 물리 엔진에 의해 몬스터가 튀어나가는 현상 방지
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb != null)
         {
@@ -17,36 +17,47 @@ public class MonsterMovement : MonoBehaviour
             rb.useGravity = false;
         }
 
-        // [수정된 부분]: Waypoints.points를 참조할 때 오타를 수정했습니다.
-        if (Waypoints.points != null && Waypoints.points.Length > 0)
+        // 경로 데이터 세팅 시도
+        TrySetTarget();
+    }
+
+    void TrySetTarget()
+    {
+        // pathIndex(소환 지점 번호)에 따라 1번 또는 2번 경로 배열을 가져옵니다.
+        Transform[] currentPath = (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
+
+        if (currentPath != null && currentPath.Length > 0)
         {
-            target = Waypoints.points[0];
+            target = currentPath[0];
+            Debug.Log($"[Monster] 경로 {pathIndex + 1}의 첫 번째 타겟 설정 완료. 위치: {target.position}");
         }
         else
         {
-            Debug.LogError("에러: Waypoints 데이터가 비어있습니다! Waypoints 스크립트가 붙은 오브젝트가 씬에 있는지 확인하세요.");
+            // 아직 웨이포인트 데이터가 초기화되지 않았다면 0.1초 뒤 재시도
+            Invoke("TrySetTarget", 0.1f);
         }
     }
 
     void Update()
     {
+        // 타겟이 없으면 이동하지 않고 대기
         if (target == null) return;
 
-        // 1. 수평 이동 방향 계산 (높이 차이 무시)
+        // 수평 이동 방향 계산
         Vector3 targetPos = new Vector3(target.position.x, transform.position.y, target.position.z);
         Vector3 dir = targetPos - transform.position;
 
-        // 2. 이동 실행
+        // 1. 이동
         transform.Translate(dir.normalized * speed * Time.deltaTime, Space.World);
 
-        // 3. 부드러운 회전 (몬스터가 진행 방향을 바라보게 함)
+        // 2. 부드러운 회전
         if (dir != Vector3.zero)
         {
             Quaternion lookRotation = Quaternion.LookRotation(dir);
             transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, Time.deltaTime * 10f);
         }
 
-        // 4. 도착 판정 (거리를 0.5f로 넉넉하게 설정하여 부드럽게 전환)
+        // 3. 도착 판정
         if (Vector3.Distance(transform.position, targetPos) <= 0.5f)
         {
             GetNextWaypoint();
@@ -55,27 +66,20 @@ public class MonsterMovement : MonoBehaviour
 
     void GetNextWaypoint()
     {
-        // 마지막 웨이포인트인지 확인
-        if (waypointIndex >= Waypoints.points.Length - 1)
+        Transform[] currentPath = (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
+        if (currentPath == null) return;
+
+        // 마지막 지점에 도달했는지 확인
+        if (waypointIndex >= currentPath.Length - 1)
         {
-            EndPath();
+            Destroy(gameObject); // 중앙 도달 시 삭제
             return;
         }
 
-        waypointIndex++; // 다음 인덱스로 증가
-        target = Waypoints.points[waypointIndex];
-
-        Debug.Log("다음 웨이포인트로 이동 중: " + waypointIndex);
+        waypointIndex++;
+        target = currentPath[waypointIndex];
     }
 
-    void EndPath()
-    {
-        // 여기에 기지 체력 감소 로직을 추가할 수 있습니다.
-        Debug.Log("몬스터가 끝까지 도달했습니다!");
-        Destroy(gameObject);
-    }
-
-    // 골(Goal) 지점이나 다른 트리거에 닿았을 때 삭제 처리
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Goal"))
@@ -84,3 +88,4 @@ public class MonsterMovement : MonoBehaviour
         }
     }
 }
+

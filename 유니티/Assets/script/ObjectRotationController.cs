@@ -3,54 +3,67 @@ using UnityEngine;
 public class ObjectRotationController : MonoBehaviour
 {
     [Header("회전 설정")]
-    public Transform rotationPart; //실제 돌아갈 오브젝트
-    public float rotationSpeed = 10f; //회전 속도
+    public Transform rotationPart;
+    public float rotationSpeed = 10f;
 
-    private Quaternion targetRotation;
-    private bool isRotating = false;
-    private bool isSelcted = false;
+    private float initialXRotation;
+    private float initialZRotation;
+    private float targetYRotation;
+    private bool isSelected = false; // 기본적으로 회전 대기 상태
 
-    // 다른 스크립트(공격 등)에서 이 오브젝트가 회전 중인지 확인할 때 사용
-    public bool IsRotationg => isRotating;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         if (rotationPart == null) rotationPart = transform;
-        targetRotation = rotationPart.rotation;
+        // 초기 X, Z 회전값을 저장하여 기울어짐을 방지합니다.
+
+        initialXRotation = rotationPart.localEulerAngles.x;
+        initialZRotation = rotationPart.localEulerAngles.z;
+        targetYRotation = rotationPart.localEulerAngles.y;
     }
 
+    // 마우스 클릭 시 타워 직접 선택
     void OnMouseDown()
     {
-        // 클릭 시 선택 (인벤토리나 빌드 매니저가 있다면 거기서 관리해도 됨)
-        isSelcted = true;
-        Debug.Log(gameObject.name + " 제어 모드 활성화 (Q/E 회전)");
+        isSelected = true;
+        Debug.Log(gameObject.name + " 타워가 선택되었습니다. Q/E로 회전하세요.");
     }
 
-    // Update is called once per frame
     void Update()
     {
-        if (!isSelcted) return;
-        if (Input.GetKeyDown(KeyCode.Q)) RotateByStep(-90f);
-        if (Input.GetKeyDown(KeyCode.E)) RotateByStep(90f);
-
-        ApplySmoothRotation();
-    }
-
-    void RotateByStep(float angle)
-    {
-        targetRotation *= Quaternion.Euler(0, angle, 0);
-        isRotating = true;
-    }
-
-    void ApplySmoothRotation()
-    {
-        rotationPart.rotation = Quaternion.Slerp(rotationPart.rotation, targetRotation, Time.deltaTime * rotationSpeed);
-
-        // 회전이 거의 완료되었는지 체크
-        if (Quaternion.Angle(rotationPart.rotation, targetRotation) < 0.1f)
+        // 다른 곳(빈 공간이나 다른 오브젝트)을 클릭하면 선택 해제
+        if (Input.GetMouseButtonDown(0))
         {
-            rotationPart.rotation = targetRotation;
-            isRotating = false;
+            Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+            RaycastHit hit;
+
+            if (Physics.Raycast(ray, out hit))
+            {
+                if (hit.transform != transform && hit.transform.parent != transform)
+                {
+                    isSelected = false;
+                }
+            }
+            else // 빈 공간 클릭 시
+            {
+                isSelected = false;
+            }
         }
+
+        // 선택되지 않은 상태에서는 회전 로직 실행 중단
+        if (!isSelected) return;
+
+        // Q, E 키로 회전
+        if (Input.GetKeyDown(KeyCode.Q))
+        {
+            targetYRotation -= 90f;
+        }
+        if (Input.GetKeyDown(KeyCode.E))
+        {
+            targetYRotation += 90f;
+        }
+
+        // X, Z축은 초기값으로 고정하고 Y축만 회전
+        Quaternion targetRotation = Quaternion.Euler(initialXRotation, targetYRotation, initialZRotation);
+        rotationPart.localRotation = Quaternion.Slerp(rotationPart.localRotation, targetRotation, Time.deltaTime * rotationSpeed);
     }
 }

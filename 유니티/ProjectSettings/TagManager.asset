@@ -6,6 +6,7 @@ TagManager:
   tags:
   - Enemy
   - Goal
+  - Node
   layers:
   - Default
   - TransparentFX

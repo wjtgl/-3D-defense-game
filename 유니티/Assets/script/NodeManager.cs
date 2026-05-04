@@ -13,8 +13,8 @@ public class NodeManager : MonoBehaviour
             // 레이캐스트가 콜라이더에 부딪혔을 때
             if (Physics.Raycast(ray, out hit))
             {
-                // 부딪힌 물체의 부모가 이 매니저(GameObject)인지 확인
-                if (hit.transform.parent == this.transform)
+                // [수정]: 자식 관계 대신 태그를 사용하여 노드를 확실하게 인식
+                if (hit.transform.CompareTag("Node"))
                 {
                     GameObject targetNode = hit.transform.gameObject;
                     BuildTurretOnNode(targetNode);
@@ -37,7 +37,7 @@ public class NodeManager : MonoBehaviour
         Vector3 spawnPos = node.transform.position + new Vector3(0, 0.5f, 0);
         GameObject turret = Instantiate(turretToBuild, spawnPos, node.transform.rotation);
 
-        // 생성된 타워를 노드의 자식으로 설정 (중복 체크 및 관리 용이)
+        // 생성된 타워를 노드의 자식으로 설정
         turret.transform.SetParent(node.transform);
 
         Debug.Log(node.name + "에 타워 설치 완료!");

@@ -11,9 +11,8 @@ public class Wave
 
 public class WaveSpawner : MonoBehaviour
 {
-    [Header("웨이브 설정")]
-    public Wave[] waves;            // 인스펙터에서 설정할 웨이브 배열
-    public Transform[] spawnPoints; // 이미지의 빨간 지점들 (랜덤 소환용)
+    public Wave[] waves;
+    public Transform[] spawnPoints; // 0번, 1번 소환 지점 (이미지의 양쪽 끝)
 
     public float timeBetweenWaves = 5f;
     private float countdown = 2f;
@@ -21,7 +20,6 @@ public class WaveSpawner : MonoBehaviour
 
     void Update()
     {
-        // 모든 웨이브가 종료되면 실행 중단
         if (waveIndex >= waves.Length) return;
 
         if (countdown <= 0f)
@@ -43,17 +41,25 @@ public class WaveSpawner : MonoBehaviour
             yield return new WaitForSeconds(currentWave.rate);
         }
 
-        waveIndex++; // 다음 웨이브 준비
+        waveIndex++;
     }
 
-    void SpawnEnemy(GameObject enemyPrefab)
+    void SpawnEnemy(GameObject prefab)
     {
-        if (enemyPrefab == null || spawnPoints.Length == 0) return;
+        if (prefab == null || spawnPoints.Length == 0) return;
 
-        // 랜덤한 소환 지점 선택
+        // 소환 위치 2곳 중 랜덤 선택
         int spawnIndex = Random.Range(0, spawnPoints.Length);
-        Instantiate(enemyPrefab, spawnPoints[spawnIndex].position, spawnPoints[spawnIndex].rotation);
 
-        Debug.Log($"웨이브 {waveIndex + 1}: {enemyPrefab.name} 소환됨!");
+        GameObject enemyObj = Instantiate(prefab, spawnPoints[spawnIndex].position, spawnPoints[spawnIndex].rotation);
+
+        // 생성된 몬스터에게 경로 번호 부여
+        MonsterMovement movement = enemyObj.GetComponent<MonsterMovement>();
+        if (movement != null)
+        {
+            movement.pathIndex = spawnIndex; // 0번 위치면 0번 경로, 1번 위치면 1번 경로
+        }
+
+        Debug.Log($"소환 지점 {spawnIndex}에서 적 소환 완료!");
     }
 }
