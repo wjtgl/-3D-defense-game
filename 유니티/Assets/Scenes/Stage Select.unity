@@ -983,7 +983,7 @@ MonoBehaviour:
   animSpeed: 8
   blinkInterval: 0.1
   blinkCount: 3
-  stageInfo: {fileID: 630156865}
+  stageInfo: {fileID: 2025256272}
 --- !u!114 &630156868
 MonoBehaviour:
   m_ObjectHideFlags: 0
