@@ -3,30 +3,40 @@ using UnityEngine;
 public class Bullet : MonoBehaviour
 {
     public float speed = 50f;
-    public int damage = 20;
-    public float lifeTime = 3f; // 사거리 밖으로 나갈 경우를 대비한 자동 삭제 시간
+    private float damage;
+    private Transform target;
 
-    void Start()
+    public void Seek(Transform _target, float _damage)
     {
-        Destroy(gameObject, lifeTime);
+        target = _target;
+        damage = _damage;
     }
 
     void Update()
     {
-        // 생성된 시점의 Forward(정면) 방향으로 계속 이동
-        transform.Translate(Vector3.forward * speed * Time.deltaTime);
+        if (target == null)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Vector3 dir = target.position - transform.position;
+        float distanceThisFrame = speed * Time.deltaTime;
+
+        if (dir.magnitude <= distanceThisFrame)
+        {
+            HitTarget();
+            return;
+        }
+
+        transform.Translate(dir.normalized * distanceThisFrame, Space.World);
+        transform.LookAt(target);
     }
 
-    void OnTriggerEnter(Collider other)
+    void HitTarget()
     {
-        if (other.CompareTag("Enemy"))
-        {
-            Enemy enemy = other.GetComponent<Enemy>();
-            if (enemy != null)
-            {
-                enemy.TakeDamage(damage);
-            }
-            Destroy(gameObject); // 적중 시 제거
-        }
+        Enemy enemy = target.GetComponent<Enemy>();
+        if (enemy != null) enemy.TakeDamage(damage);
+        Destroy(gameObject);
     }
 }
