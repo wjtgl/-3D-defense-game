@@ -134,12 +134,12 @@ public class SceneLoader : MonoBehaviour
     private void UpdateBGMText(float value)
     {
         if (bgmPercentText != null)
-            bgmPercentText.text = $"{Mathf.RoundToInt(value * 100)}%";
+            bgmPercentText.text = $"{Mathf.RoundToInt(value * 100)}";
     }
 
     private void UpdateSFXText(float value)
     {
         if (sfxPercentText != null)
-            sfxPercentText.text = $"{Mathf.RoundToInt(value * 100)}%";
+            sfxPercentText.text = $"{Mathf.RoundToInt(value * 100)}";
     }
 }

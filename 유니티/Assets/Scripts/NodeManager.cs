@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 public class NodeManager : MonoBehaviour
 {
-    void Update()
+    /*void Update()
     {
         if (Input.GetMouseButtonDown(0))
         {
@@ -25,5 +25,5 @@ public class NodeManager : MonoBehaviour
                 }
             }
         }
-    }
+    }*/
 }
