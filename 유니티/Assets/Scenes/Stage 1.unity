@@ -2508,12 +2508,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d29146c64f08f8445a1657b1b403e5b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BuildManager
-  turretLv1Prefab: {fileID: 5035386162377091790, guid: aabeef3f436c44648b1fe78cc0632e67, type: 3}
-  turretLv2Prefab: {fileID: 5521268431003740560, guid: 085c45813186480429dde9deab34afad, type: 3}
-  turretLv3Prefab: {fileID: 4645528234207206715, guid: 439d29a813101e84690ce83b8fd57bae, type: 3}
-  turretQPLv1Prefab: {fileID: 5416786026938495579, guid: d9d3efbfa5fa64d41b214ca052df7ea5, type: 3}
-  turretQPLv3Prefab: {fileID: 2799220427714839467, guid: 3b65d056106adf7428a9cb43d83e2807, type: 3}
-  standardTowerID: 10000
+  purgeLv1: {fileID: 5035386162377091790, guid: aabeef3f436c44648b1fe78cc0632e67, type: 3}
+  purgeLv2: {fileID: 5521268431003740560, guid: 085c45813186480429dde9deab34afad, type: 3}
+  purgeLv3: {fileID: 4645528234207206715, guid: 439d29a813101e84690ce83b8fd57bae, type: 3}
+  quantumLv1: {fileID: 5416786026938495579, guid: d9d3efbfa5fa64d41b214ca052df7ea5, type: 3}
+  quantumLv2: {fileID: 5416786026938495579, guid: d9d3efbfa5fa64d41b214ca052df7ea5, type: 3}
+  quantumLv3: {fileID: 2799220427714839467, guid: 3b65d056106adf7428a9cb43d83e2807, type: 3}
 --- !u!1 &754146493
 GameObject:
   m_ObjectHideFlags: 0
@@ -4481,11 +4481,14 @@ MonoBehaviour:
   path1Parent: {fileID: 535424298}
   path2Parent: {fileID: 2144576226}
   enemyPrefabs:
-  - {fileID: 8443948146448299352, guid: 9d5ac457d2cebf044878fea64e8738b2, type: 3}
+  - {fileID: 6022029665560590804, guid: 6dc1092d831e3b448bca447d145dd9ca, type: 3}
+  - {fileID: 7695342875534480852, guid: b336d42628659bb43952febc11de4e2f, type: 3}
+  - {fileID: 3878446638793278054, guid: af228afbe2803d94aab4a53895472c88, type: 3}
+  - {fileID: 4325464314758641225, guid: 38e63f96f818c4647b1d6c75e228458a, type: 3}
   spawnPoints:
   - {fileID: 535424298}
   - {fileID: 2144576226}
-  timeBetweeenWaves: 5
+  timeBetweenWaves: 5
 --- !u!114 &1162904816
 MonoBehaviour:
   m_ObjectHideFlags: 0

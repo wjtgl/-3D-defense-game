@@ -2,13 +2,16 @@ using UnityEngine;
 
 public class Shop : MonoBehaviour
 {
-    // 상점의 타워 버튼에 연결할 함수
+    [Header("이 버튼이 소환할 타워의 시작 ID")]
+    // Purge 버튼에는 10000, Quantum Pill 버튼에는 10003을 넣으세요.
+    public int towerToSpawnID = 10000;
+
     public void OnClickSpawnSingleTurret()
     {
         if (BuildManager.instance != null)
         {
-            // 인자(targetNode)가 없는 함수를 호출하여 빈 자리에 자동 소환합니다.
-            BuildManager.instance.SpawnSingleTurret();
+            // BuildManager에 있는 자동 소환 함수 호출
+            BuildManager.instance.SpawnSingleTurretAuto(towerToSpawnID);
         }
         else
         {
