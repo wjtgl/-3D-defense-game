@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 0c0e7d7e56947e94d848fbac8ec3d9d9
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 302812
+  packageName: Pack Stylized Projectiles VFX
+  packageVersion: 1.0
+  assetPath: Assets/Pack_Stylized_Projectiles/Scripts/VFX_SpawnProjectile.cs
+  uploadId: 767365

@@ -7,11 +7,11 @@ public class Turret : MonoBehaviour
     public float range;
     public float fireRate;
     private float fireCountdown = 0f;
-
     public GameObject bulletPrefab;
     public Transform firePoint;
     public Transform partToRotate;
     public Transform target;
+    public Node parentNode; // 설치된 Node 참조
 
     void Start() => InvokeRepeating("UpdateTarget", 0f, 0.5f);
 
@@ -25,7 +25,7 @@ public class Turret : MonoBehaviour
             {
                 this.damage = data.Damage;
                 this.range = data.Range;
-                this.fireRate = data.Attack_Speed; // CSV 헤더와 일치
+                this.fireRate = data.Attack_Speed;
             }
         }
     }
@@ -35,7 +35,6 @@ public class Turret : MonoBehaviour
         GameObject[] enemies = GameObject.FindGameObjectsWithTag("Enemy");
         float shortestDistance = Mathf.Infinity;
         GameObject nearestEnemy = null;
-
         foreach (GameObject enemy in enemies)
         {
             float dist = Vector3.Distance(transform.position, enemy.transform.position);
@@ -45,7 +44,6 @@ public class Turret : MonoBehaviour
                 nearestEnemy = enemy;
             }
         }
-
         if (nearestEnemy != null && shortestDistance <= range) target = nearestEnemy.transform;
         else target = null;
     }
@@ -53,12 +51,10 @@ public class Turret : MonoBehaviour
     void Update()
     {
         if (target == null) return;
-
         Vector3 dir = target.position - transform.position;
         Quaternion lookRot = Quaternion.LookRotation(dir);
         Vector3 rotation = Quaternion.Lerp(partToRotate.rotation, lookRot, Time.deltaTime * 10f).eulerAngles;
         partToRotate.rotation = Quaternion.Euler(0f, rotation.y, 0f);
-
         if (fireCountdown <= 0f)
         {
             Shoot();
@@ -72,5 +68,12 @@ public class Turret : MonoBehaviour
         if (bulletPrefab == null || firePoint == null) return;
         GameObject bulletObj = Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
         bulletObj.GetComponent<Bullet>()?.Seek(target, damage);
+    }
+
+    void OnMouseDown()
+    {
+        // TowerPlaceUI가 열려있으면 타워 인터페이스 열지 않음
+        if (TowerPlaceUI.Instance != null && TowerPlaceUI.Instance.IsUIOpen) return;
+        TowerInterface.Instance?.OpenUI(this);
     }
 }

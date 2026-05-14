@@ -1,13 +1,15 @@
-using UnityEngine;
+ï»¿using UnityEngine;
 
 public class BuildManager : MonoBehaviour
 {
     public static BuildManager instance;
 
-    [Header("·¹º§º° Å¸¿ö ÇÁ¸®ÆÕ")]
-    public GameObject turretLv1Prefab;
-    public GameObject turretLv3Prefab;
-    public GameObject turretLv5Prefab;
+    [Header("ë ˆë²¨ë³„ íƒ€ì›Œ í”„ë¦¬íŒ¹")]
+    public GameObject turretLv1Prefab;   // Purge Lv1 (ID 10000)
+    public GameObject turretLv2Prefab;   // Purge Lv2 (ID 10001)
+    public GameObject turretLv3Prefab;   // Purge Lv3 (ID 10002)
+    public GameObject turretQPLv1Prefab; // QuantumPill Lv1 (ID 10003)
+    public GameObject turretQPLv3Prefab; // QuantumPill Lv3 (ID 10005)
 
     public int standardTowerID = 10000;
 
@@ -17,15 +19,23 @@ public class BuildManager : MonoBehaviour
         else Destroy(gameObject);
     }
 
-    // ID¿¡ µû¶ó ¼³Ä¡ÇÒ ÇÁ¸®ÆÕÀ» ¹İÈ¯ÇÏ´Â ÇÔ¼ö
+    // IDì— ë”°ë¼ ì„¤ì¹˜í•  í”„ë¦¬íŒ¹ì„ ë°˜í™˜í•˜ëŠ” í•¨ìˆ˜
     public GameObject GetTurretPrefab(int id)
     {
-        if (id >= 10005) return turretLv5Prefab;
-        if (id >= 10003) return turretLv3Prefab;
-        return turretLv1Prefab;
+        switch (id)
+        {
+            case 10000: return turretLv1Prefab;
+            case 10001: return turretLv2Prefab;
+            case 10002: return turretLv3Prefab;
+            case 10005: return turretQPLv1Prefab;
+            case 10007: return turretQPLv3Prefab;
+            default:
+                Debug.LogWarning($"[BuildManager] ID {id}ì— í•´ë‹¹í•˜ëŠ” í”„ë¦¬íŒ¹ì´ ì—†ìŠµë‹ˆë‹¤.");
+                return null;
+        }
     }
 
-    // [»óÁ¡ ¹öÆ°¿ë] ºó ³ëµå¸¦ ÀÚµ¿À¸·Î Ã£¾Æ ¼³Ä¡ ½Ãµµ
+    // [ìƒì  ë²„íŠ¼ìš©] ë¹ˆ ë…¸ë“œë¥¼ ìë™ìœ¼ë¡œ ì°¾ì•„ ì„¤ì¹˜ ì‹œë„
     public void SpawnSingleTurret()
     {
         GameObject[] nodes = GameObject.FindGameObjectsWithTag("Node");
@@ -34,68 +44,47 @@ public class BuildManager : MonoBehaviour
             Node node = nodeObj.GetComponent<Node>();
             if (node != null && node.currentTurret == null)
             {
-                SpawnSingleTurret(node);
+                SpawnSingleTurret(node, node.transform.position, standardTowerID);
                 return;
             }
         }
-        Debug.Log("¼³Ä¡ÇÒ ¼ö ÀÖ´Â ºó ³ëµå°¡ ¾ø½À´Ï´Ù.");
+        Debug.Log("ì„¤ì¹˜í•  ìˆ˜ ìˆëŠ” ë¹ˆ ë…¸ë“œê°€ ì—†ìŠµë‹ˆë‹¤.");
     }
 
-    // [½ÇÁ¦ ¼³Ä¡ ·ÎÁ÷] ³ëµå À§Ä¡¿¡ Å¸¿ö¸¦ »ı¼ºÇÏ°í Å©±â¸¦ º¸Á¤ÇÔ
-    public void SpawnSingleTurret(Node targetNode)
+    /// TowerPlaceUIì—ì„œ í˜¸ì¶œ â€” ID ê¸°ë°˜ìœ¼ë¡œ íƒ€ì›Œ ì„¤ì¹˜
+    public void SpawnSingleTurret(Node targetNode, Vector3 clickWorldPos, int towerID)
     {
-        // µ¥ÀÌÅÍ ¹× ºñ¿ë Ã¼Å©
         if (DataManager.instance == null || MoneyManager.instance == null) return;
 
-        TowerData data = DataManager.instance.towerTable.Find(x => x.ID == standardTowerID);
-        if (data == null || !MoneyManager.instance.CanAfford(data.Place_Cost) || targetNode.currentTurret != null) return;
+        TowerData data = DataManager.instance.towerTable.Find(x => x.ID == towerID);
+        if (data == null || !MoneyManager.instance.CanAfford(data.Place_Cost)) return;
 
         MoneyManager.instance.SpendMoney(data.Place_Cost);
 
-        // 1. ÇÁ¸®ÆÕÀÇ ¿ø·¡ ¿ùµå ½ºÄÉÀÏÀ» ¹Ì¸® ÀúÀå (°Å´ëÈ­ ¹æÁö)
-        Vector3 prefabWorldScale = turretLv1Prefab.transform.localScale;
+        GameObject prefab = GetTurretPrefab(towerID);
+        if (prefab == null) return;
 
-        // 2. Å¸¿ö »ı¼º (¿ùµå ÁÂÇ¥°è¿¡¼­ ¸ÕÀú À§Ä¡¸¦ Àâ±â À§ÇØ ºÎ¸ğ ¾øÀÌ »ı¼º)
-        GameObject turret = Instantiate(turretLv1Prefab);
+        GameObject turret = Instantiate(prefab);
 
-        // 3. ¡Ú À§Ä¡ º¸Á¤: ³ëµå ¸ğµ¨ÀÇ ½ÇÁ¦ ¿ùµå Áß½ÉÁ¡ °è»ê ¡Ú
-        Renderer nodeRenderer = targetNode.GetComponentInChildren<Renderer>();
-        Vector3 spawnWorldPos;
-
-        if (nodeRenderer != null)
-        {
-            // ³ëµå ¸ğµ¨ÀÇ Á¤Áß¾Ó(bounds.center) + ¸ğµ¨ ³ôÀÌÀÇ Àı¹İ(extents.y) ¸¸Å­ À§·Î
-            spawnWorldPos = nodeRenderer.bounds.center + new Vector3(0, nodeRenderer.bounds.extents.y, 0);
-        }
-        else
-        {
-            // Renderer°¡ ¾øÀ» °æ¿ì ³ëµåÀÇ Transform À§Ä¡ »ç¿ë
-            spawnWorldPos = targetNode.transform.position + Vector3.up * 0.5f;
-        }
-
-        // ¿ùµå ÁÂÇ¥·Î À§Ä¡¸¦ ¸ÕÀú ¹Ú¾Æ¹ö¸² (ºÎ¸ğ È¸Àü ¿µÇâ Â÷´Ü)
+        float spawnY = targetNode.transform.position.y;
+        Vector3 spawnWorldPos = new Vector3(clickWorldPos.x, spawnY, clickWorldPos.z);
         turret.transform.position = spawnWorldPos;
-        turret.transform.rotation = Quaternion.identity; // Å¸¿ö´Â Ç×»ó Á¤¸é(ÇÏ´Ã)À» º½
+        turret.transform.rotation = Quaternion.identity;
 
-        // 4. ºÎ¸ğ ÀÚ½Ä °ü°è ¼³Á¤ (worldPositionStays¸¦ true·Î ÇÏ¿© À§¿¡¼­ ÀâÀº ¿ùµå ÁÂÇ¥ À¯Áö)
-        turret.transform.SetParent(targetNode.transform, true);
+        float scale = TowerPlaceUI.Instance != null ? TowerPlaceUI.Instance.towerScale : 1f;
+        turret.transform.localScale = Vector3.one * scale;
 
-        // 5. ¡Ú ½ºÄÉÀÏ ¿ª°è»ê: ³ëµåÀÇ ScaleÀÌ 0.01ÀÌ¾îµµ Å¸¿ö´Â Á¤»ó Å©±â·Î ¡Ú
-        Vector3 parentLossyScale = targetNode.transform.lossyScale;
-        turret.transform.localScale = new Vector3(
-            prefabWorldScale.x / parentLossyScale.x,
-            prefabWorldScale.y / parentLossyScale.y,
-            prefabWorldScale.z / parentLossyScale.z
-        );
+        TowerRotator rotator = FindFirstObjectByType<TowerRotator>();
+        if (rotator != null)
+            rotator.RegisterTower(turret.transform);
 
-        // 6. µ¥ÀÌÅÍ °»½Å ¹× ÂüÁ¶ ÀúÀå
         targetNode.currentTurret = turret;
 
         Turret ts = turret.GetComponent<Turret>();
         if (ts != null)
         {
-            ts.UpdateTowerStats(standardTowerID);
-            // ÇöÀç ¼³Ä¡ÇÑ Å¸¿ö¸¦ ÀÚµ¿À¸·Î ¼±ÅÃ »óÅÂ·Î ¸¸µê
+            ts.UpdateTowerStats(towerID);
+            ts.parentNode = targetNode; // Node ì°¸ì¡° ì €ì¥
             if (TurretControlSystem.instance != null)
                 TurretControlSystem.instance.selectedTurret = ts;
         }

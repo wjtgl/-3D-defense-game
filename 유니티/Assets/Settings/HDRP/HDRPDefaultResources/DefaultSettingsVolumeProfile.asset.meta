@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: c5420f9004d70814f83f9367e2ba5e41
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 302812
+  packageName: Pack Stylized Projectiles VFX
+  packageVersion: 1.0
+  assetPath: Assets/Settings/HDRP/HDRPDefaultResources/DefaultSettingsVolumeProfile.asset
+  uploadId: 767365

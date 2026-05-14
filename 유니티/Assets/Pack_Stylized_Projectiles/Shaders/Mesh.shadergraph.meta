@@ -1,0 +1,17 @@
+fileFormatVersion: 2
+guid: ba75d1eb7df2df94fab1c4d76330122c
+ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {}
+  serializedVersion: 2
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+  script: {fileID: 11500000, guid: 625f186215c104763be7675aa2d941aa, type: 3}
+AssetOrigin:
+  serializedVersion: 1
+  productId: 302812
+  packageName: Pack Stylized Projectiles VFX
+  packageVersion: 1.0
+  assetPath: Assets/Pack_Stylized_Projectiles/Shaders/Mesh.shadergraph
+  uploadId: 767365

@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 412f7bca42fa300498bff0ca79321dba
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 11400000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 302812
+  packageName: Pack Stylized Projectiles VFX
+  packageVersion: 1.0
+  assetPath: Assets/Pack_Stylized_Projectiles/Scenes/Demo HDRP_Profiles/Global Volume
+    Profile.asset
+  uploadId: 767365

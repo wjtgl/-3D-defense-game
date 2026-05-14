@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 89f176c942ad1b043b79193f1a8dda71
+PrefabImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 302812
+  packageName: Pack Stylized Projectiles VFX
+  packageVersion: 1.0
+  assetPath: Assets/Pack_Stylized_Projectiles/Prefabs/Mesh/SM_Stylized_Projectiles_Cone.prefab
+  uploadId: 767365
