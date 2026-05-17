@@ -286,9 +286,9 @@ MonoBehaviour:
   damage: 0
   range: 0
   fireRate: 0
-  canAttackStealth: 0
-  canAttackAir: 0
-  isArcAttack: 0
+  canAttackStealth: 1
+  canAttackAir: 1
+  isArcAttack: 1
   bulletPrefab: {fileID: 7771679134901302820, guid: c2bbb3036ea190540b117c5f272e2be8, type: 3}
   firePoint: {fileID: 5637233758101680542}
   partToRotate: {fileID: 6308925772395815302}
