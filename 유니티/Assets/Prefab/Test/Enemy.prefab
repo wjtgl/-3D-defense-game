@@ -133,8 +133,8 @@ GameObject:
   - component: {fileID: 4785245527899935595}
   - component: {fileID: 5718695099327658722}
   - component: {fileID: 5765918600881140427}
-  - component: {fileID: 3546013817060995625}
-  - component: {fileID: 4397929871580205896}
+  - component: {fileID: 3567352132269109294}
+  - component: {fileID: 6339250520632645960}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Enemy
@@ -151,7 +151,7 @@ Transform:
   m_GameObject: {fileID: 8443948146448299352}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 41.2371, y: 0.0000009279214, z: -31.92874}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 3, y: 3, z: 3}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -208,7 +208,7 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 64
   m_CollisionDetection: 0
---- !u!114 &3546013817060995625
+--- !u!114 &3567352132269109294
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -217,12 +217,12 @@ MonoBehaviour:
   m_GameObject: {fileID: 8443948146448299352}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a0b8122c593821741993ffc70a3fe4a9, type: 3}
+  m_Script: {fileID: 11500000, guid: 45c453f5811acc649af88fccd1349cf8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   health: 100
   moneyValue: 50
---- !u!114 &4397929871580205896
+--- !u!114 &6339250520632645960
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -231,7 +231,8 @@ MonoBehaviour:
   m_GameObject: {fileID: 8443948146448299352}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 50db5b478cc26404b85d6720f1a2d9f8, type: 3}
+  m_Script: {fileID: 11500000, guid: 1e0bf6cff19b69540ac4e8a17ce3f268, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement
   speed: 10
+  pathIndex: 0
