@@ -21,8 +21,14 @@ public class MoneyManager : MonoBehaviour
     {
         if (DataManager.instance != null && DataManager.instance.goodsTable.Count > 0)
         {
-            // 첫 번째 스테이지(인덱스 0)의 Start_Gold를 가져옴
-            currentGold = DataManager.instance.goodsTable[0].Start_Gold;
+            // ★ 수정: Start_Gold -> Start_Data 로 변경 (CSV 헤더명 및 DataManager와 일치)
+            currentGold = DataManager.instance.goodsTable[0].Start_Data;
+
+            // 만약 나중에 스테이지 선택 기능을 넣는다면 아래처럼 현재 스테이지 ID로 찾도록 확장할 수 있습니다.
+            // int currentStageID = 40000; // 예시 스테이지 ID
+            // var stageGoods = DataManager.instance.goodsTable.Find(x => x.ID == currentStageID);
+            // if (stageGoods != null) currentGold = stageGoods.Start_Data;
+
             Debug.Log($"<color=yellow>초기 재화 설정 완료: {currentGold}</color>");
         }
         else

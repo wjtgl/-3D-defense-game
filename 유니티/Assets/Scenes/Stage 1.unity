@@ -2570,6 +2570,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 478148766}
+  - component: {fileID: 478148767}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -2600,6 +2601,24 @@ Transform:
   - {fileID: 1794372450}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &478148767
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 478148765}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8bf0378ddff75d84aa912f5d362c1ab6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameManager
+  currentStageID: 40000
+  currentBaseHP: 0
+  maxBaseHP: 0
+  isGameOver: 0
+  currentWaveIndex: 0
+  totalWaves: 0
 --- !u!1 &535424297
 GameObject:
   m_ObjectHideFlags: 0
@@ -3303,7 +3322,7 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
@@ -5337,7 +5356,6 @@ MonoBehaviour:
   spawnPoints:
   - {fileID: 535424298}
   - {fileID: 2144576226}
-  timeBetweenWaves: 5
 --- !u!114 &1162904816
 MonoBehaviour:
   m_ObjectHideFlags: 0

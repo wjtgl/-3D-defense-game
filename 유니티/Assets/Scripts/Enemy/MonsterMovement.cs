@@ -9,64 +9,42 @@ public class MonsterMovement : MonoBehaviour
     private Transform target;
     private int waypointIndex = 0;
     private Enemy enemyStats;
-    private float airHeight = 5.0f; // 공중 적 높이
+    private float airHeight = 5.0f;
 
     void Start()
     {
         enemyStats = GetComponent<Enemy>();
-
-        // Rigidbody 설정 강제 적용
         Rigidbody rb = GetComponent<Rigidbody>();
-        if (rb != null)
-        {
-            rb.isKinematic = true;
-            rb.useGravity = false;
-        }
-
+        if (rb != null) { rb.isKinematic = true; rb.useGravity = false; }
         TrySetTarget();
     }
 
     void TrySetTarget()
     {
         Transform[] currentPath = (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
-
         if (currentPath != null && currentPath.Length > 0)
         {
             target = currentPath[0];
-
-            // 소환 위치 보정
             float startY = (enemyStats != null && enemyStats.isAir) ? airHeight : target.position.y;
             transform.position = new Vector3(target.position.x, startY, target.position.z);
         }
-        else
-        {
-            Invoke("TrySetTarget", 0.1f);
-        }
+        else Invoke("TrySetTarget", 0.1f);
     }
 
     void Update()
     {
         if (target == null || enemyStats == null) return;
 
-        // Y축 높이 결정
         float targetY = (enemyStats.isAir) ? airHeight : target.position.y;
         Vector3 targetPos = new Vector3(target.position.x, targetY, target.position.z);
 
-        // MoveTowards로 오차 없는 이동
         transform.position = Vector3.MoveTowards(transform.position, targetPos, enemyStats.moveSpeed * Time.deltaTime);
 
-        // 회전
         Vector3 dir = targetPos - transform.position;
         if (dir.magnitude > 0.1f)
-        {
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), Time.deltaTime * 10f);
-        }
 
-        // 웨이포인트 전환
-        if (Vector3.Distance(transform.position, targetPos) <= 0.1f)
-        {
-            GetNextWaypoint();
-        }
+        if (Vector3.Distance(transform.position, targetPos) <= 0.1f) GetNextWaypoint();
     }
 
     void GetNextWaypoint()
@@ -74,8 +52,15 @@ public class MonsterMovement : MonoBehaviour
         Transform[] currentPath = (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
         if (currentPath == null) return;
 
+        // ★ 목적지 기지 중앙 완주 처리 구역
         if (waypointIndex >= currentPath.Length - 1)
         {
+            if (GameManager.instance != null)
+            {
+                // 적 고유의 엑셀 데이터상 기지 공격력(Attack) 수치를 대입하여 기지 피격 유도
+                int dmg = (enemyStats != null) ? enemyStats.attackPower : 1;
+                GameManager.instance.TakeBaseDamage(dmg);
+            }
             Destroy(gameObject);
             return;
         }
@@ -84,4 +69,3 @@ public class MonsterMovement : MonoBehaviour
         target = currentPath[waypointIndex];
     }
 }
-

@@ -17,7 +17,7 @@ GameObject:
   - component: {fileID: 4119372003393153942}
   m_Layer: 0
   m_Name: Trojan
-  m_TagString: Untagged
+  m_TagString: Enemy
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -159,10 +159,14 @@ MonoBehaviour:
   health: 0
   moveSpeed: 0
   moneyValue: 0
-  defense: 0
+  maxDefense: 0
+  currentDefense: 0
+  attackPower: 0
   isAir: 0
   isStealth: 0
   isDetected: 0
+  shieldShaderObject:
+    propertyName: 
 --- !u!114 &4119372003393153942
 MonoBehaviour:
   m_ObjectHideFlags: 0

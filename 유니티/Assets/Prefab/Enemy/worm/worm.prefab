@@ -1036,7 +1036,7 @@ GameObject:
   - component: {fileID: -416351810722537780}
   m_Layer: 0
   m_Name: worm
-  m_TagString: Untagged
+  m_TagString: Enemy
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1125,10 +1125,14 @@ MonoBehaviour:
   health: 0
   moveSpeed: 0
   moneyValue: 0
-  defense: 0
+  maxDefense: 0
+  currentDefense: 0
+  attackPower: 0
   isAir: 0
   isStealth: 0
   isDetected: 0
+  shieldShaderObject:
+    propertyName: 
 --- !u!114 &-416351810722537780
 MonoBehaviour:
   m_ObjectHideFlags: 0
