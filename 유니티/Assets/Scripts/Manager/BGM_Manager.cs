@@ -9,8 +9,11 @@ public class BGMManager : MonoBehaviour
     public static BGMManager Instance { get; private set; }
 
     [Header("BGM 클립 연결")]
-    public AudioClip mainMenuBGM;   // Main Menu + Stage Select 공용
-    public AudioClip stageBGM;      // Stage 1 (인게임)용
+    public AudioClip mainMenuBGM;       // Main Menu + Stage Select 공용
+    public AudioClip stage1BGM;         // Stage 1 인게임
+    public AudioClip stage2BGM;         // Stage 2 인게임
+    public AudioClip stage3BGM;         // Stage 3 인게임
+    public AudioClip endingCreditBGM;   // 엔딩 크레딧
 
     [Header("볼륨 설정")]
     [Range(0f, 1f)] public float bgmVolume = 0.5f;
@@ -19,7 +22,6 @@ public class BGMManager : MonoBehaviour
 
     void Awake()
     {
-        // 싱글톤 ? 중복 생성 방지
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -35,7 +37,6 @@ public class BGMManager : MonoBehaviour
 
     void OnEnable()
     {
-        // 씬 로드될 때마다 이 함수가 자동으로 호출
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
@@ -44,18 +45,19 @@ public class BGMManager : MonoBehaviour
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
-    // 씬 이름 보고 맞는 BGM으로 교체
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         AudioClip targetClip = scene.name switch
         {
             "Main Menu" => mainMenuBGM,
-            "Stage Select" => mainMenuBGM,  // Main Menu랑 같은 클립 사용
-            "Stage 1" => stageBGM,
-            _ => null          // 매핑 안 된 씬은 그냥 유지
+            "Stage Select" => mainMenuBGM,
+            "Stage 1" => stage1BGM,
+            "Stage 2" => stage2BGM,
+            "Stage 3" => stage3BGM,
+            "Ending Credit" => endingCreditBGM,
+            _ => null
         };
 
-        // 이미 같은 클립 재생 중이면 굳이 재시작 안함
         if (targetClip == null || audioSource.clip == targetClip) return;
 
         audioSource.clip = targetClip;
@@ -67,5 +69,19 @@ public class BGMManager : MonoBehaviour
     {
         bgmVolume = volume;
         audioSource.volume = volume;
+    }
+
+    // 메뉴 열릴 때 BGM 일시정지
+    public void PauseBGM()
+    {
+        if (audioSource.isPlaying)
+            audioSource.Pause();
+    }
+
+    // 메뉴 닫힐 때 BGM 재개 (멈춘 지점부터)
+    public void ResumeBGM()
+    {
+        if (!audioSource.isPlaying)
+            audioSource.UnPause();
     }
 }

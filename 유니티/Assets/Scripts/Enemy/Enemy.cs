@@ -1,9 +1,7 @@
 using System;
 using UnityEngine;
 
-// ==========================================
 // 인스펙터에서 오브젝트 형식으로 셰이더 속성을 고르는 구조체
-// ==========================================
 [Serializable]
 public struct ShieldShaderObject
 {
@@ -56,7 +54,7 @@ public class Enemy : MonoBehaviour
     [Header("실드 쉐이더 속성 매핑 오브젝트")]
     [SerializeField] private ShieldShaderObject shieldShaderObject;
 
-    // ── 내부 캐싱 및 SFX 셰이더 컨트롤 변수 ───────────────────────────
+    // 내부 캐싱 및 SFX 셰이더 컨트롤 변수
     private Renderer[] allRenderers;   // 본체 + 실드 포함 전체 렌더러 배열
     private Renderer shieldRenderer;   // 실드 이펙트 전용 렌더러 캐싱
     private ParticleSystem shieldParticle; // 실드 내부에 있을 파티클 시스템 캐싱
@@ -75,10 +73,9 @@ public class Enemy : MonoBehaviour
     private static readonly int ID_HitPos = Shader.PropertyToID("_HitPos");
     private static readonly int ID_HitTime = Shader.PropertyToID("_HitTime");
 
-    // ── 탱커 판별 프로퍼티 (20001 전용) ────────────────────────
+    // 탱커 판별 프로퍼티 (20001 전용)
     private bool IsRansomware => enemyID == 20001;
 
-    // ===========================================================
     void Awake()
     {
         // 프리팹 내부에 세트로 묶인 자식 실드 컴포넌트들을 정밀 탐색 및 추출
@@ -105,7 +102,6 @@ public class Enemy : MonoBehaviour
 
     void Start() => ApplyDataFromTable();
 
-    // ===========================================================
     void ApplyDataFromTable()
     {
         if (DataManager.instance == null) return;
@@ -113,7 +109,7 @@ public class Enemy : MonoBehaviour
         EnemyData data = DataManager.instance.enemyTable.Find(x => x.ID == enemyID);
         if (data == null) return;
 
-        // ── 기본 스탯 자동 적용 ──────────────────────────────────────
+        // 기본 스탯 자동 적용
         enemyName = data.Enemy_Name;
         health = data.HP;
         moveSpeed = data.Move_Speed * 0.1f;
@@ -137,10 +133,10 @@ public class Enemy : MonoBehaviour
             // 안전하게 공유 재질(sharedMaterial) 상태에서만 초기 비주얼 수치를 갱신합니다.
             if (shieldRenderer != null && shieldRenderer.sharedMaterial != null)
             {
-                if (shieldRenderer.sharedMaterial.HasProperty(shieldShaderObject.PropertyID))
+                /*if (shieldRenderer.sharedMaterial.HasProperty(shieldShaderObject.PropertyID))
                 {
                     shieldRenderer.sharedMaterial.SetFloat(shieldShaderObject.PropertyID, 1.0f); // 가득 찬 상태(1.0) 주입
-                }
+                }*/
             }
 
             // 2. 만약 실드에 파티클 시스템도 겸비되어 있다면 가동
@@ -156,16 +152,14 @@ public class Enemy : MonoBehaviour
             if (shieldGameObject != null) shieldGameObject.SetActive(false);
         }
 
-        // ── 은신 초기 비주얼 ────────────────────────────────────
+        // 은신 초기 비주얼
         if (isStealth) { isDetected = false; SetStealthVisual(Color.white, 0f); }
         else { isDetected = true; SetStealthVisual(Color.white, 1f); }
 
         gameObject.name = enemyName;
     }
 
-    // ===========================================================
     //  스텔스 비주얼 (실드 렌더러는 본체 투명화 루프 대상에서 안전 제외)
-    // ===========================================================
     public void SetStealthVisual(Color targetColor, float alpha)
     {
         if (allRenderers == null) return;
@@ -196,9 +190,7 @@ public class Enemy : MonoBehaviour
         SetStealthVisual(Color.red, 0.5f);
     }
 
-    // ===========================================================
     //  피해 연산 및 실시간 타격 월드 위치 연동 (링버퍼 투사)
-    // ===========================================================
     public void TakeDamage(float amount)
     {
         // 타격 부위 좌표를 인지하지 못하는 포탄의 경우 최적 연산을 위해 몬스터 중심부를 타격점으로 우회 변환
@@ -214,12 +206,12 @@ public class Enemy : MonoBehaviour
         float finalDamage = Mathf.Max(1f, amount - currentDefense);
         health -= finalDamage;
 
-        // ── 20001 Ransomware 전용 실드 타격 및 셰이더 파동 전송 ────────────────
+        // ID 20001 Ransomware 전용 실드 타격 및 셰이더 파동 전송
         if (IsRansomware && currentDefense > 0)
         {
             currentDefense = Mathf.Max(0, currentDefense - 1);
 
-            // ★ [에러 우회 장치]: 최초 타격을 받아 데미지 연산이 실제로 굴러가는 '인게임 런타임 상황'에서
+            // [에러 우회 장치]: 최초 타격을 받아 데미지 연산이 실제로 굴러가는 '인게임 런타임 상황'에서
             // 안전하게 .material에 접근하여 독립된 실시간 복사본 재질을 딱 한 번 생성해 냅니다.
             if (shieldRenderer != null && shieldRuntimeMaterial == null)
             {
@@ -249,9 +241,7 @@ public class Enemy : MonoBehaviour
         if (health <= 0) Die();
     }
 
-    // ===========================================================
     //  실드 파괴 및 파티클 안전 정지 처리
-    // ===========================================================
     private void BreakShieldSystem()
     {
         isShieldBroken = true;
@@ -275,9 +265,8 @@ public class Enemy : MonoBehaviour
         }
     }
 
-    // ===========================================================
+
     //  실드 이펙트 머티리얼 쉐이더 값 실시간 동기화 (_Life 연동)
-    // ===========================================================
     private void UpdateShieldVisual()
     {
         if (!IsRansomware || maxDefense <= 0 || shieldRuntimeMaterial == null) return;
@@ -291,9 +280,7 @@ public class Enemy : MonoBehaviour
         }
     }
 
-    // ===========================================================
     //  셰이더 링버퍼 전송 장치 (실시간 인스턴스 재질 밀어넣기)
-    // ===========================================================
     private void ApplyHitBuffer()
     {
         if (!IsRansomware || shieldRuntimeMaterial == null) return;
@@ -303,9 +290,7 @@ public class Enemy : MonoBehaviour
         shieldRuntimeMaterial.SetFloatArray(ID_HitTime, hitTimes);
     }
 
-    // ===========================================================
     //  처치 골드 보상 지급 및 오브젝트 디스폰
-    // ===========================================================
     private void Die()
     {
         if (isDead) return;

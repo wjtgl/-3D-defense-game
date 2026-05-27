@@ -122,6 +122,10 @@ public class Turret : MonoBehaviour
             Enemy e = target.GetComponent<Enemy>();
             if (e != null && e.isStealth && canAttackStealth) e.OnDetected();
         }
+
+        // 공격 효과음 재생 (타워 종류별 인덱스로 재생)
+        if (SFXManager.Instance != null)
+            SFXManager.Instance.PlayAttackSFX(GetTowerTypeIndex());
     }
 
     void RotateTowardsTarget()
@@ -135,9 +139,23 @@ public class Turret : MonoBehaviour
 
     void OnMouseDown()
     {
+        // 기존에 선택된 모든 타워 deselect
+        foreach (Turret t in FindObjectsByType<Turret>(FindObjectsSortMode.None))
+            t.Deselect();
+
         isSelected = true;
         TowerInterface.Instance?.OpenUI(this);
     }
 
     public void Deselect() => isSelected = false;
+
+    // towerID 범위로 타워 종류 인덱스 반환 (SFX 배열 인덱스용)
+    // 0: Purge, 1: Quantum Pill, 2: Interrupt
+    private int GetTowerTypeIndex()
+    {
+        if (towerID >= 10000 && towerID <= 10002) return 0;
+        if (towerID >= 10003 && towerID <= 10005) return 1;
+        if (towerID >= 10006 && towerID <= 10008) return 2;
+        return 0;
+    }
 }

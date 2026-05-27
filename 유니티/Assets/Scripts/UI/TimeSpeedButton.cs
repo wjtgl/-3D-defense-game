@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.UI;
 
 /// 게임 배속 버튼 스크립트
 /// TimeSpeed_Button 오브젝트에 붙임
@@ -17,8 +16,17 @@ public class TimeSpeedButton : MonoBehaviour
 
     void Start()
     {
-        // TimeSpeed_On 활성화 상태 유지하면서 시작 시 Off 상태로 초기화
         SetSpeed(false);
+    }
+
+    void Update()
+    {
+        // V키로 배속 토글 (메뉴가 열려있으면 작동 안 함)
+        if (Input.GetKeyDown(KeyCode.V))
+        {
+            if (MenuManager.instance != null && Time.timeScale == 0f) return;
+            OnClickTimeSpeed();
+        }
     }
 
     public void OnClickTimeSpeed()
@@ -30,7 +38,6 @@ public class TimeSpeedButton : MonoBehaviour
     {
         isFast = fast;
         Time.timeScale = isFast ? fastSpeed : normalSpeed;
-
         timeSpeedOff.SetActive(!isFast);
         timeSpeedOn.SetActive(isFast);
     }

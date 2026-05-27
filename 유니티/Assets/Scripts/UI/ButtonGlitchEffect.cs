@@ -16,8 +16,8 @@ public class ButtonGlitchEffect : MonoBehaviour, IPointerEnterHandler, IPointerE
 
     [Header("색상 설정")]
     public Color normalColor = Color.white;
-    public Color glitchColor = new Color(0f, 1f, 1f, 1f); // 시안색 글리치
-    public Color clickColor = new Color(1f, 0f, 0.5f, 1f); // 클릭 시 핑크
+    public Color glitchColor = new Color(0f, 1f, 1f, 1f);      // 시안색 글리치
+    public Color clickColor = new Color(1f, 0f, 0.5f, 1f);     // 클릭 시 핑크
 
     [Header("글리치 깜빡임")]
     public float flickerSpeed = 15f;        // 깜빡임 속도
@@ -39,8 +39,7 @@ public class ButtonGlitchEffect : MonoBehaviour, IPointerEnterHandler, IPointerE
 
     void Update()
     {
-        if (!isHovering)
-            return;
+        if (!isHovering) return;
 
         time += Time.deltaTime;
 
@@ -64,6 +63,10 @@ public class ButtonGlitchEffect : MonoBehaviour, IPointerEnterHandler, IPointerE
     {
         isHovering = true;
         time = 0f;
+
+        // 호버 효과음 재생
+        if (SFXManager.Instance != null)
+            SFXManager.Instance.PlayButtonHoverSFX();
     }
 
     // 마우스 뗄 때 → 원래 상태로 복구
@@ -76,10 +79,14 @@ public class ButtonGlitchEffect : MonoBehaviour, IPointerEnterHandler, IPointerE
             image.color = normalColor;
     }
 
-    // 클릭 시 순간 색상 번쩍
+    // 클릭 시 순간 색상 번쩍 + 효과음
     public void OnPointerClick(PointerEventData eventData)
     {
         if (image != null)
             image.color = clickColor;
+
+        // 클릭 효과음 재생
+        if (SFXManager.Instance != null)
+            SFXManager.Instance.PlayButtonClickSFX();
     }
 }

@@ -15,12 +15,12 @@ public class BuildManager : MonoBehaviour
 
     [Header("-- 2. Quantum Pill (1,2단계 외형동일 / 3단계만 교체) --")]
     public GameObject pillLv1;  // 10003
-    public GameObject pillLv2;  // 10004 (인펙터에 pillLv1과 같은 프리팹을 넣어도 안전합니다)
+    public GameObject pillLv2;  // 10004 인스펙터에 pillLv1과 같은 프리팹을 넣어도 안전함
     public GameObject pillLv3;  // 10005
 
     [Header("-- 3. Interrupt (1,2단계 외형동일 / 3단계만 교체) --")]
     public GameObject interruptLv1; // 10006
-    public GameObject interruptLv2; // 10007 (인펙터에 interruptLv1과 같은 프리팹을 넣어도 안전합니다)
+    public GameObject interruptLv2; // 10007 인스펙터에 interruptLv1과 같은 프리팹을 넣어도 안전함
     public GameObject interruptLv3; // 10008
 
     void Awake()
@@ -45,6 +45,16 @@ public class BuildManager : MonoBehaviour
             case 10008: return interruptLv3;
             default: return null;
         }
+    }
+
+    // ID → 타워 종류 인덱스 변환 (SFX 배열 인덱스용)
+    // 0: Purge, 1: QuantumPill, 2: Interrupt
+    private int GetTowerTypeIndex(int id)
+    {
+        if (id >= 10000 && id <= 10002) return 0; // Purge
+        if (id >= 10003 && id <= 10005) return 1; // Quantum Pill
+        if (id >= 10006 && id <= 10008) return 2; // Interrupt
+        return 0;
     }
 
     // [F키] 업그레이드 핵심 함수
@@ -78,32 +88,27 @@ public class BuildManager : MonoBehaviour
         // 재화 차감
         MoneyManager.instance.SpendMoney(nextData.Upgrade_Cost);
 
-        // 3. 레벨업 이펙트 생성 (이펙트 위치 고정 및 재생 후 자동 삭제)
+        // 3. 레벨업 이펙트 생성
         if (upgradeEffect != null)
         {
             GameObject effect = Instantiate(upgradeEffect, currentTurret.transform.position, Quaternion.identity);
             Destroy(effect, 2f);
         }
 
+        // 업그레이드 효과음 재생 (모든 검증 통과 후 한 번만 호출)
+        if (SFXManager.Instance != null)
+            SFXManager.Instance.PlayUpgradeSFX();
+
         // 4. 모델 변경 규칙 처리 판별 조건문
         bool shouldChangeModel = false;
 
         if (tName == "Purge")
         {
-            // Purge는 1->2로 갈 때도 모델 변경, 2->3으로 갈 때도 모델 변경
             shouldChangeModel = true;
         }
         else if (tName == "Quantum Pill" || tName == "Interrupt")
         {
-            // Quantum Pill과 Interrupt는 3레벨이 될 때(즉, 2->3단계 업그레이드)만 모델 교체 수행
-            if (nextLevel == 3)
-            {
-                shouldChangeModel = true;
-            }
-            else
-            {
-                shouldChangeModel = false; // 1->2레벨 업그레이드는 모델 변경 불가 (유지)
-            }
+            shouldChangeModel = (nextLevel == 3);
         }
 
         // 5. 판별 결과에 따른 타워 생성/스탯 변경 분기
@@ -137,9 +142,7 @@ public class BuildManager : MonoBehaviour
             // 회전축 연동 스크립트가 있다면 재등록
             TowerRotator rotator = FindFirstObjectByType<TowerRotator>();
             if (rotator != null)
-            {
                 rotator.RegisterTower(nextObj.transform);
-            }
 
             Debug.Log($"<color=green>{tName} Lv.{nextLevel} 모델 교체 및 업그레이드 완료!</color>");
         }
@@ -182,6 +185,10 @@ public class BuildManager : MonoBehaviour
         TowerRotator rotator = FindFirstObjectByType<TowerRotator>();
         if (rotator != null)
             rotator.RegisterTower(turret.transform);
+
+        // 설치 효과음 재생
+        if (SFXManager.Instance != null)
+            SFXManager.Instance.PlayPlaceSFX(GetTowerTypeIndex(towerID));
     }
 
     // 타워 파괴 및 판매
