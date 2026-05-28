@@ -1,0 +1,16 @@
+fileFormatVersion: 2
+guid: 0e9e3c77053a3e84fa11a1b8b959a394
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 302812
+  packageName: Pack Stylized Projectiles VFX
+  packageVersion: 1.0
+  assetPath: Assets/Pack_Stylized_Projectiles/Materials/Scene/URP Material/Cannon
+    URP.mat
+  uploadId: 767365

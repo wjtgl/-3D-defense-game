@@ -4263,6 +4263,8 @@ MonoBehaviour:
   interruptLv1: {fileID: 2635651207234616800, guid: 50c5203aa2d81944fb3c6dd29b5b77f8, type: 3}
   interruptLv2: {fileID: 2635651207234616800, guid: 50c5203aa2d81944fb3c6dd29b5b77f8, type: 3}
   interruptLv3: {fileID: 748636340966078993, guid: 6a88b67fba958dd498d2254ab57a11db, type: 3}
+  upgradeKey: 102
+  mainCamera: {fileID: 0}
 --- !u!1 &754146493
 GameObject:
   m_ObjectHideFlags: 0
@@ -4466,7 +4468,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 1
-  m_Color: {r: 1, g: 1, b: 1, a: 0.40392157}
+  m_Color: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
   m_Intensity: 1
   m_Range: 10
   m_SpotAngle: 30

@@ -66,6 +66,9 @@ public class TurretControlSystem : MonoBehaviour
             Debug.LogWarning($"[Upgrade] 돈 부족. 필요: {totalCost}");
     }
 
+    // ==========================================================
+    // 실제 타워 교체 및 시각/청각 연출 가동 구역
+    // ==========================================================
     private void ReplaceTurret(int newID)
     {
         Node parentNode = selectedTurret.parentNode;
@@ -75,6 +78,17 @@ public class TurretControlSystem : MonoBehaviour
         if (nextPrefab == null) { Debug.LogWarning($"[Upgrade] 프리팹 없음, ID: {newID}"); return; }
 
         Vector3 pos = selectedTurret.transform.position;
+
+        // ★★★ [누락되었던 핵심 사운드 코드 추가] ★★★
+        // 이펙트가 터지고 모델이 교체되기 직전, 돈이 정상 차감된 이 타이밍에 사운드를 강제 격발합니다.
+        if (SFXManager.Instance != null)
+        {
+            SFXManager.Instance.PlayUpgradeSFX();
+        }
+        else
+        {
+            Debug.LogWarning("[TurretControlSystem] SFXManager 싱글톤을 찾을 수 없어 사운드를 생략합니다.");
+        }
 
         // 업그레이드 이펙트 생성
         if (BuildManager.instance.upgradeEffect != null)

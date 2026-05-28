@@ -5,31 +5,79 @@ public class BuildManager : MonoBehaviour
     public static BuildManager instance;
 
     [Header("시각 효과")]
-    public GameObject upgradeEffect; // 레벨업 시 터지는 이펙트 프리팹
+    public GameObject upgradeEffect;
 
-    [Header("타워 프리팹 리스트 (총 9개 슬롯)")]
-    [Header("-- 1. Purge (1, 2, 3단계 외형 모두 다름) --")]
-    public GameObject purgeLv1; // 10000
-    public GameObject purgeLv2; // 10001
-    public GameObject purgeLv3; // 10002
+    [Header("타워 프리팹 리스트")]
+    public GameObject purgeLv1; public GameObject purgeLv2; public GameObject purgeLv3;
+    public GameObject pillLv1; public GameObject pillLv2; public GameObject pillLv3;
+    public GameObject interruptLv1; public GameObject interruptLv2; public GameObject interruptLv3;
 
-    [Header("-- 2. Quantum Pill (1,2단계 외형동일 / 3단계만 교체) --")]
-    public GameObject pillLv1;  // 10003
-    public GameObject pillLv2;  // 10004 인스펙터에 pillLv1과 같은 프리팹을 넣어도 안전함
-    public GameObject pillLv3;  // 10005
+    [Header("단축키 설정")]
+    public KeyCode upgradeKey = KeyCode.F;
+    public Camera mainCamera;
 
-    [Header("-- 3. Interrupt (1,2단계 외형동일 / 3단계만 교체) --")]
-    public GameObject interruptLv1; // 10006
-    public GameObject interruptLv2; // 10007 인스펙터에 interruptLv1과 같은 프리팹을 넣어도 안전함
-    public GameObject interruptLv3; // 10008
-
-    void Awake()
+    private void Awake()
     {
         if (instance == null) instance = this;
         else Destroy(gameObject);
     }
 
-    // ID에 맞는 프리팹 리턴 함수
+    private void Start()
+    {
+        if (mainCamera == null) mainCamera = Camera.main;
+    }
+
+    // =========================================
+    // 1단계 탐지: 키보드 단축키 입력 코스 추적
+    // =========================================
+    private void Update()
+    {
+        if (Input.GetKeyDown(upgradeKey))
+        {
+            Debug.Log($"<color=yellow>[단축키 감지]</color> 키보드 {upgradeKey} 키 입력을 확인했습니다.");
+
+            if (mainCamera == null)
+            {
+                Debug.LogError("[단축키 에러] 메인 카메라가 연결되지 않아 마우스 좌표를 계산할 수 없습니다.");
+                return;
+            }
+
+            Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
+
+            if (Physics.Raycast(ray, out RaycastHit hit))
+            {
+                Debug.Log($"[단축키 성공] 마우스가 무언가와 충돌함: {hit.collider.gameObject.name}");
+                Node node = hit.collider.GetComponent<Node>();
+
+                if (node == null)
+                {
+                    Debug.LogWarning($"[단축키 차단] 충돌한 오브젝트({hit.collider.gameObject.name})에 'Node' 스크립트 컴포넌트가 없습니다!");
+                    return;
+                }
+
+                if (node.currentTurret == null)
+                {
+                    Debug.LogWarning("[단축키 차단] 노드는 찾았으나, 그 위에 배치된 타워(currentTurret)가 비어있습니다.");
+                    return;
+                }
+
+                Turret currentTurret = node.currentTurret.GetComponent<Turret>();
+                if (currentTurret == null)
+                {
+                    Debug.LogError("[단축키 에러] 노드 위에 오브젝트는 있으나 'Turret' 컴포넌트를 찾을 수 없습니다.");
+                    return;
+                }
+
+                Debug.Log($"[단축키 최종통과] {currentTurret.towerName} 타워를 조준하여 UpgradeTurret 함수를 호출합니다!");
+                UpgradeTurret(node, currentTurret);
+            }
+            else
+            {
+                Debug.LogWarning("[단축키 실패] 마우스 위치에 마땅한 콜라이더(오브젝트)가 감지되지 않았습니다.");
+            }
+        }
+    }
+
     public GameObject GetTurretPrefab(int id)
     {
         switch (id)
@@ -43,112 +91,114 @@ public class BuildManager : MonoBehaviour
             case 10006: return interruptLv1;
             case 10007: return interruptLv2;
             case 10008: return interruptLv3;
-            default: return null;
         }
+        return null;
     }
 
-    // ID → 타워 종류 인덱스 변환 (SFX 배열 인덱스용)
-    // 0: Purge, 1: QuantumPill, 2: Interrupt
     private int GetTowerTypeIndex(int id)
     {
-        if (id >= 10000 && id <= 10002) return 0; // Purge
-        if (id >= 10003 && id <= 10005) return 1; // Quantum Pill
-        if (id >= 10006 && id <= 10008) return 2; // Interrupt
+        if (id >= 10000 && id <= 10002) return 0;
+        if (id >= 10003 && id <= 10005) return 1;
+        if (id >= 10006 && id <= 10008) return 2;
         return 0;
     }
 
-    // [F키] 업그레이드 핵심 함수
+    // =========================================
+    // 2단계 탐지: 업그레이드 연산 내부 추적
+    // =========================================
     public void UpgradeTurret(Node node, Turret currentTurret)
     {
+        Debug.Log("<color=lime>[함수 작동]</color> UpgradeTurret 핵심 연산 시스템 내부로 진입했습니다!");
+
+        if (node == null || currentTurret == null)
+        {
+            Debug.LogError($"[연산 차단] 매개변수 누락! node 혹은 currentTurret이 null입니다. (node:{node}, turret:{currentTurret})");
+            return;
+        }
+
         string tName = currentTurret.towerName;
         int nextLevel = currentTurret.currentLevel + 1;
 
-        // 1. 최고 레벨(3레벨 초과) 업그레이드 차단
         if (currentTurret.currentLevel >= 3)
         {
-            Debug.Log($"<color=red>{tName}는 이미 최고 레벨(Lv.3)이므로 더 이상 업그레이드할 수 없습니다.</color>");
+            Debug.LogWarning($"[연산 차단] {tName}는 이미 최고 레벨(Lv.3) 상태라 연산이 거부되었습니다.");
             return;
         }
 
-        // CSV 테이블에서 다음 스탯 데이터 로드
         TowerData nextData = DataManager.instance.towerTable.Find(x => x.Tower_Name == tName && x.Level == nextLevel);
+
         if (nextData == null)
         {
-            Debug.Log($"<color=red>{tName} Lv.{nextLevel} 데이터가 테이블에 존재하지 않습니다.</color>");
+            Debug.LogError($"[연산 차단] CSV 테이블 매칭 실패! 이름이 [{tName}]이고 레벨이 [{nextLevel}]인 데이터를 엑셀 시트에서 찾지 못해 강제 종료됩니다.");
             return;
         }
 
-        // 2. 비용 결제 체크
         if (!MoneyManager.instance.CanAfford(nextData.Upgrade_Cost))
         {
-            Debug.Log("<color=red>재화가 부족하여 업그레이드할 수 없습니다.</color>");
+            Debug.LogWarning($"[연산 차단] 잔액 부족! 업그레이드 비용은 {nextData.Upgrade_Cost}원인데 잔액이 모자라 강제 취소됩니다.");
             return;
         }
 
-        // 재화 차감
+        // 비용 지불 완료
         MoneyManager.instance.SpendMoney(nextData.Upgrade_Cost);
+        Debug.Log($"[연산 성공] 비용 {nextData.Upgrade_Cost}원이 정상 차감되었습니다. 사운드를 격발합니다!");
 
-        // 3. 레벨업 이펙트 생성
-        if (upgradeEffect != null)
+        // 사운드 매니저 신호 발송 확인
+        SFXManager sfx = SFXManager.Instance;
+        if (sfx != null)
         {
-            GameObject effect = Instantiate(upgradeEffect, currentTurret.transform.position, Quaternion.identity);
-            Destroy(effect, 2f);
-        }
-
-        // 업그레이드 효과음 재생 (모든 검증 통과 후 한 번만 호출)
-        if (SFXManager.Instance != null)
-            SFXManager.Instance.PlayUpgradeSFX();
-
-        // 4. 모델 변경 규칙 처리 판별 조건문
-        bool shouldChangeModel = false;
-
-        if (tName == "Purge")
-        {
-            shouldChangeModel = true;
-        }
-        else if (tName == "Quantum Pill" || tName == "Interrupt")
-        {
-            shouldChangeModel = (nextLevel == 3);
-        }
-
-        // 5. 판별 결과에 따른 타워 생성/스탯 변경 분기
-        if (!shouldChangeModel)
-        {
-            // [모델 유지 케이스] 기존 오브젝트를 유지하고 스탯 데이터만 새로 덮어씌움
-            currentTurret.UpdateTowerStats(nextData.ID);
-            Debug.Log($"<color=cyan>{tName} Lv.{nextLevel} 스탯 업데이트 완료! (모델 유지 규칙 적용)</color>");
+            Debug.Log("[연산 성공] SFXManager 싱글톤 주소를 확보했습니다. PlayUpgradeSFX()를 호출합니다.");
+            sfx.PlayUpgradeSFX();
         }
         else
         {
-            // [모델 교체 케이스] 기존 오브젝트 제거 후 새로운 레벨 프리팹 소환
-            GameObject nextPrefab = GetTurretPrefab(nextData.ID);
-            if (nextPrefab == null)
-            {
-                Debug.LogError($"[BuildManager] {nextData.ID}번에 해당하는 프리팹이 리스트에 등록되지 않았습니다.");
-                return;
-            }
+            Debug.LogError("[연산 에러] SFXManager.Instance 싱글톤 주소가 전역 메모리에 등록되지 않았습니다! (오브젝트 배치 확인 필요)");
+        }
 
-            Vector3 pos = currentTurret.transform.position;
-            Destroy(currentTurret.gameObject);
+        // 이펙트 소환
+        Vector3 currentTowerPos = currentTurret.transform.position;
+        if (upgradeEffect != null)
+        {
+            GameObject effect = Instantiate(upgradeEffect, currentTowerPos, Quaternion.identity);
+            Destroy(effect, 2f);
+        }
 
-            // 새 타워 생성
-            GameObject nextObj = Instantiate(nextPrefab, pos, Quaternion.identity);
-            node.currentTurret = nextObj;
+        bool shouldChangeModel = false;
+        if (tName == "Purge") shouldChangeModel = true;
+        else if (tName == "Quantum Pill" || tName == "Interrupt") shouldChangeModel = (nextLevel == 3);
 
-            Turret ts = nextObj.GetComponent<Turret>();
+        if (!shouldChangeModel)
+        {
+            currentTurret.UpdateTowerStats(nextData.ID);
+            Debug.Log($"<color=cyan>{tName} Lv.{nextLevel}</color> 스탯 업데이트 최종 완료!");
+            return;
+        }
+
+        GameObject nextPrefab = GetTurretPrefab(nextData.ID);
+        if (nextPrefab == null)
+        {
+            Debug.LogError($"[연산 에러] 인스펙터 리스트에 ID {nextData.ID}번에 해당하는 프리팹 슬롯이 비어있습니다!");
+            return;
+        }
+
+        GameObject oldObj = currentTurret.gameObject;
+        GameObject nextObj = Instantiate(nextPrefab, currentTowerPos, Quaternion.identity);
+        node.currentTurret = nextObj;
+
+        Turret ts = nextObj.GetComponent<Turret>();
+        if (ts != null)
+        {
             ts.UpdateTowerStats(nextData.ID);
             ts.parentNode = node;
-
-            // 회전축 연동 스크립트가 있다면 재등록
-            TowerRotator rotator = FindFirstObjectByType<TowerRotator>();
-            if (rotator != null)
-                rotator.RegisterTower(nextObj.transform);
-
-            Debug.Log($"<color=green>{tName} Lv.{nextLevel} 모델 교체 및 업그레이드 완료!</color>");
         }
+
+        TowerRotator rotator = FindFirstObjectByType<TowerRotator>();
+        if (rotator != null) rotator.RegisterTower(nextObj.transform);
+
+        Destroy(oldObj);
+        Debug.Log($"<color=green>{tName} Lv.{nextLevel}</color> 모델 교체형 업그레이드 최종 완료!");
     }
 
-    // 기본 최초 소환 자동 탐색 함수 (상점용)
     public void SpawnSingleTurretAuto(int towerID)
     {
         GameObject[] nodes = GameObject.FindGameObjectsWithTag("Node");
@@ -163,37 +213,37 @@ public class BuildManager : MonoBehaviour
         }
     }
 
-    // 빈 노드 배치 함수
     public void SpawnSingleTurret(Node targetNode, Vector3 pos, int towerID)
     {
+        if (targetNode == null) return;
         TowerData data = DataManager.instance.towerTable.Find(x => x.ID == towerID);
-        if (data == null || !MoneyManager.instance.CanAfford(data.Place_Cost)) return;
+        if (data == null) return;
+        if (!MoneyManager.instance.CanAfford(data.Place_Cost)) return;
 
         MoneyManager.instance.SpendMoney(data.Place_Cost);
         GameObject prefab = GetTurretPrefab(towerID);
-
         if (prefab == null) return;
 
         GameObject turret = Instantiate(prefab, new Vector3(pos.x, targetNode.transform.position.y, pos.z), Quaternion.identity);
         targetNode.currentTurret = turret;
 
         Turret ts = turret.GetComponent<Turret>();
-        ts.UpdateTowerStats(towerID);
-        ts.parentNode = targetNode;
+        if (ts != null)
+        {
+            ts.UpdateTowerStats(towerID);
+            ts.parentNode = targetNode;
+        }
 
-        // 회전 연동 등록
         TowerRotator rotator = FindFirstObjectByType<TowerRotator>();
-        if (rotator != null)
-            rotator.RegisterTower(turret.transform);
+        if (rotator != null) rotator.RegisterTower(turret.transform);
 
-        // 설치 효과음 재생
-        if (SFXManager.Instance != null)
-            SFXManager.Instance.PlayPlaceSFX(GetTowerTypeIndex(towerID));
+        SFXManager sfx = SFXManager.Instance;
+        if (sfx != null) sfx.PlayPlaceSFX(GetTowerTypeIndex(towerID));
     }
 
-    // 타워 파괴 및 판매
     public void SellTurret(Node node, Turret currentTurret)
     {
+        if (node == null || currentTurret == null) return;
         TowerData data = DataManager.instance.towerTable.Find(x => x.ID == currentTurret.towerID);
         if (data != null) MoneyManager.instance.AddMoney(data.Sell_Price);
 

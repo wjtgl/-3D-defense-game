@@ -125,7 +125,7 @@ Material:
     - _NoiseEdgeWidth: 0.5
     - _NoiseScale: 1.3
     - _OcclusionStrength: 1
-    - _Opacity: 0.2
+    - _Opacity: 1
     - _Parallax: 0.005
     - _QueueOffset: 0
     - _ReceiveShadows: 1

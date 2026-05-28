@@ -1455,7 +1455,7 @@ GameObject:
   - component: {fileID: 624715411}
   - component: {fileID: 624715410}
   - component: {fileID: 624715413}
-  - component: {fileID: 624715412}
+  - component: {fileID: 624715414}
   m_Layer: 0
   m_Name: SFX_Manager
   m_TagString: Untagged
@@ -1487,7 +1487,7 @@ MonoBehaviour:
   buttonHoverSFX: {fileID: 0}
   buttonClickSFX: {fileID: 8300000, guid: acb409002e26cbe47830004ff3aed4d9, type: 3}
   attackSource: {fileID: 624715413}
-  oneshotSource: {fileID: 624715412}
+  oneshotSource: {fileID: 624715414}
   sfxVolume: 1
 --- !u!4 &624715411
 Transform:
@@ -1504,7 +1504,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!82 &624715412
+--- !u!82 &624715413
 AudioSource:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1601,7 +1601,7 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!82 &624715413
+--- !u!82 &624715414
 AudioSource:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -1613,7 +1613,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
   Loop: 0

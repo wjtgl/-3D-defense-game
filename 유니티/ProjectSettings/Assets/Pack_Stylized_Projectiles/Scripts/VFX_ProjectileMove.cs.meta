@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 913b4e435b4be224c9e5f16ca9cbe517
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 302812
+  packageName: Pack Stylized Projectiles VFX
+  packageVersion: 1.0
+  assetPath: Assets/Pack_Stylized_Projectiles/Scripts/VFX_ProjectileMove.cs
+  uploadId: 767365
