@@ -165,6 +165,8 @@ MonoBehaviour:
   isAir: 0
   isStealth: 0
   isDetected: 0
+  shieldGameObject: {fileID: 0}
+  shieldBreakEffect: {fileID: 0}
   shieldShaderObject:
     propertyName: 
 --- !u!114 &4119372003393153942
