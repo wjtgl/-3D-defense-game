@@ -4468,7 +4468,7 @@ Light:
   m_Enabled: 1
   serializedVersion: 12
   m_Type: 1
-  m_Color: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
+  m_Color: {r: 1, g: 0, b: 0, a: 1}
   m_Intensity: 1
   m_Range: 10
   m_SpotAngle: 30
@@ -15364,6 +15364,47 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!33 &1602651502068534521
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3087719149954521574}
+  m_Mesh: {fileID: 1588110511326799053, guid: 7569395ac3f9c7d4d8e9b5650c7a1125, type: 3}
+--- !u!4 &2419022997433451356
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3087719149954521574}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0.6370077, y: -0.30695474, z: -0.30695477, w: 0.6370077}
+  m_LocalPosition: {x: -2.7628798, y: -0.039555598, z: -0.071488}
+  m_LocalScale: {x: 477.1815, y: 477.1814, z: 100}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5121865022135677040}
+  m_LocalEulerAnglesHint: {x: -90, y: 0, z: -51.456}
+--- !u!1 &3087719149954521574
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2419022997433451356}
+  - component: {fileID: 1602651502068534521}
+  - component: {fileID: 3591959649527167027}
+  m_Layer: 0
+  m_Name: stage1path
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
 --- !u!23 &3110243446173375613
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -15439,6 +15480,55 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!23 &3591959649527167027
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3087719149954521574}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: 9a2d79d7d0dad8a47ae4ea75e75db97a, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
 --- !u!1 &3908522255513344868
 GameObject:
   m_ObjectHideFlags: 0
@@ -15456,7 +15546,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &4149491566080577764
 Transform:
   m_ObjectHideFlags: 0
@@ -15467,7 +15557,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -3.466842, y: -0.03126104, z: -2.0951917}
-  m_LocalScale: {x: -0.1415031, y: -0.1415031, z: -0.1415031}
+  m_LocalScale: {x: -0.1415031, y: 0.03178834, z: -0.1415031}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5121865022135677040}
@@ -15595,6 +15685,7 @@ Transform:
   m_Children:
   - {fileID: 6455289388002994419}
   - {fileID: 8731933381124551574}
+  - {fileID: 2419022997433451356}
   - {fileID: 8487600333203631444}
   - {fileID: 4149491566080577764}
   m_Father: {fileID: 0}
