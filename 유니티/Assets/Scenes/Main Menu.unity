@@ -439,7 +439,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e7e02a022d39794479535be33106a284, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BGMManager
-  mainMenuBGM: {fileID: 8300000, guid: 8d9a088f5b9c33841bfdfc94f53e02e8, type: 3}
+  mainMenuBGM: {fileID: 8300000, guid: 8b79e24e5b999794eba875697f60b7a0, type: 3}
   stage1BGM: {fileID: 8300000, guid: ebe2095344656f543b942544ec55985e, type: 3}
   stage2BGM: {fileID: 0}
   stage3BGM: {fileID: 0}

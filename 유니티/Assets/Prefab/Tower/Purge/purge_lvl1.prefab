@@ -559,13 +559,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Turret
   towerID: 10000
+  towerName: 
+  currentLevel: 0
   damage: 0
   range: 0
   fireRate: 0
+  canAttackStealth: 0
+  canAttackAir: 0
+  isArcAttack: 0
   bulletPrefab: {fileID: 7771679134901302820, guid: c2bbb3036ea190540b117c5f272e2be8, type: 3}
   firePoint: {fileID: 1055541717806033736}
   partToRotate: {fileID: 6794241247840146575}
   target: {fileID: 0}
+  parentNode: {fileID: 0}
 --- !u!1 &7699760567323165845
 GameObject:
   m_ObjectHideFlags: 0
@@ -902,7 +908,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 824015559753126921, guid: dba04725f9b4d434ba4f449028b7e521, type: 3}
+  - {fileID: 2100000, guid: 4e60ae44e66c4ae4ca0401a66730599a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
