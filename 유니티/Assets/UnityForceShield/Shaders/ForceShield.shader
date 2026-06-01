@@ -11,21 +11,20 @@ Shader "Custom/SciFiShield"
         _Opacity ("Base Opacity", Range(0, 1)) = 0.76
         _Reveal ("Reveal / Dissolve", Range(0, 1)) = 1.0
         
-        _FlashSpeed ("Hex Flash Speed", Float) = 0.6
-        _FlashIntensity ("Hex Flash Intensity", Float) = 0.11
+        _FlashSpeed ("Hex Flash Speed", Float) = 5.0
+        _FlashIntensity ("Hex Flash Intensity", Float) = 0.3
         
-        _NoiseScale ("Dissolve Noise Scale", Float) = 1.3
+        _NoiseScale ("Dissolve Noise Scale", Float) = 5.0
         _NoiseEdgeColor ("Dissolve Edge Color", Color) = (0.15, 0.68, 1.0, 1.0)
-        _NoiseEdgeWidth ("Dissolve Edge Width", Float) = 0.02
-        _NoiseEdgeIntensity ("Dissolve Edge Intensity", Float) = 10.0
-        _NoiseEdgeSmoothness ("Dissolve Edge Smoothness", Range(0, 1)) = 0.5
+        _NoiseEdgeWidth ("Dissolve Edge Width", Float) = 0.05
+        _NoiseEdgeIntensity ("Dissolve Edge Intensity", Float) = 5.0
         
         _HexOpacity ("Hex Opacity", Range(0, 1)) = 0.13
         [Toggle] _ShowHex ("Show Hex Grid", Float) = 1.0
         
-        _FlowScale ("Flow Noise Scale", Float) = 2.4
-        _FlowSpeed ("Flow Noise Speed", Float) = 1.13
-        _FlowIntensity ("Flow Noise Intensity", Float) = 4.0
+        _FlowScale ("Flow Noise Scale", Float) = 4.0
+        _FlowSpeed ("Flow Noise Speed", Float) = 2.0
+        _FlowIntensity ("Flow Noise Intensity", Float) = 2.0
         
         _HitRingSpeed ("Hit Ring Speed", Float) = 1.75
         _HitRingWidth ("Hit Ring Width", Float) = 0.12
@@ -33,7 +32,7 @@ Shader "Custom/SciFiShield"
         _HitDuration ("Hit Duration", Float) = 1.8
         _HitIntensity ("Hit Intensity", Float) = 4.1
         _HitImpactRadius ("Hit Impact Radius", Float) = 0.30
-        _FadeStart ("Bottom Fade Start (Y)", Range(-1.8, 1.8)) = 0.0
+        _FadeStart ("Bottom Fade Start (Y)", Range(-1.8, 1.8)) = -1.0
     }
     
     SubShader
@@ -82,14 +81,12 @@ Shader "Custom/SciFiShield"
             float4 _NoiseEdgeColor;
             float _NoiseEdgeWidth;
             float _NoiseEdgeIntensity;
-            float _NoiseEdgeSmoothness;
             float _HexOpacity;
             float _ShowHex;
             float _FlowScale;
             float _FlowSpeed;
             float _FlowIntensity;
 
-            // Hit 버퍼 배열
             float4 _HitPos[MAX_HITS];
             float _HitTime[MAX_HITS];
             
@@ -101,63 +98,31 @@ Shader "Custom/SciFiShield"
             float _HitImpactRadius;
             float _FadeStart;
 
-            // ── Simplex 3D Noise ───────────────────────────────────────────
-            float3 mod289v3(float3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-            float4 mod289v4(float4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-            float4 permute(float4 x)  { return mod289v4(((x * 34.0) + 1.0) * x); }
-            float4 taylorInvSqrt(float4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
-
-            float snoise(float3 v)
+            // ── 경량화 해시 및 노이즈 함수 ──
+            float CalculateShieldHash(float3 p)
             {
-                const float2 C = float2(1.0 / 6.0, 1.0 / 3.0);
-                const float4 D = float4(0.0, 0.5, 1.0, 2.0);
-                float3 i  = floor(v + dot(v, C.yyy));
-                float3 x0 = v - i + dot(i, C.xxx);
-                float3 g  = step(x0.yzx, x0.xyz);
-                float3 l  = 1.0 - g;
-                float3 i1 = min(g.xyz, l.zxy);
-                float3 i2 = max(g.xyz, l.zxy);
-                float3 x1 = x0 - i1 + C.xxx;
-                float3 x2 = x0 - i2 + C.yyy;
-                float3 x3 = x0 - D.yyy;
-                i = mod289v3(i);
-                float4 p = permute(permute(permute(
-                    i.z + float4(0.0, i1.z, i2.z, 1.0))
-                   +i.y + float4(0.0, i1.y, i2.y, 1.0))
-                   +i.x + float4(0.0, i1.x, i2.x, 1.0));
-                float n_ = 0.142857142857;
-                float3 ns = n_ * D.wyz - D.xzx;
-                float4 j   = p - 49.0 * floor(p * ns.z * ns.z);
-                float4 x_  = floor(j * ns.z);
-                float4 y_  = floor(j - 7.0 * x_);
-                float4 x   = x_ * ns.x + ns.yyyy;
-                float4 y   = y_ * ns.x + ns.yyyy;
-                float4 h   = 1.0 - abs(x) - abs(y);
-                float4 b0  = float4(x.xy, y.xy);
-                float4 b1  = float4(x.zw, y.zw);
-                float4 s0  = floor(b0) * 2.0 + 1.0;
-                float4 s1  = floor(b1) * 2.0 + 1.0;
-                float4 sh  = -step(h, float4(0.0,0.0,0.0,0.0));
-                float4 a0  = b0.xzyw + s0.xzyw * sh.xxyy;
-                float4 a1  = b1.xzyw + s1.xzyw * sh.zzww;
-                float3 p0  = float3(a0.xy, h.x);
-                float3 p1  = float3(a0.zw, h.y);
-                float3 p2  = float3(a1.xy, h.z);
-                float3 p3  = float3(a1.zw, h.w);
-                float4 norm = taylorInvSqrt(float4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3)));
-                p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
-                float4 m = max(0.6 - float4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
-                m = m * m;
-                return 42.0 * dot(m * m, float4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
+                return frac(sin(dot(p, float3(127.1, 311.7, 74.7))) * 43758.5453123);
             }
 
-            // ── Life color (mix -> lerp 변경) ──────────────────────────────
+            float GetLightweightNoise(float3 p)
+            {
+                float3 i = floor(p);
+                float3 f = frac(p);
+                f = f * f * (3.0 - 2.0 * f);
+
+                return lerp(
+                    lerp(lerp(CalculateShieldHash(i + float3(0,0,0)), CalculateShieldHash(i + float3(1,0,0)), f.x),
+                         lerp(CalculateShieldHash(i + float3(0,1,0)), CalculateShieldHash(i + float3(1,1,0)), f.x), f.y),
+                    lerp(lerp(CalculateShieldHash(i + float3(0,0,1)), CalculateShieldHash(i + float3(1,0,1)), f.x),
+                         lerp(CalculateShieldHash(i + float3(0,1,1)), CalculateShieldHash(i + float3(1,1,1)), f.x), f.y), f.z);
+            }
+
             float3 lifeColor(float life)
             {
                 return lerp(float3(1.0, 0.08, 0.04), _Color.rgb, life);
             }
 
-            // ── Hex Grid Patterns ──────────────────────────────────────────
+            // ── 육각 격자 패턴 함수 ──
             float hexPattern(float2 p)
             {
                 p *= _HexScale;
@@ -181,71 +146,70 @@ Shader "Custom/SciFiShield"
 
             float cellFlash(float2 cellId)
             {
-                float rnd   = frac(sin(dot(cellId, float2(127.1, 311.7))) * 43758.5453);
+                float rnd = frac(sin(dot(cellId, float2(12.9898, 78.233))) * 43758.5453);
                 float phase = rnd * 6.2831;
-                float speed = 0.5 + rnd * 1.5;
-                return smoothstep(0.6, 1.0, sin(_Time.y * _FlashSpeed * speed + phase)) * _FlashIntensity;
+                float wave = sin(_Time.y * _FlashSpeed * (1.5 + rnd * 2.0) + phase);
+                return smoothstep(0.2, 1.0, wave) * _FlashIntensity;
             }
 
-            // ── Vertex Shader ──────────────────────────────────────────────
+            // ── 정점(Vertex) 셰이더 ──
             v2f vert (appdata v)
             {
                 v2f o;
                 o.objPos = v.vertex.xyz;
                 o.pos = UnityObjectToClipPos(v.vertex);
-                
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 float3 worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
                 o.viewDir = normalize(_WorldSpaceCameraPos - worldPos);
-                
                 return o;
             }
 
-            // ── Fragment Shader ────────────────────────────────────────────
+            // ── 프래그먼트(Fragment) 셰이더 ──
             fixed4 frag (v2f i) : SV_Target
             {
                 float3 normalVec = normalize(i.normal);
                 float3 viewVec = normalize(i.viewDir);
 
-                // ── Reveal / dissolve ──────────────────────────────────────
-                float noise = snoise(i.objPos * _NoiseScale) * 0.5 + 0.5;
-                float revealMask = smoothstep(_Reveal - _NoiseEdgeWidth, _Reveal, noise);
+                // 1. 디졸브 효과
+                float noise = GetLightweightNoise(i.objPos * _NoiseScale);
+                float revealMask = smoothstep(1.0 - _Reveal, 1.0 - _Reveal + _NoiseEdgeWidth, noise);
                 if (revealMask < 0.001) discard;
 
-                // mix -> lerp 변경 완료
-                float innerFade   = lerp(0.98, 0.15, _NoiseEdgeSmoothness);
-                float edgeLow    = smoothstep(_Reveal - _NoiseEdgeWidth, _Reveal - _NoiseEdgeWidth * innerFade, noise);
-                float edgeHigh   = smoothstep(_Reveal - _NoiseEdgeWidth * 0.15, _Reveal, noise);
-                float revealEdge = edgeLow * (1.0 - edgeHigh);
+                float revealEdge = smoothstep(0.0, _NoiseEdgeWidth, revealMask) * (1.0 - smoothstep(_NoiseEdgeWidth, _NoiseEdgeWidth * 2.0, revealMask));
 
-                // ── Fresnel ────────────────────────────────────────────────
+                // 2. 프레넬 테두리 발광
                 float fresnel = pow(1.0 - max(0.0, dot(normalVec, viewVec)), _FresnelPower) * _FresnelStrength;
 
-                // ── Flow noise ─────────────────────────────────────────────
-                float t   = _Time.y * _FlowSpeed;
-                float fn1 = snoise(i.objPos * _FlowScale + float3(t, t * 0.6, t * 0.4));
-                float fn2 = snoise(i.objPos * _FlowScale * 2.1 + float3(-t * 0.5, t * 0.9, t * 0.3));
-                float flowNoise = (fn1 * 0.6 + fn2 * 0.4) * 0.5 + 0.5;
+                // 3. 에너지 흐름 효과
+                float t = _Time.y * _FlowSpeed;
+                float flowNoise = GetLightweightNoise(i.objPos * _FlowScale + float3(t, t * 0.5, 0.0));
 
-                // ── Hex Projection ─────────────────────────────────────────
+                // 4. 육각 그리드 투영 및 경계면 교정 (수정됨)
                 float3 absN = abs(normalize(i.objPos));
+                
+                // [핵심] 어느 면이 가장 지배적인지 계산 (큐브 투영의 경계면 찾기)
                 float dominance = max(absN.x, max(absN.y, absN.z));
-                float hexFade   = smoothstep(0.65, 0.85, dominance);
-
+                
+                // [보정] 경계면 45도 영역으로 갈수록 격자를 투명하게 페이드 아웃 (뒤죽박죽 겹침 현상 해결)
+                // 이 페이드 아웃은 오직 평상시 격자(`hexOpacity`)에만 적용됩니다.
+                float edgeFadeOut = smoothstep(0.65, 0.85, dominance); 
+                
                 float2 faceUV;
                 if (absN.x >= absN.y && absN.x >= absN.z) {
-                    faceUV = i.objPos.yz;
+                    faceUV = i.objPos.yz; // ±X face
                 } else if (absN.y >= absN.z) {
-                    faceUV = i.objPos.xz;
+                    faceUV = i.objPos.xz; // ±Y face
                 } else {
-                    faceUV = i.objPos.xy;
+                    faceUV = i.objPos.xy; // ±Z face
                 }
 
-                float hex   = hexPattern(faceUV) * hexFade;
-                float2 cId   = hexCellId(faceUV);
-                float flash = cellFlash(cId) * hexFade;
+                // 평상시 격자 선 (`hex`)과 무작위 깜빡임(`flash`)에 경계면 페이드 적용
+                float hexPatternMask = hexPattern(faceUV);
+                float hex   = hexPatternMask * edgeFadeOut; 
+                float2 cId = hexCellId(faceUV);
+                float flash = cellFlash(cId) * edgeFadeOut;
 
-                // ── Hit ring buffer ────────────────────────────────────────
+                // 5. 다중 피격 처리 루프
                 float3 normPos = normalize(i.objPos);
                 float ringContrib = 0.0;
                 float hexHitBoost = 0.0;
@@ -254,32 +218,32 @@ Shader "Custom/SciFiShield"
                     float ht = _HitTime[idx];
                     float elapsed = _Time.y - ht;
 
-                    float isActive = step(0.0, ht) 
-                                   * step(0.0, elapsed) 
-                                   * step(elapsed, _HitDuration);
+                    if (ht < 0.0 || elapsed < 0.0 || elapsed > _HitDuration) continue;
 
                     float dist = acos(clamp(dot(normPos, normalize(_HitPos[idx].xyz)), -1.0, 1.0));
-
                     float ringR = min(elapsed * _HitRingSpeed, _HitMaxRadius);
-                    float noiseD = snoise(normPos * 5.0 + float3(elapsed * 2.0, elapsed * 2.0, elapsed * 2.0)) * 0.05;
-                    float ring = smoothstep(_HitRingWidth, 0.0, abs(dist + noiseD - ringR));
+                    
+                    float waveNoise = sin(dist * 20.0 - elapsed * 10.0) * 0.02;
+                    float ring = smoothstep(_HitRingWidth, 0.0, abs(dist + waveNoise - ringR));
                     
                     float fade = 1.0 - smoothstep(_HitDuration * 0.5, _HitDuration, elapsed);
                     float radialFade = 1.0 - smoothstep(_HitMaxRadius * 0.75, _HitMaxRadius, ringR);
                     
-                    ringContrib += ring * fade * radialFade * isActive;
+                    ringContrib += ring * fade * radialFade;
 
                     float zone = smoothstep(_HitImpactRadius, 0.0, dist);
                     float zoneFade = 1.0 - smoothstep(0.0, _HitDuration * 0.35, elapsed);
-                    hexHitBoost += zone * zoneFade * isActive;
+                    // 피격 영역 하이라이트 구역에도 페이드 적용
+                    hexHitBoost += zone * zoneFade * edgeFadeOut; 
                 }
 
                 ringContrib = min(ringContrib, 2.0);
                 hexHitBoost = min(hexHitBoost, 1.0);
 
-                // ── Combine ────────────────────────────────────────────────
+                // 6. 컬러 조합
                 float3 lColor = lifeColor(_Life);
 
+                // 평상시 육각형 불투명도는 페이드 아웃된 hex 기반으로 계산
                 float effectiveHexOpacity = (_HexOpacity + hexHitBoost * _HitIntensity) * _ShowHex;
                 float intensity = hex * effectiveHexOpacity * (0.3 + fresnel * 0.7) + fresnel * 0.4 + flash * _ShowHex;
 
@@ -287,17 +251,16 @@ Shader "Custom/SciFiShield"
                 shieldColor += lColor * (flowNoise * fresnel * _FlowIntensity);
                 shieldColor += lColor * ringContrib * _HitIntensity;
 
-                // mix -> lerp 변경 완료
                 float3 edgeColor = lerp(_NoiseEdgeColor.rgb, lColor, 1.0 - _Life);
-                float3 edgeGlow  = edgeColor * revealEdge * _NoiseEdgeIntensity;
+                float3 edgeGlow = edgeColor * revealEdge * _NoiseEdgeIntensity;
 
-                float alpha = clamp(intensity * _Opacity * revealMask + revealEdge * _NoiseEdgeIntensity, 0.0, 1.0);
+                float alpha = clamp(intensity * _Opacity + revealEdge * _NoiseEdgeIntensity, 0.0, 1.0);
 
-                // ── Bottom fade gradient ───────────────────────────────────
+                // 하단 페이드 그라데이션
                 float normY = i.objPos.y / 1.8;
                 alpha *= smoothstep(-1.0, _FadeStart, normY);
 
-                return fixed4(shieldColor + edgeGlow, alpha);
+                return fixed4(shieldColor + edgeGlow, alpha * revealMask);
             }
             ENDCG
         }
