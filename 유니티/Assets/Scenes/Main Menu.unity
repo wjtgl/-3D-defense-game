@@ -1484,8 +1484,8 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 060c9e003262cc942ba80ad177b0c792, type: 3}
   - {fileID: 8300000, guid: b79525a3c48be1b4699ac1f5efb6f836, type: 3}
   - {fileID: 8300000, guid: b127888768b900640b4c4ee382119f29, type: 3}
-  buttonHoverSFX: {fileID: 0}
-  buttonClickSFX: {fileID: 8300000, guid: acb409002e26cbe47830004ff3aed4d9, type: 3}
+  buttonHoverSFX: {fileID: 8300000, guid: 9f7e8ed3e5fa9ff4897ef55619de2a75, type: 3}
+  buttonClickSFX: {fileID: 8300000, guid: 6cdfb13503fff3b42bc7826b906d11a3, type: 3}
   attackSource: {fileID: 624715413}
   oneshotSource: {fileID: 624715414}
   sfxVolume: 1
