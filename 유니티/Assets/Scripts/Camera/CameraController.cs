@@ -1,49 +1,95 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 public class CameraController : MonoBehaviour
 {
-    [Header("줌 설정")]
-    public float scrollSpeed = 50f;      // 줌 속도
-    public float minZoom = 10f;          // 최소 줌 거리 (가까이)
-    public float maxZoom = 100f;         // 최대 줌 거리 (멀리)
 
-    [Header("이동 설정 (선택 사항)")]
-    public float moveSpeed = 20f; //카메라 이동 속도
+    [Header("이동 속도 설정 (이 숫자를 키우면 더 빨라집니다)")]
+    public float dragSpeed = 2.0f;       // 기본 드래그 속도 고속 버전
 
+    [Header("줌(Zoom) 설정")]
+    public float zoomSpeed = 15f;       // 줌 속도 시원하게 상향 버전
+    public float minHeight = 5f;
+    public float maxHeight = 40f;
+
+    private Vector3 dragOrigin;
     private Camera cam;
+    private bool isDragging = false;
 
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         cam = GetComponent<Camera>();
-        if(cam==null)
+        if (cam == null) cam = Camera.main;
+    }
+
+    void Update()
+    {
+        HandlePan();
+        HandleZoom();
+    }
+
+    void HandlePan()
+    {
+        // 1. 좌클릭을 누른 최초 순간
+        if (Input.GetMouseButtonDown(0))
         {
-            cam = Camera.main;
+            // UI를 클릭했을 때는 화면이 드래그되지 않도록 방어
+            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+                return;
+
+            dragOrigin = Input.mousePosition;
+            isDragging = true;
+            return;
+        }
+
+        // 2. 좌클릭을 떼면 드래그 해제
+        if (Input.GetMouseButtonUp(0))
+        {
+            isDragging = false;
+        }
+
+        // 3. 드래그 유지 상태일 때 실시간 이동
+        if (isDragging && Input.GetMouseButton(0))
+        {
+            Vector3 currentMousePos = Input.mousePosition;
+            Vector3 difference = dragOrigin - currentMousePos;
+
+            // ★ [고속 보정]: 카메라 높이에 따른 속도 배율 최적화
+            float heightMultiplier = transform.position.y / 10f;
+
+            // ★ [반응성 극대화]: 자석처럼 빠르게 마우스를 따라오게 설정
+            float currentSpeed = dragSpeed * heightMultiplier * 0.1f;
+
+            // 쿼터뷰 사선 방향 평면 보정
+            Vector3 forward = transform.forward;
+            forward.y = 0;
+            forward.Normalize();
+
+            Vector3 right = transform.right;
+            right.y = 0;
+            right.Normalize();
+
+            // 최종 이동 벡터 계산
+            Vector3 moveDir = (right * difference.x + forward * difference.y) * currentSpeed;
+            transform.position += moveDir;
+
+            // 기준점 갱신
+            dragOrigin = currentMousePos;
         }
     }
 
-    // Update is called once per frame
-    void Update()
+    void HandleZoom()
     {
-        // 1.마우스 휠 입력 값 가져오기
         float scroll = Input.GetAxis("Mouse ScrollWheel");
-
-        // 2. 카메라의 시야각(FOV) 또는 위치 변경
-        if (cam.orthographic)
+        if (scroll != 0)
         {
-            // 2D/오르소그래픽 카메라일 경우
-            cam.orthographicSize -= scroll * scrollSpeed;
-            cam.orthographicSize = Mathf.Clamp(cam.orthographicSize, minZoom, maxZoom);
-        }
-        else
-        {
-            // 3. 3D 원근(Perspective) 카메라일 경우 (Z축 앞뒤 이동)
-            Vector3 zoom = transform.forward * scroll * scrollSpeed;
-            transform.Translate(zoom, Space.World);
+            Vector3 zoomDir = transform.forward * scroll * zoomSpeed;
+            Vector3 nextPosition = transform.position + zoomDir;
 
-            // 거리 제한을 원할 경우 아래 주석을 해제할 수 있습니다.
-            // Vector3 clampedPosition = transform.position;
-            // 카메라 위치 제한 로직 추가 가능
+            if (nextPosition.y >= minHeight && nextPosition.y <= maxHeight)
+            {
+                transform.position = nextPosition;
+            }
         }
     }
 }

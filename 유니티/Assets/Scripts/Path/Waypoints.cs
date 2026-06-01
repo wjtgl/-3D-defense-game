@@ -16,6 +16,10 @@ public class Waypoints : MonoBehaviour
     public GameObject[] enemyPrefabs;
     public Transform[] spawnPoints; // 0번: 1번길 스폰, 1번: 2번길 스폰
 
+    [Header("★ 스테이지 클리어 UI 및 캔버스 제어")]
+    public GameObject gameplayUI;   // 평소 게임 중 보이다가 클리어 시 꺼질 인게임 캔버스/패널
+    public GameObject stageClearUI; // 클리어했을 때 화면에 짠! 하고 나타날 클리어 UI 캔버스/패널
+
     private List<WaveData> myStageWaves = new List<WaveData>();
     private LineRenderer lineRenderer;
 
@@ -27,6 +31,13 @@ public class Waypoints : MonoBehaviour
 
     void Start()
     {
+        // 게임이 시작될 때는 클리어 UI를 안전하게 꺼둡니다.
+        if (stageClearUI != null) stageClearUI.SetActive(false);
+        if (gameplayUI != null) gameplayUI.SetActive(true);
+
+        // 게임 속도 정상화 (이전 판에서 정지되었을 경우 대비)
+        Time.timeScale = 1f;
+
         Invoke("StartWaveSystem", 0.15f);
     }
 
@@ -58,6 +69,27 @@ public class Waypoints : MonoBehaviour
 
             yield return StartCoroutine(SpawnSequence(wave));
         }
+
+        // ──────────────────────────────────────────────────────────
+        // ★ [여기가 핵심입니다] 모든 웨이브를 버티고 클리어한 순간 가동
+        // ──────────────────────────────────────────────────────────
+
+        // 1. 기존 인게임 UI 및 이미지 출력 정지(숨김)
+        if (gameplayUI != null)
+        {
+            gameplayUI.SetActive(false);
+        }
+
+        // 2. 스테이지 클리어 UI 작동(활성화)
+        if (stageClearUI != null)
+        {
+            stageClearUI.SetActive(true);
+        }
+
+        // 3. 몬스터 공격이나 타워 동작이 뒤에서 계속 움직이지 않도록 게임 시스템 물리 정지
+        Time.timeScale = 0f;
+
+        // GameManager의 기존 클리어 트리거 실행
         GameManager.instance.TriggerStageClear();
     }
 
