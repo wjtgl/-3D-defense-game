@@ -53,17 +53,6 @@ public class SceneLoader : MonoBehaviour
         float savedBGM = PlayerPrefs.GetFloat("BGMVolume", 1f);
         float savedSFX = PlayerPrefs.GetFloat("SFXVolume", 1f);
 
-        if (bgmSlider != null)
-        {
-            bgmSlider.value = savedBGM;
-            UpdateBGMText(savedBGM);
-        }
-        if (sfxSlider != null)
-        {
-            sfxSlider.value = savedSFX;
-            UpdateSFXText(savedSFX);
-        }
-
         // BGM 실제 볼륨 적용
         if (BGMManager.Instance != null)
             BGMManager.Instance.SetVolume(savedBGM);
@@ -90,10 +79,6 @@ public class SceneLoader : MonoBehaviour
 
     [Header("설정 패널")]
     public GameObject settingsPanel;        // Settings → Panel 오브젝트
-    public Slider bgmSlider;                // 배경음 슬라이더
-    public Slider sfxSlider;                // 효과음 슬라이더
-    public TextMeshProUGUI bgmPercentText;  // 배경음 퍼센트 텍스트
-    public TextMeshProUGUI sfxPercentText;  // 효과음 퍼센트 텍스트
 
     // 설정 아이콘 클릭 시 패널 열기/닫기 토글
     public void OnClickSettings()
@@ -103,29 +88,6 @@ public class SceneLoader : MonoBehaviour
         settingsPanel.SetActive(!isOpen);
     }
 
-    // BGM 슬라이더 값 변경 시 호출 (OnValueChanged에 연결)
-    public void OnBGMSliderChanged(float value)
-    {
-        UpdateBGMText(value);
-
-        // BGMManager에 실시간 볼륨 적용
-        if (BGMManager.Instance != null)
-            BGMManager.Instance.SetVolume(value);
-
-        // PlayerPrefs 자동저장
-        PlayerPrefs.SetFloat("BGMVolume", value);
-    }
-
-    // SFX 슬라이더 값 변경 시 호출 (OnValueChanged에 연결)
-    public void OnSFXSliderChanged(float value)
-    {
-        UpdateSFXText(value);
-
-        // SFX 파일 생기면 여기에 연동
-        // PlayerPrefs 자동저장
-        PlayerPrefs.SetFloat("SFXVolume", value);
-    }
-
     // 확인 버튼 → 패널 닫기
     public void OnClickConfirm()
     {
@@ -133,17 +95,11 @@ public class SceneLoader : MonoBehaviour
             settingsPanel.SetActive(false);
     }
 
-    // 슬라이더 값 0~1을 0~100% 텍스트로 변환
-    private void UpdateBGMText(float value)
+    // 메인 메뉴 설정 패널 닫기 버튼 On Click()에 연결
+    public void OnClickSettingsClose()
     {
-        if (bgmPercentText != null)
-            bgmPercentText.text = $"{Mathf.RoundToInt(value * 100)}";
-    }
-
-    private void UpdateSFXText(float value)
-    {
-        if (sfxPercentText != null)
-            sfxPercentText.text = $"{Mathf.RoundToInt(value * 100)}";
+        if (settingsPanel != null)
+            settingsPanel.SetActive(false);
     }
 
     [Header("크레딧 패널")]
