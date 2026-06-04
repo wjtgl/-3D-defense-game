@@ -1,11 +1,13 @@
-using System;
+ï»¿using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
-// ÀÎ½ºÆåÅÍ¿¡¼­ ¿ÀºêÁ§Æ® Çü½ÄÀ¸·Î ¼ÎÀÌ´õ ¼Ó¼ºÀ» °í¸£´Â ±¸Á¶Ã¼
+// ì¸ìŠ¤í™í„°ì—ì„œ ì˜¤ë¸Œì íŠ¸ í˜•ì‹ìœ¼ë¡œ ì…°ì´ë” ì†ì„±ì„ ê³ ë¥´ëŠ” êµ¬ì¡°ì²´
 [Serializable]
 public struct ShieldShaderObject
 {
-    [Tooltip("ÄÚµå ³»ºÎ¿¡¼­ ÀÚµ¿À¸·Î _Life ÇÁ·ÎÆÛÆ¼¸¦ Á¶ÁØÇÏ¹Ç·Î, ÀÎ½ºÆåÅÍ¿¡¼­ ÀÌ Ä­Àº ¿ÏÀüÈ÷ ºñ¿öµÎ¼Åµµ µË´Ï´Ù.")]
+    [Tooltip("ì½”ë“œ ë‚´ë¶€ì—ì„œ ìë™ìœ¼ë¡œ _Life í”„ë¡œí¼í‹°ë¥¼ ì¡°ì¤€í•˜ë¯€ë¡œ, ì¸ìŠ¤í™í„°ì—ì„œ ì´ ì¹¸ì€ ì™„ì „íˆ ë¹„ì›Œë‘ì…”ë„ ë©ë‹ˆë‹¤.")]
     public string propertyName;
 
     private int? _propertyID;
@@ -26,45 +28,60 @@ public struct ShieldShaderObject
 
 public class Enemy : MonoBehaviour
 {
-    [Header("µ¥ÀÌÅÍ ¼³Á¤ (CSV ID)")]
+    [Header("ë°ì´í„° ì„¤ì • (CSV ID)")]
     public int enemyID;
 
-    [Header("½Ç½Ã°£ »óÅÂ (ÀÚµ¿ ·Îµå)")]
+    [Header("ì‹¤ì‹œê°„ ìƒíƒœ (ìë™ ë¡œë“œ)")]
     public string enemyName;
     public float health;
-    public float moveSpeed;
+    public float maxHealth;     // ë³´ìŠ¤ ë° ëŒ€í˜• ì²´ë ¥ë°” UI ì—°ë™ìš© ìµœëŒ€ì²´ë ¥ ë°•ì œ
+    public float moveSpeed;     // ë””ë²„í”„ë‚˜ ì§„í™” ë²„í”„ê°€ ì ìš©ë˜ê¸° ì „ì˜ ìˆœìˆ˜ ê¸°ë³¸ ì†ë„
+    private float currentSpeed; // ë””ë²„í”„ ë° ì§„í™” ì†ë„ê°€ ë°˜ì˜ëœ ìµœì¢… ë¬¼ë¦¬ ì´ë™ ì†ë„
     public int moneyValue;
 
-    [Header("ÅÊÄ¿Çü ¹æ¾î·Â ¹× ½Çµå ¼³Á¤")]
-    public int maxDefense;      // CSV ¿øº» ¹æ¾î·Â (ÃÖ´ë ½Çµå ¼öÄ¡)
-    public int currentDefense;  // ½Ç½Ã°£ Å¸°İÀ¸·Î ±ğ¿© ³ª°¥ ÇöÀç ½Çµå ³»±¸µµ
-    public int attackPower;     // ±âÁö Ä§°ø ½Ã °¡ÇØÁö´Â °ø°İ·Â
+    [Header("íƒ±ì»¤å‹ ë°©ì–´ë ¥ ë° ì‹¤ë“œ ì„¤ì •")]
+    public int maxDefense;      // CSV ì›ë³¸ ë°©ì–´ë ¥ (ìµœëŒ€ ì‹¤ë“œ ìˆ˜ì¹˜)
+    public int currentDefense;  // ì‹¤ì‹œê°„ íƒ€ê²©ìœ¼ë¡œ ê¹ì—¬ ë‚˜ê°ˆ í˜„ì¬ ì‹¤ë“œ ë‚´êµ¬ë„
+    public int attackPower;     // ê¸°ì§€ ì¹¨ê³µ ì‹œ ê°€í•´ì§€ëŠ” ê³µê²©ë ¥
 
-    [Header("Æ¯¼ö »óÅÂ")]
+    [Header("íŠ¹ìˆ˜ ìƒíƒœ")]
     public bool isAir;
     public bool isStealth;
     public bool isDetected;
+    public bool debuffImmune;
+    public bool isInvincible = false; // â˜… [ì§„í™” 2ë²ˆ ê¸°ë¯¹] ë¬´ì  íƒ€ì„ ì‘ë™ ìƒíƒœ í”Œë˜ê·¸
 
-    [Header("¡Ú ½Çµå ÀÌÆåÆ® ¿ÀºêÁ§Æ® ¼¼ÆÃ")]
-    [Tooltip("ºó ¿ÀºêÁ§Æ®°¡ ¾Æ´Ï¶ó, SciFiShield ¸ÓÆ¼¸®¾óÀÌ ¾º¿öÁ® ÀÖ´Â ÁøÂ¥ '½Çµå ±¸Ã¼(Sphere)' ÀÚ½Ä ¿ÀºêÁ§Æ®¸¦ ³ÖÀ¸¼¼¿ä.")]
+    [Header("â˜… ì‹¤ë“œ ì´í™íŠ¸ ì˜¤ë¸Œì íŠ¸ ì„¸íŒ…")]
+    [Tooltip("ë¹ˆ ì˜¤ë¸Œì íŠ¸ê°€ ì•„ë‹ˆë¼, SciFiShield ë¨¸í‹°ë¦¬ì–¼ì´ ì”Œì›Œì ¸ ìˆëŠ” ì§„ì§œ 'ì‹¤ë“œ êµ¬ì²´(Sphere)' ìì‹ ì˜¤ë¸Œì íŠ¸ë¥¼ ë„£ìœ¼ì„¸ìš”.")]
     public GameObject shieldGameObject;
-    [Tooltip("½Çµå°¡ ¿ÏÀüÈ÷ ºÎ¼­Áú ¶§ ÅÍÁú ÆÄÆí ½ºÆÄÅ© ÆÄÆ¼Å¬ ÇÁ¸®ÆÕ (¼±ÅÃ»çÇ×)")]
+    [Tooltip("ì‹¤ë“œê°€ ì™„ì „íˆ ë¶€ì„œì§ˆ ë•Œ í„°ì§ˆ íŒŒí¸ ìŠ¤íŒŒí¬ íŒŒí‹°í´ í”„ë¦¬íŒ¹ (ì„ íƒì‚¬í•­)")]
     public GameObject shieldBreakEffect;
 
-    [Header("½Çµå ½¦ÀÌ´õ ¼Ó¼º ¸ÅÇÎ ¿ÀºêÁ§Æ®")]
+    [Header("ì‹¤ë“œ ì‰ì´ë” ì†ì„± ë§¤í•‘ ì˜¤ë¸Œì íŠ¸")]
     [SerializeField] private ShieldShaderObject shieldShaderObject;
 
-    // ³»ºÎ Ä³½Ì ¹× SFX ¼ÎÀÌ´õ ÄÁÆ®·Ñ º¯¼ö
-    private Renderer[] allRenderers;   // º»Ã¼ + ½Çµå Æ÷ÇÔ ÀüÃ¼ ·»´õ·¯ ¹è¿­
-    private Renderer shieldRenderer;   // ½Çµå ÀÌÆåÆ® Àü¿ë ·»´õ·¯ Ä³½Ì
-    private ParticleSystem shieldParticle; // ½Çµå ³»ºÎ¿¡ ÀÖÀ» ÆÄÆ¼Å¬ ½Ã½ºÅÛ Ä³½Ì
-    private Material shieldRuntimeMaterial; // ·±Å¸ÀÓ µ¶¸³ ÀÎ½ºÅÏ½º ¸ÓÆ¼¸®¾ó º¹»çº»
+    // â”€â”€ ì‹¤ì‹œê°„ ë””ë²„í”„ ì—°ì‚° ìƒíƒœ ë³€ìˆ˜ë“¤ â”€â”€
+    private bool isStunned = false;       // ê¸°ì ˆ ì •ì§€ ìƒíƒœ ì—¬ë¶€
+    private float activeSlowPercent = 0f;  // í˜„ì¬ ì ìš© ì¤‘ì¸ ê°ì† ë°±ë¶„ìœ¨
+    private Coroutine slowCoroutine;
+    private Coroutine stunCoroutine;
+
+    // â”€â”€ ì  ì§„í™” ë°ì´í„° ì œì–´ ë³€ìˆ˜ë“¤ ì„¼í„° â”€â”€
+    private bool isEvolvable = false;   // CSVì˜ Is_Evolvable ì—°ë™
+    private int enmEvoID = -1;          // CSVì˜ ENM_EVO (ëŒ€ë¬¸ì ìë™ ì—°ë™ ë½ì¸)
+    private bool hasEvolved = false;    // ì§„í™” ê¸°ë¯¹ì´ ë‹¨ í•œ ë²ˆë§Œ ì‹¤í–‰ë˜ë„ë¡ ì¡ëŠ” ì•ˆì „ ì¥ì¹˜
+
+    // ë‚´ë¶€ ìºì‹± ë° SFX ì…°ì´ë” ì»¨íŠ¸ë¡¤ ë³€ìˆ˜
+    private Renderer[] allRenderers;   // ë³¸ì²´ + ì‹¤ë“œ ì „ì²´ ë Œë”ëŸ¬ (ìŠ¤í…”ìŠ¤ ë³€í™˜ ì œì–´ìš©)
+    private Renderer shieldRenderer;
+    private ParticleSystem shieldParticle;
+    private Material shieldRuntimeMaterial;
     private const string shaderColorName = "_Color";
 
     private bool isDead = false;
     private bool isShieldBroken = false;
 
-    // SciFiShield ¼ÎÀÌ´õ ±Ô°İ Àü¿ë 6Ãà Ãæ°İÆÄ ¸µ¹öÆÛ º¯¼öµé
+    // SciFiShield ì…°ì´ë” ê·œê²© ì „ìš© 6ì¶• ì¶©ê²©íŒŒ ë§ë²„í¼ ë³€ìˆ˜ë“¤
     private const int MAX_HITS = 6;
     private Vector4[] hitPositions = new Vector4[MAX_HITS];
     private float[] hitTimes = new float[MAX_HITS];
@@ -73,26 +90,23 @@ public class Enemy : MonoBehaviour
     private static readonly int ID_HitPos = Shader.PropertyToID("_HitPos");
     private static readonly int ID_HitTime = Shader.PropertyToID("_HitTime");
 
-    // ÅÊÄ¿ ÆÇº° ÇÁ·ÎÆÛÆ¼ (20001 Àü¿ë)
-    private bool IsRansomware => enemyID == 20001;
+    // ë³´ìŠ¤ ì‹ë³„ í”„ë¡œí¼í‹° íŒì • êµ¬ì—­ (20051: ì¤‘ê°„ë³´ìŠ¤, 20052: ìµœì¢…ë³´ìŠ¤ ì‹œíŠ¸ ë§ì¶¤í˜• ê°œì¡°)
+    public bool IsMidBoss => enemyID == 20051;
+    public bool IsFinalBoss => enemyID == 20052;
+    public bool IsBoss => IsMidBoss || IsFinalBoss;
 
     void Awake()
     {
-        // ÇÁ¸®ÆÕ ³»ºÎ¿¡ ¼¼Æ®·Î ¹­ÀÎ ÀÚ½Ä ½Çµå ÄÄÆ÷³ÍÆ®µéÀ» Á¤¹Ğ Å½»ö ¹× ÃßÃâ
         if (shieldGameObject != null)
         {
             shieldRenderer = shieldGameObject.GetComponent<Renderer>();
             if (shieldRenderer == null)
-            {
                 shieldRenderer = shieldGameObject.GetComponentInChildren<Renderer>(true);
-            }
             shieldParticle = shieldGameObject.GetComponentInChildren<ParticleSystem>(true);
         }
 
-        // ÀüÃ¼ ·»´õ·¯ ÀÚµ¿ ¼öÁı (Àº½Å ±â´É¿ë)
         allRenderers = GetComponentsInChildren<Renderer>(true);
 
-        // ¸µ¹öÆÛ Ãæ°İÆÄ µ¥ÀÌÅÍ¸¦ °ú°Å ½Ã°£(-999f)À¸·Î ¹Ğ¾î³»¾î ÃÊ±â »ı¼º ½Ã Ãæ°İ ¹«´Ì ¼û±è
         for (int i = 0; i < MAX_HITS; i++)
         {
             hitPositions[i] = new Vector4(0, 1.8f, 0, 0);
@@ -102,64 +116,223 @@ public class Enemy : MonoBehaviour
 
     void Start() => ApplyDataFromTable();
 
+    /// <summary>
+    /// DataManagerì—ì„œ íŒŒì‹±í•œ ì—‘ì…€ ë°ì´í„°ë¥¼ ë°”íƒ•ìœ¼ë¡œ ëª¬ìŠ¤í„°ì˜ ìŠ¤íƒ¯ê³¼ ë³´ìŠ¤ ì—¬ë¶€, ì§„í™” íƒ€ì´ë¨¸ë¥¼ ì„¸íŒ…í•©ë‹ˆë‹¤.
+    /// </summary>
     void ApplyDataFromTable()
     {
         if (DataManager.instance == null) return;
 
         EnemyData data = DataManager.instance.enemyTable.Find(x => x.ID == enemyID);
-        if (data == null) return;
+        if (data == null)
+        {
+            Debug.LogError($"[Enemy] ì—ëŸ¬: ì  í…Œì´ë¸”ì— ID [{enemyID}]ë²ˆ ë°ì´í„°ê°€ ì—†ìŠµë‹ˆë‹¤! ì‹œíŠ¸ë¥¼ í™•ì¸í•˜ì„¸ìš”.");
+            return;
+        }
 
-        // ±âº» ½ºÅÈ ÀÚµ¿ Àû¿ë
+        // 1. ë§ˆìŠ¤í„° ë°ì´í„° í…Œì´ë¸” ë™ê¸°í™” ì£¼ì…
         enemyName = data.Enemy_Name;
         health = data.HP;
-        moveSpeed = data.Move_Speed * 0.1f;
+        maxHealth = data.HP;
+        moveSpeed = data.Move_Speed * 0.1f; // ë””íœìŠ¤ íŠ¸ë™ ê·¸ë¦¬ë“œ ë°°ì† ë‹¨ìœ„ ë³´ì •
+        currentSpeed = moveSpeed;
         moneyValue = data.Kill_Reward;
         isAir = data.Is_Air;
         isStealth = data.Is_Stealth;
-        attackPower = data.Attack;
+        debuffImmune = data.Debuff_Immune;
 
-        maxDefense = data.Defense;
+        maxDefense = data.Shield; // ì‹œíŠ¸ì˜ Shield ë°ì´í„°ë¥¼ ì‹¤ë“œ ë‚´êµ¬ë„ë¡œ ì¥ì°©
         currentDefense = maxDefense;
 
-        // ¦¡¦¡ ½Çµå ½Ç½Ã°£ µ¿±âÈ­ °¡µ¿ ¦¡¦¡
-        if (IsRansomware && shieldGameObject != null)
+        // 2. â˜… [ë²„ê·¸ ì™„ì „ í•´ê²°]: DataManagerì˜ ë³€ìˆ˜ ëŒ€ì†Œë¬¸ì(ENM_EVO)ì™€ 100% ì‹±í¬ë¡œ ë§¤ì¹­
+        isEvolvable = data.Is_Evolvable;
+        enmEvoID = data.ENM_EVO;
+
+        // 3. ì§„í™” ê°€ëŠ¥ ëŒ€ìƒ ìœ ë‹›ì¼ ê²½ìš° íƒ€ì´ë¨¸ ê°€ë™ (ì§„í™”.csv ìŠ¤ì¼€ì¤„ëŸ¬ ì‘ë™)
+        if (isEvolvable && enmEvoID >= 2001)
+        {
+            StartCoroutine(CheckEvolutionTrigger());
+        }
+
+        // 4. ë³´ìŠ¤ ì§„ì… ë¡œê·¸ ì‹œê°í™” ì¶œë ¥
+        if (IsMidBoss) Debug.LogWarning($"<color=orange><b>[MID-BOSS APPEAR]</b></color> ì¤‘ê°„ë³´ìŠ¤ [{enemyName}] (ID: {enemyID}) ì „ì¥ ì§„ì…!");
+        else if (IsFinalBoss) Debug.LogWarning($"<color=red><b>[FINAL-BOSS APPEAR]</b></color> âš ï¸ìµœì¢…ë³´ìŠ¤âš ï¸ [{enemyName}] (ID: {enemyID}) ì „ì¥ ì§„ì…!");
+
+        // 5. ì‹¤ë“œ ì˜¤ë¸Œì íŠ¸ ì´ë‹ˆì…œë¼ì´ì§•
+        if (maxDefense > 0 && shieldGameObject != null)
         {
             isShieldBroken = false;
-
-            // 1. ½Çµå°¡ ³²¾ÆÀÖÀ¸¹Ç·Î È­¸é¿¡ °­Á¦·Î È°¼ºÈ­(true) Ã³¸®
-            shieldGameObject.SetActive(currentDefense > 0);
-
-            // [¿¡·¯ ÇØ°á ÇÙ½É ÇÙ½É]: ½ºÆù Á÷ÈÄ Å¸ÀÌ¹Ö¿¡´Â ¿¡·¯¸¦ À¯¹ßÇÏ´Â .material Á¢±ÙÀ» Àı´ë ÇÏÁö ¾Ê°í,
-            // ¾ÈÀüÇÏ°Ô °øÀ¯ ÀçÁú(sharedMaterial) »óÅÂ¿¡¼­¸¸ ÃÊ±â ºñÁÖ¾ó ¼öÄ¡¸¦ °»½ÅÇÕ´Ï´Ù.
-            if (shieldRenderer != null && shieldRenderer.sharedMaterial != null)
-            {
-                /*if (shieldRenderer.sharedMaterial.HasProperty(shieldShaderObject.PropertyID))
-                {
-                    shieldRenderer.sharedMaterial.SetFloat(shieldShaderObject.PropertyID, 1.0f); // °¡µæ Âù »óÅÂ(1.0) ÁÖÀÔ
-                }*/
-            }
-
-            // 2. ¸¸¾à ½Çµå¿¡ ÆÄÆ¼Å¬ ½Ã½ºÅÛµµ °âºñµÇ¾î ÀÖ´Ù¸é °¡µ¿
-            if (shieldParticle != null && currentDefense > 0)
-            {
-                shieldParticle.Clear();
-                shieldParticle.Play();
-            }
+            shieldGameObject.SetActive(true);
+            if (shieldParticle != null) shieldParticle.Play();
         }
         else
         {
-            // 20001¹ø ·£¼¶¿ş¾î°¡ ¾Æ´Ï¶ó¸é ½Çµå ²®µ¥±â¸¦ ÇÏÀÌ¾î¶óÅ°¿¡¼­ ¿ÏÀüÈ÷ ºñÈ°¼ºÈ­(¼û±è)
             if (shieldGameObject != null) shieldGameObject.SetActive(false);
         }
 
-        // Àº½Å ÃÊ±â ºñÁÖ¾ó
+        // ìŠ¤í…”ìŠ¤ ëª¨ë“œì— ë”°ë¥¸ ì´ˆê¸° ì•ŒíŒŒ ìƒíƒœ ì •ì˜
         if (isStealth) { isDetected = false; SetStealthVisual(Color.white, 0f); }
         else { isDetected = true; SetStealthVisual(Color.white, 1f); }
 
         gameObject.name = enemyName;
     }
 
-    //  ½ºÅÚ½º ºñÁÖ¾ó (½Çµå ·»´õ·¯´Â º»Ã¼ Åõ¸íÈ­ ·çÇÁ ´ë»ó¿¡¼­ ¾ÈÀü Á¦¿Ü)
+    /// <summary>
+    /// â˜… [ì§„í™” ì‹œìŠ¤í…œ í•µì‹¬ ì½”ë£¨í‹´]: ì‹œíŠ¸ì— ì§œë†“ì€ ê¸°ë¯¹ ë²ˆí˜¸(1~3)ì— ë§ì¶° ë…ë¦½ì ì¸ ì§„í™” ìŠ¤í‚¬ì„ êµ¬í˜„í•©ë‹ˆë‹¤.
+    /// </summary>
+    IEnumerator CheckEvolutionTrigger()
+    {
+        if (DataManager.instance == null || DataManager.instance.evolveTable == null) yield break;
+
+        EvolveData evoData = DataManager.instance.evolveTable.Find(x => x.ID == enmEvoID);
+        if (evoData == null) yield break;
+
+        // 1. ì—‘ì…€ ì§„í™” ì‹œíŠ¸ì— ì„¤ì •ëœ ê° ëª¹ ê³ ìœ ì˜ ì§„í™” ì‹œê°„(15ì´ˆ, 20ì´ˆ, 25ì´ˆ)ë§Œí¼ ëŸ°íƒ€ì„ ëŒ€ê¸°í•©ë‹ˆë‹¤.
+        yield return new WaitForSeconds(evoData.Trigger_Time);
+
+        if (isDead || hasEvolved) yield break;
+        hasEvolved = true; // ì¤‘ë³µ ì§„í™” ë°©ì§€ ë½ ê±¸ê¸°
+
+        Debug.Log($"<color=magenta><b>[ì  ì§„í™” ê¸°ë¯¹ ë°œë™]</b></color> {enemyName}ì´(ê°€) íŠ¹ìˆ˜ ëŠ¥ë ¥ [{evoData.Evolve_Name}]ì„(ë¥¼) ì‹œì „í•©ë‹ˆë‹¤!");
+
+        switch (evoData.Gimmick_Type)
+        {
+            case 1: // â”€â”€ [ê¸°ë¯¹ 1]: ë¶„ì—´ ë° ëŒ€ì‹œ (Worm_1 ê³„ì—´) â”€â”€
+                // íŒŒë¼ë¯¸í„° 1ì˜ ë°°ìˆ˜ë§Œí¼ ì†ë„ ê³ ì† ì¦ê°€ ë²„í”„
+                moveSpeed *= evoData.Param_1;
+                currentSpeed = moveSpeed;
+
+                // Waypoints ìŠ¤í¬ë¦½íŠ¸ì˜ ì—ë„ˆë¯¸ í”„ë¦¬íŒ¹ ëª©ë¡ì—ì„œ ë¶„ì—´ íƒ€ê²Ÿ ID(20014ë²ˆ ë“±) í”„ë¦¬íŒ¹ì„ ì •ë°€ ì„œì¹­í•©ë‹ˆë‹¤.
+                if (evoData.Spawn_Enemy_ID > 0 && evoData.Spawn_Count > 0)
+                {
+                    Waypoints waveSystem = FindFirstObjectByType<Waypoints>();
+                    GameObject targetSpawnPrefab = null;
+
+                    if (waveSystem != null && waveSystem.enemyPrefabs != null)
+                    {
+                        foreach (GameObject prefab in waveSystem.enemyPrefabs)
+                        {
+                            Enemy eScript = prefab.GetComponent<Enemy>();
+                            if (eScript != null && eScript.enemyID == evoData.Spawn_Enemy_ID)
+                            {
+                                targetSpawnPrefab = prefab;
+                                break;
+                            }
+                        }
+                    }
+
+                    // ë¶„ì—´ í”„ë¦¬íŒ¹ì„ ì„±ê³µì ìœ¼ë¡œ ì°¾ì•˜ë‹¤ë©´ ì§€ì •ëœ ìˆ˜ëŸ‰(Spawn_Count)ë§Œí¼ ì•ˆì „í•˜ê²Œ ë³µì œ ìƒì„±í•©ë‹ˆë‹¤.
+                    if (targetSpawnPrefab != null)
+                    {
+                        for (int i = 0; i < evoData.Spawn_Count; i++)
+                        {
+                            Vector3 spawnOffset = transform.position + transform.right * ((i + 1) * 0.6f);
+                            GameObject child = Instantiate(targetSpawnPrefab, spawnOffset, transform.rotation);
+
+                            Enemy childEnemy = child.GetComponent<Enemy>();
+                            if (childEnemy != null)
+                            {
+                                childEnemy.enemyID = evoData.Spawn_Enemy_ID;
+                                childEnemy.hasEvolved = true; // íƒœì–´ë‚œ ìì‹ì€ ë” ì´ìƒ ì§„í™”í•˜ì§€ ëª»í•˜ë„ë¡ ì œì–´
+                            }
+
+                            // ëª¬ìŠ¤í„° ì´ë™ ìŠ¤í¬ë¦½íŠ¸(MonsterMovement)ì˜ ì§„í–‰ ë°©í–¥ íŠ¸ë™ ê²½ë¡œ ë™ê¸°í™”
+                            MonsterMovement parentMove = GetComponent<MonsterMovement>();
+                            MonsterMovement childMove = child.GetComponent<MonsterMovement>();
+                            if (parentMove != null && childMove != null)
+                            {
+                                childMove.pathIndex = parentMove.pathIndex; // 0ë²ˆ ê¸¸ ë˜ëŠ” 1ë²ˆ ê¸¸ ì¸ë±ìŠ¤ ê³„ìŠ¹
+                            }
+                        }
+                    }
+                    else
+                    {
+                        Debug.LogWarning($"[ì§„í™” ê²½ê³ ] Waypoints ì—ë„ˆë¯¸ ë¦¬ìŠ¤íŠ¸ì— ID {evoData.Spawn_Enemy_ID}ë²ˆ ë¶„ì—´ ìœ ë‹›ì´ ë“±ë¡ë˜ì–´ ìˆì§€ ì•ŠìŠµë‹ˆë‹¤!");
+                    }
+                }
+                break;
+
+            case 2: // â”€â”€ [ê¸°ë¯¹ 2]: ë¬´ì  ë°°ë¦¬ì–´ (Ransomware ê³„ì—´) â”€â”€
+                // Param_1ì— ì…ë ¥ëœ ì´ˆ ë™ì•ˆ ë¬´ì  ìƒíƒœ ì½”ë£¨í‹´ ê°€ë™
+                StartCoroutine(EvolveInvincibleRoutine(evoData.Param_1));
+                break;
+
+            case 3: // â”€â”€ [ê¸°ë¯¹ 3]: ê°•ì œ ì€ì‹  ìŠ¤í…”ìŠ¤ ëª¨ë“œ ì „ì´ (Trojan ê³„ì—´) â”€â”€
+                isStealth = true;
+                isDetected = false;
+                SetStealthVisual(Color.gray, 0.2f); // íƒ€ì›Œ ì‹œì•¼ì—ì„œ ê°•ì œ í•´ì œì‹œí‚¤ëŠ” ë¶ˆíˆ¬ëª… íšŒìƒ‰ ìŠ¤í…”ìŠ¤ ì‹œê°í™” ê°€ë™
+                break;
+        }
+    }
+
+    /// <summary>
+    /// ê¸°ë¯¹ 2ë²ˆìš© ë¬´ì  ì²˜ë¦¬ ë£¨í‹´
+    /// </summary>
+    IEnumerator EvolveInvincibleRoutine(float duration)
+    {
+        isInvincible = true;
+        if (shieldGameObject != null) shieldGameObject.SetActive(true); // ë¬´ì  ì¤‘ ë°°ë¦¬ì–´ ì´í™íŠ¸ ê°•ì¡°
+
+        yield return new WaitForSeconds(duration);
+
+        isInvincible = false;
+        // ì›ë˜ ì‹¤ë“œ ë‚´êµ¬ë„(currentDefense)ê°€ ì•„ì˜ˆ ì—†ì—ˆë‹¤ë©´ ë¹„í™œì„±í™” ì²˜ë¦¬
+        if (currentDefense <= 0 && shieldGameObject != null) shieldGameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// ì´ë™ ë¬´ë¸Œ ì»´í¬ë„ŒíŠ¸ì—ì„œ ì‹¤ì‹œê°„ìœ¼ë¡œ ê°€ì ¸ê°ˆ ì†ë„ í˜¸ì¶œ í•¨ìˆ˜ (ê¸°ì ˆ ì‹œ 0 ë°˜í™˜)
+    /// </summary>
+    public float GetCurrentSpeed()
+    {
+        if (isStunned) return 0f;
+        return currentSpeed;
+    }
+
+    /// <summary>
+    /// í¬íƒ‘ ì´ì•Œë¡œë¶€í„° 60000ë²ˆëŒ€ ë””ë²„í”„ ê¸°ìˆ  IDë¥¼ ë°›ì•„ì™€ ìŠ¬ë¡œìš°/ìŠ¤í„´ì„ ê±°ëŠ” ì—°ì‚° ì¥ì¹˜
+    /// </summary>
+    public void ApplySkillDebuff(int skillID)
+    {
+        // ë³´ìŠ¤ì²˜ëŸ¼ ë””ë²„í”„ ë©´ì—­(Debuff_Immune=1)ì´ ì§€ì •ë˜ì–´ ìˆê±°ë‚˜ ë¬´ì  ìƒíƒœë©´ íŒ¨ìŠ¤í•©ë‹ˆë‹¤.
+        if (debuffImmune || isInvincible) return;
+
+        if (DataManager.instance == null) return;
+        SkillData skill = DataManager.instance.skillTable.Find(x => x.ID == skillID);
+        if (skill == null) return;
+
+        // 1. ì•Œì•½ íƒ€ì›Œ ê³„ì—´: ìŠ¬ë¡œìš° (Skill_Type == 1)
+        if (skill.Skill_Type == 1)
+        {
+            if (slowCoroutine != null) StopCoroutine(slowCoroutine);
+            slowCoroutine = StartCoroutine(SlowRoutine(skill.Slow_percent, skill.Debuff_Duration));
+        }
+        // 2. ì „ê¸° íƒ€ì›Œ ê³„ì—´: ê¸°ì ˆ ì •ì§€ (Skill_Type == 2)
+        else if (skill.Skill_Type == 2)
+        {
+            if (stunCoroutine != null) StopCoroutine(stunCoroutine);
+            stunCoroutine = StartCoroutine(StunRoutine(skill.Debuff_Duration));
+        }
+    }
+
+    IEnumerator SlowRoutine(float slowPercent, float duration)
+    {
+        activeSlowPercent = slowPercent;
+        currentSpeed = moveSpeed * ((100f - activeSlowPercent) / 100f);
+
+        yield return new WaitForSeconds(duration);
+
+        currentSpeed = moveSpeed;
+        activeSlowPercent = 0f;
+    }
+
+    IEnumerator StunRoutine(float duration)
+    {
+        isStunned = true;
+        yield return new WaitForSeconds(duration);
+        isStunned = false;
+    }
+
     public void SetStealthVisual(Color targetColor, float alpha)
     {
         if (allRenderers == null) return;
@@ -190,35 +363,31 @@ public class Enemy : MonoBehaviour
         SetStealthVisual(Color.red, 0.5f);
     }
 
-    //  ÇÇÇØ ¿¬»ê ¹× ½Ç½Ã°£ Å¸°İ ¿ùµå À§Ä¡ ¿¬µ¿ (¸µ¹öÆÛ Åõ»ç)
     public void TakeDamage(float amount)
     {
-        // Å¸°İ ºÎÀ§ ÁÂÇ¥¸¦ ÀÎÁöÇÏÁö ¸øÇÏ´Â Æ÷ÅºÀÇ °æ¿ì ÃÖÀû ¿¬»êÀ» À§ÇØ ¸ó½ºÅÍ Áß½ÉºÎ¸¦ Å¸°İÁ¡À¸·Î ¿ìÈ¸ º¯È¯
         TakeDamage(amount, transform.position + transform.up * 1.0f);
     }
 
     public void TakeDamage(float amount, Vector3 hitWorldPosition)
     {
         if (isDead) return;
+
+        // â˜… [ì§„í™” 2ë²ˆ ë¬´ì  ê°ì§€]: ë¬´ì  íƒ€ì„ ë²„í”„ ìƒíƒœì¼ ë•ŒëŠ” ë°ë¯¸ì§€ë¥¼ 1ë„ ì…ì§€ ì•Šê³  ì—°ì‚°ì„ ê°€ì°¨ì—†ì´ íŠ•ê²¨ëƒ…ë‹ˆë‹¤.
+        if (isInvincible) return;
+
         if (isStealth && !isDetected) return;
 
-        // ½Çµå°¡ ÀÛµ¿ ÁßÀÏ ¶§´Â ½Çµå ¹æ¾î·Â ¼öÄ¡¸¸Å­ °¡ÇØÁö´Â µ¥¹ÌÁö °æ°¨ (ÃÖ¼Ò 1 ÇÇÇØ º¸Àå)
-        float finalDamage = Mathf.Max(1f, amount - currentDefense);
-        health -= finalDamage;
+        float finalDamage = amount;
 
-        // ID 20001 Ransomware Àü¿ë ½Çµå Å¸°İ ¹× ¼ÎÀÌ´õ ÆÄµ¿ Àü¼Û
-        if (IsRansomware && currentDefense > 0)
+        // ì‹¤ë“œ ë‚´êµ¬ë„ê°€ ë‚¨ì•„ìˆì„ ë•Œì˜ í”¼í•´ ê²½ê° ì‹œìŠ¤í…œ ê°€ë™
+        if (currentDefense > 0)
         {
+            finalDamage = Mathf.Max(1f, amount - 1f);
             currentDefense = Mathf.Max(0, currentDefense - 1);
 
-            // [¿¡·¯ ¿ìÈ¸ ÀåÄ¡]: ÃÖÃÊ Å¸°İÀ» ¹Ş¾Æ µ¥¹ÌÁö ¿¬»êÀÌ ½ÇÁ¦·Î ±¼·¯°¡´Â 'ÀÎ°ÔÀÓ ·±Å¸ÀÓ »óÈ²'¿¡¼­
-            // ¾ÈÀüÇÏ°Ô .material¿¡ Á¢±ÙÇÏ¿© µ¶¸³µÈ ½Ç½Ã°£ º¹»çº» ÀçÁúÀ» µü ÇÑ ¹ø »ı¼ºÇØ ³À´Ï´Ù.
             if (shieldRenderer != null && shieldRuntimeMaterial == null)
-            {
-                shieldRuntimeMaterial = shieldRenderer.material; // ¿Ïº®ÇÑ ÀÎ½ºÅÏ½º º¹»çº» Åº»ı!
-            }
+                shieldRuntimeMaterial = shieldRenderer.material;
 
-            // Å¸°İ ºÎÀ§ÀÇ ¿ùµå ÁÂÇ¥¸¦ SFX ½¯µå°¡ ¿¬»êÇÒ ¼ö ÀÖ´Â ·ÎÄÃ ¿ÀºêÁ§Æ® °ø°£ ÁÂÇ¥°è·Î ½Ç½Ã°£ ¿ªº¯È¯
             if (shieldGameObject != null)
             {
                 Vector3 localPos = shieldGameObject.transform.InverseTransformPoint(hitWorldPosition);
@@ -228,36 +397,29 @@ public class Enemy : MonoBehaviour
                 hitPositions[idx] = new Vector4(localPos.x, localPos.y, localPos.z, 0f);
                 hitTimes[idx] = Time.timeSinceLevelLoad;
 
-                ApplyHitBuffer(); // À°°¢ ¸µ¹öÆÛ ÀÌÆåÆ® Àü¼Û
+                ApplyHitBuffer();
             }
 
-            UpdateShieldVisual(); // _Life ¼öÄ¡ ½½¶óÀÌ´õ ½Ç½Ã°£ °¨¼Ò Àû¿ë
+            UpdateShieldVisual();
 
-            // ½Çµå°¡ ¿Ïº®ÇÏ°Ô ¹Ú»ì ³ª´Â ÀÓ°èÁ¡(0) µµ´Ş ½Ã ½Çµå Á¦°Å ·çÆ¾ ½ÇÇà
             if (currentDefense <= 0 && !isShieldBroken)
                 BreakShieldSystem();
         }
 
+        health -= finalDamage;
         if (health <= 0) Die();
     }
 
-    //  ½Çµå ÆÄ±« ¹× ÆÄÆ¼Å¬ ¾ÈÀü Á¤Áö Ã³¸®
     private void BreakShieldSystem()
     {
         isShieldBroken = true;
-
         if (shieldGameObject != null)
         {
             if (shieldParticle != null)
-            {
                 shieldParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-            }
-            // ½¯µå ¿ÀºêÁ§Æ® È­¸é¿¡¼­ ²ô±â
             shieldGameObject.SetActive(false);
-            Debug.Log($"<color=cyan><b>[½Çµå ÇØÁ¦ ¿Ï·á]</b></color> {enemyName}ÀÇ Çí»ç°ï ½Çµå ¹è¸®¾î°¡ ÆÄ±«µÇ¾ú½À´Ï´Ù.");
         }
 
-        // ½Çµå°¡ ÅÍÁú ¶§ »ç¹æÀ¸·Î ÆÛÁú ÆÄ±« ½ºÆÄÅ© ÆÄÆ¼Å¬ ÇÁ¸®ÆÕ ¼ÒÈ¯ (ÀÖÀ» °æ¿ì¸¸)
         if (shieldBreakEffect != null)
         {
             GameObject fx = Instantiate(shieldBreakEffect, transform.position, Quaternion.identity);
@@ -265,42 +427,28 @@ public class Enemy : MonoBehaviour
         }
     }
 
-
-    //  ½Çµå ÀÌÆåÆ® ¸ÓÆ¼¸®¾ó ½¦ÀÌ´õ °ª ½Ç½Ã°£ µ¿±âÈ­ (_Life ¿¬µ¿)
     private void UpdateShieldVisual()
     {
-        if (!IsRansomware || maxDefense <= 0 || shieldRuntimeMaterial == null) return;
-
+        if (maxDefense <= 0 || shieldRuntimeMaterial == null) return;
         float shieldRatio = (float)currentDefense / maxDefense;
-
-        // ¾ÈÀüÇÏ°Ô ÀÎ½ºÅÏ½ºÈ­µÈ µ¶Á¡ º¹»ç ÀçÁú¿¡¸¸ ½Ç½Ã°£ ¼öÄ¡ Â÷°¨ ÁÖÀÔ
         if (shieldRuntimeMaterial.HasProperty(shieldShaderObject.PropertyID))
-        {
             shieldRuntimeMaterial.SetFloat(shieldShaderObject.PropertyID, shieldRatio);
-        }
     }
 
-    //  ¼ÎÀÌ´õ ¸µ¹öÆÛ Àü¼Û ÀåÄ¡ (½Ç½Ã°£ ÀÎ½ºÅÏ½º ÀçÁú ¹Ğ¾î³Ö±â)
     private void ApplyHitBuffer()
     {
-        if (!IsRansomware || shieldRuntimeMaterial == null) return;
-
-        // Ãæ°İÆÄ 6Ãà ÁÂÇ¥ ¹× Å¸ÀÓ ¹öÆÛ µ¥ÀÌÅÍ¸¦ º¹»çº» ¼ÎÀÌ´õ·Î ¾ÈÀüÇÏ°Ô ÁÖÀÔ
+        if (shieldRuntimeMaterial == null) return;
         shieldRuntimeMaterial.SetVectorArray(ID_HitPos, hitPositions);
         shieldRuntimeMaterial.SetFloatArray(ID_HitTime, hitTimes);
     }
 
-    //  Ã³Ä¡ °ñµå º¸»ó Áö±Ş ¹× ¿ÀºêÁ§Æ® µğ½ºÆù
     private void Die()
     {
         if (isDead) return;
         isDead = true;
 
         if (MoneyManager.instance != null)
-        {
             MoneyManager.instance.AddMoney(moneyValue);
-            Debug.Log($"<color=yellow>[Ã³Ä¡ ¿Ï·á]</color> {enemyName} Ã³Ä¡ ¼º°ø! +{moneyValue} Gold");
-        }
 
         Destroy(gameObject);
     }

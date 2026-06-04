@@ -72,8 +72,8 @@ public class SceneLoader : MonoBehaviour
     public void OnHoverStage3() { SetStageText(2); }
 
     public void OnClickStage1() { SceneManager.LoadScene("Stage 1"); }
-    public void OnClickStage2() { Debug.Log("Stage 2 준비 중"); }
-    public void OnClickStage3() { Debug.Log("Stage 3 준비 중"); }
+    public void OnClickStage2() { SceneManager.LoadScene("Stage 2"); }
+    public void OnClickStage3() { SceneManager.LoadScene("Stage 3"); }
 
     // 설정 패널 전용 (Main Menu -> Settings)
 

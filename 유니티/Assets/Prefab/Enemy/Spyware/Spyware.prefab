@@ -154,9 +154,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45c453f5811acc649af88fccd1349cf8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  enemyID: 20003
+  enemyID: 20041
   enemyName: Spyware
   health: 0
+  maxHealth: 0
   moveSpeed: 0
   moneyValue: 0
   maxDefense: 0
@@ -165,6 +166,8 @@ MonoBehaviour:
   isAir: 0
   isStealth: 0
   isDetected: 0
+  debuffImmune: 0
+  isInvincible: 0
   shieldGameObject: {fileID: 0}
   shieldBreakEffect: {fileID: 0}
   shieldShaderObject:

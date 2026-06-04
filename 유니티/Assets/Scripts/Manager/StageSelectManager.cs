@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using System.Collections;
 
 // 스테이지 선택 화면 전체를 관리하는 매니저
@@ -13,13 +14,10 @@ public class StageSelectManager : MonoBehaviour
     public RectTransform stage3Panel;
 
     [Header("잠금 오브젝트 (순서대로: 2, 3)")]
-    // Stage2_Panel, Stage3_Panel 자식의 Locked_Background + Locked_Icon을 묶은 부모 오브젝트
-    // 없으면 Locked_Background / Locked_Icon 직접 연결해도 됨
     public GameObject stage2LockGroup;
     public GameObject stage3LockGroup;
 
     [Header("잠금 아이콘 (흔들기용, 순서대로: 2, 3)")]
-    // Locked_Icon 오브젝트의 RectTransform 연결
     public RectTransform stage2LockIcon;
     public RectTransform stage3LockIcon;
 
@@ -33,46 +31,68 @@ public class StageSelectManager : MonoBehaviour
     private Coroutine shake3Coroutine;
 
     [Header("애니메이션 수치")]
-    public float hoverRiseY = 20f;          // 호버 시 위로 올라가는 높이
-    public float exitBelowY = -1200f;       // 카드 퇴장 시 내려가는 Y 위치
-    public float centerX = 0f;             // 선택된 카드가 이동할 중앙 X 위치
-    public float exitDuration = 0.35f;     // 다른 카드 퇴장 시간
-    public float moveToCenterDuration = 0.45f; // 선택 카드 중앙 이동 시간
-    public float bounceUpY = 60f;          // 중앙에서 위로 튀어오르는 높이
-    public float bounceDuration = 0.2f;    // 튀어오르는 시간
-    public float dropDuration = 0.4f;      // 튀고 나서 아래로 퇴장하는 시간
+    public float hoverRiseY = 20f;
+    public float exitBelowY = -1200f;
+    public float centerX = 0f;
+    public float exitDuration = 0.35f;
+    public float moveToCenterDuration = 0.45f;
+    public float bounceUpY = 60f;
+    public float bounceDuration = 0.2f;
+    public float dropDuration = 0.4f;
 
-    // 세션 내 잠금 해제 상태
+    // 변수명 대소문자 매칭 및 전역 PlayerPrefs 데이터 연동화
     private bool stage2Unlocked = false;
     private bool stage3Unlocked = false;
 
     // 애니메이션 진행 중 중복 클릭 방지
     private bool isAnimating = false;
 
-    // 각 패널의 원래 위치 저장 (hover 복귀용)
+    // 각 패널의 원래 위치 저장
     private Vector2 stage1Origin;
     private Vector2 stage2Origin;
     private Vector2 stage3Origin;
 
+    // 잠금 아이콘들의 초기 로컬 위치 임시 저장용 변수 (흔들기 오차 누적 방지)
+    private Vector2 stage2IconOriginPos;
+    private Vector2 stage3IconOriginPos;
+
     void Awake()
     {
-        Instance = this;
+        // 싱글톤 안전핀 생성
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else
+        {
+            Destroy(gameObject);
+            return;
+        }
     }
 
     void Start()
     {
-        // 원래 위치 저장
+        // 원래 패널 위치 기록
         stage1Origin = stage1Panel.anchoredPosition;
         stage2Origin = stage2Panel.anchoredPosition;
         stage3Origin = stage3Panel.anchoredPosition;
 
-        // 잠금 UI 초기화 (스테이지 1은 항상 해제 상태)
+        // ★ [중요] 잠금 아이콘의 진짜 원본 좌표 보존 (흔들기가 끝나거나 강제 종료될 때 튕김 방지)
+        if (stage2LockIcon != null) stage2IconOriginPos = stage2LockIcon.anchoredPosition;
+        if (stage3LockIcon != null) stage3IconOriginPos = stage3LockIcon.anchoredPosition;
+
+        // ★ 유니티 데이터 세이브(PlayerPrefs) 기능과 연동하여 스테이지 해제 상태 불러오기
+        // (1이면 해제, 0이면 잠금)
+        stage2Unlocked = PlayerPrefs.GetInt("Stage2_Unlocked", 0) == 1;
+        stage3Unlocked = PlayerPrefs.GetInt("Stage3_Unlocked", 0) == 1;
+
+        // 잠금 UI 초기화
         RefreshLockUI();
     }
 
     void Update()
     {
-        // P키 치트: 모든 스테이지 잠금 해제 (세션 내)
+        // P키 치트: 모든 스테이지 잠금 해제
         if (Input.GetKeyDown(KeyCode.P))
         {
             UnlockAllStages();
@@ -86,20 +106,50 @@ public class StageSelectManager : MonoBehaviour
         if (stage3LockGroup != null) stage3LockGroup.SetActive(!stage3Unlocked);
     }
 
-    // P키 치트 - 모든 스테이지 해제
+    // ★ [버그 완전 해결] P키 치트 - 모든 스테이지 해제 및 흔들기 안전 종료
     void UnlockAllStages()
     {
+        // 오브젝트를 SetActive(false)로 끄기 전에, 활성화되어 도는 코루틴들을 강제 안전 정지시킵니다.
+        // 이 조치가 누락되면 비활성화된 오브젝트 참조 에러가 터집니다.
+        if (shake2Coroutine != null)
+        {
+            StopCoroutine(shake2Coroutine);
+            shake2Coroutine = null;
+            if (stage2LockIcon != null) stage2LockIcon.anchoredPosition = stage2IconOriginPos;
+        }
+        if (shake3Coroutine != null)
+        {
+            StopCoroutine(shake3Coroutine);
+            shake3Coroutine = null;
+            if (stage3LockIcon != null) stage3LockIcon.anchoredPosition = stage3IconOriginPos;
+        }
+
         stage2Unlocked = true;
         stage3Unlocked = true;
+
+        // 세이브 데이터에도 즉시 반영
+        PlayerPrefs.SetInt("Stage2_Unlocked", 1);
+        PlayerPrefs.SetInt("Stage3_Unlocked", 1);
+        PlayerPrefs.Save();
+
         RefreshLockUI();
-        Debug.Log("[치트] 모든 스테이지 잠금 해제");
+        Debug.Log("<color=yellow><b>[치트 마스터 가동]</b></color> 모든 스테이지가 안전하게 잠금 해제되었습니다.");
     }
 
-    // 스테이지 1 클리어 시 외부에서 호출 (추후 연동)
+    // 스테이지 클리어 시스템 연동 대비 외부 인터페이스 함수
     public void OnStage1Cleared()
     {
         stage2Unlocked = true;
-        stage3Unlocked = false; // Stage 2 클리어 후 3 해제는 별도 처리
+        PlayerPrefs.SetInt("Stage2_Unlocked", 1);
+        PlayerPrefs.Save();
+        RefreshLockUI();
+    }
+
+    public void OnStage2Cleared()
+    {
+        stage3Unlocked = true;
+        PlayerPrefs.SetInt("Stage3_Unlocked", 1);
+        PlayerPrefs.Save();
         RefreshLockUI();
     }
 
@@ -112,7 +162,6 @@ public class StageSelectManager : MonoBehaviour
         return false;
     }
 
-    // StageButtonHover에서 호출 - 호버 시 위로 올리기
     public void OnStageHoverEnter(int stageIndex)
     {
         if (isAnimating) return;
@@ -121,7 +170,6 @@ public class StageSelectManager : MonoBehaviour
         StartCoroutine(MoveToY(panel, origin.y + hoverRiseY, 0.15f));
     }
 
-    // StageButtonHover에서 호출 - 호버 해제 시 원위치
     public void OnStageHoverExit(int stageIndex)
     {
         if (isAnimating) return;
@@ -130,20 +178,19 @@ public class StageSelectManager : MonoBehaviour
         StartCoroutine(MoveToY(panel, origin.y, 0.15f));
     }
 
-    // StageButtonHover에서 호출 - 스테이지 클릭
     public void OnStageClicked(int stageIndex)
     {
         if (isAnimating) return;
+
         if (!IsStageUnlocked(stageIndex))
         {
-            // 잠금 아이콘 흔들기
+            // 잠긴 카드 클릭 시 흔들기 이펙트 트리거
             ShakeLockIcon(stageIndex);
             return;
         }
         StartCoroutine(PlaySelectAnimation(stageIndex));
     }
 
-    // 선택 애니메이션 전체 흐름
     IEnumerator PlaySelectAnimation(int stageIndex)
     {
         isAnimating = true;
@@ -151,18 +198,15 @@ public class StageSelectManager : MonoBehaviour
         RectTransform selectedPanel = GetPanel(stageIndex);
         Vector2 selectedOrigin = GetOrigin(stageIndex);
 
-        // 선택된 카드를 원위치로 먼저 복귀 (hover 상태일 수 있으니)
         selectedPanel.anchoredPosition = selectedOrigin;
 
         // --- 1단계: 선택 안 된 카드들 아래로 퇴장 ---
-        Coroutine exitCoroutine = null;
         for (int i = 1; i <= 3; i++)
         {
             if (i == stageIndex) continue;
             RectTransform panel = GetPanel(i);
-            exitCoroutine = StartCoroutine(MoveToY(panel, exitBelowY, exitDuration, EaseType.EaseIn));
+            StartCoroutine(MoveToY(panel, exitBelowY, exitDuration, EaseType.EaseIn));
         }
-        // 퇴장 완료 대기
         yield return new WaitForSeconds(exitDuration);
 
         // --- 2단계: 선택된 카드 중앙으로 이동 ---
@@ -180,12 +224,11 @@ public class StageSelectManager : MonoBehaviour
         // --- 4단계: 아래로 퇴장 ---
         yield return StartCoroutine(MoveToY(selectedPanel, exitBelowY, dropDuration, EaseType.EaseIn));
 
-        // --- 5단계: 씬 전환 ---
+        // --- 5단계: 씬 전환 (Waypoints.cs의 문자 파싱과 완벽 결합됨) ───
         string sceneName = $"Stage {stageIndex}";
-        UnityEngine.SceneManagement.SceneManager.LoadScene(sceneName);
+        SceneManager.LoadScene(sceneName);
     }
 
-    // --- 이징 타입 ---
     enum EaseType { Linear, EaseIn, EaseOut }
 
     float Ease(float t, EaseType type)
@@ -198,7 +241,6 @@ public class StageSelectManager : MonoBehaviour
         }
     }
 
-    // Y축만 이동
     IEnumerator MoveToY(RectTransform panel, float targetY, float duration, EaseType ease = EaseType.Linear)
     {
         float startY = panel.anchoredPosition.y;
@@ -213,7 +255,6 @@ public class StageSelectManager : MonoBehaviour
         panel.anchoredPosition = new Vector2(panel.anchoredPosition.x, targetY);
     }
 
-    // X, Y 동시 이동
     IEnumerator MoveToXY(RectTransform panel, Vector2 target, float duration, EaseType ease = EaseType.Linear)
     {
         Vector2 start = panel.anchoredPosition;
@@ -228,36 +269,32 @@ public class StageSelectManager : MonoBehaviour
         panel.anchoredPosition = target;
     }
 
-    // 잠금 아이콘 흔들기 호출
     void ShakeLockIcon(int stageIndex)
     {
         RectTransform icon = stageIndex == 2 ? stage2LockIcon : stage3LockIcon;
         if (icon == null) return;
 
-        // 이미 흔들리는 중이면 기존 코루틴 중단 후 재시작 (연타 시에도 자연스럽게)
         if (stageIndex == 2)
         {
             if (shake2Coroutine != null) StopCoroutine(shake2Coroutine);
-            shake2Coroutine = StartCoroutine(ShakeCoroutine(icon));
+            shake2Coroutine = StartCoroutine(ShakeCoroutine(icon, stage2IconOriginPos));
         }
         else
         {
             if (shake3Coroutine != null) StopCoroutine(shake3Coroutine);
-            shake3Coroutine = StartCoroutine(ShakeCoroutine(icon));
+            shake3Coroutine = StartCoroutine(ShakeCoroutine(icon, stage3IconOriginPos));
         }
     }
 
-    // 잠금 아이콘 부들부들 흔들기 코루틴
-    IEnumerator ShakeCoroutine(RectTransform icon)
+    // 진짜 고유 원본 좌표(originPos)를 매개변수로 안전하게 받아서 흔들도록 안전 개조
+    IEnumerator ShakeCoroutine(RectTransform icon, Vector2 originPos)
     {
-        Vector2 originPos = icon.anchoredPosition;
         float elapsed = 0f;
 
         while (elapsed < shakeDuration)
         {
             elapsed += Time.deltaTime;
 
-            // 시간이 지날수록 진폭이 줄어들게 (감쇠)
             float damping = 1f - (elapsed / shakeDuration);
             float offsetX = Mathf.Sin(elapsed * shakeFrequency) * shakeStrength * damping;
 
@@ -265,11 +302,9 @@ public class StageSelectManager : MonoBehaviour
             yield return null;
         }
 
-        // 흔들기 끝나면 원위치로 정확히 복귀
         icon.anchoredPosition = originPos;
     }
 
-    // 인덱스 → 패널 반환
     RectTransform GetPanel(int index)
     {
         if (index == 1) return stage1Panel;
@@ -277,11 +312,23 @@ public class StageSelectManager : MonoBehaviour
         return stage3Panel;
     }
 
-    // 인덱스 → 원래 위치 반환
     Vector2 GetOrigin(int index)
     {
         if (index == 1) return stage1Origin;
         if (index == 2) return stage2Origin;
         return stage3Origin;
+    }
+
+    // ★ [개발용 꿀기능] 테스트할 때 수동으로 잠금 상태 초기화하고 싶을 때 쓰는 치트용 함수
+    [ContextMenu("Reset Save Data")]
+    public void ResetSaveData()
+    {
+        PlayerPrefs.DeleteKey("Stage2_Unlocked");
+        PlayerPrefs.DeleteKey("Stage3_Unlocked");
+        PlayerPrefs.Save();
+        stage2Unlocked = false;
+        stage3Unlocked = false;
+        RefreshLockUI();
+        Debug.Log("[데이터] 모든 스테이지 잠금 세이브 데이터 초기화 완료");
     }
 }

@@ -1,24 +1,26 @@
-using System.Collections;
+ï»¿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement; // â˜… ì”¬ ì´ë¦„ì„ ì‹¤ì‹œê°„ìœ¼ë¡œ ì½ì–´ì˜¤ê¸° ìœ„í•´ í•„ìˆ˜ë¡œ ì¶”ê°€
 
 [RequireComponent(typeof(LineRenderer))]
 public class Waypoints : MonoBehaviour
 {
-    public static Transform[] path1Points;
-    public static Transform[] path2Points;
+    // ë‹¤ë¥¸ ìŠ¤í¬ë¦½íŠ¸(MonsterMovement ë“±)ì—ì„œ ì•ˆì „í•˜ê²Œ ì°¸ì¡°í•  ìˆ˜ ìˆë„ë¡ staticìœ¼ë¡œ ìœ ì§€í•˜ë˜ ê¸°ë³¸ ì´ˆê¸°í™”
+    public static Transform[] path1Points = new Transform[0];
+    public static Transform[] path2Points = new Transform[0];
 
-    [Header("°æ·Î ºÎ¸ğ ¿ÀºêÁ§Æ®")]
+    [Header("ê²½ë¡œ ë¶€ëª¨ ì˜¤ë¸Œì íŠ¸")]
     public Transform path1Parent;
     public Transform path2Parent;
 
-    [Header("Àû ÇÁ¸®ÆÕ ¸®½ºÆ® (ÀÎ½ºÆåÅÍ¿¡ ¿¡³Ê¹Ì ÇÁ¸®ÆÕ ÀüÃ¼ µå·¡±×)")]
+    [Header("ì  í”„ë¦¬íŒ¹ ë¦¬ìŠ¤íŠ¸ (ì¸ìŠ¤í™í„°ì— ì—ë„ˆë¯¸ í”„ë¦¬íŒ¹ ì „ì²´ ë“œë˜ê·¸)")]
     public GameObject[] enemyPrefabs;
-    public Transform[] spawnPoints; // 0¹ø: 1¹ø±æ ½ºÆù, 1¹ø: 2¹ø±æ ½ºÆù
+    public Transform[] spawnPoints;
 
-    [Header("¡Ú ½ºÅ×ÀÌÁö Å¬¸®¾î UI ¹× Äµ¹ö½º Á¦¾î")]
-    public GameObject gameplayUI;   // Æò¼Ò °ÔÀÓ Áß º¸ÀÌ´Ù°¡ Å¬¸®¾î ½Ã ²¨Áú ÀÎ°ÔÀÓ Äµ¹ö½º/ÆĞ³Î
-    public GameObject stageClearUI; // Å¬¸®¾îÇßÀ» ¶§ È­¸é¿¡ Â§! ÇÏ°í ³ªÅ¸³¯ Å¬¸®¾î UI Äµ¹ö½º/ÆĞ³Î
+    [Header("â˜… ìŠ¤í…Œì´ì§€ í´ë¦¬ì–´ UI ë° ìº”ë²„ìŠ¤ ì œì–´")]
+    public GameObject gameplayUI;
+    public GameObject stageClearUI;
 
     private List<WaveData> myStageWaves = new List<WaveData>();
     private LineRenderer lineRenderer;
@@ -31,30 +33,90 @@ public class Waypoints : MonoBehaviour
 
     void Start()
     {
-        // °ÔÀÓÀÌ ½ÃÀÛµÉ ¶§´Â Å¬¸®¾î UI¸¦ ¾ÈÀüÇÏ°Ô ²¨µÓ´Ï´Ù.
         if (stageClearUI != null) stageClearUI.SetActive(false);
         if (gameplayUI != null) gameplayUI.SetActive(true);
 
-        // °ÔÀÓ ¼Óµµ Á¤»óÈ­ (ÀÌÀü ÆÇ¿¡¼­ Á¤ÁöµÇ¾úÀ» °æ¿ì ´ëºñ)
         Time.timeScale = 1f;
 
-        Invoke("StartWaveSystem", 0.15f);
+        // â˜… [í•µì‹¬ ë³´ì •] ë°ì´í„°ë§¤ë‹ˆì €ê°€ ìˆ¨ì€ ìœ ë ¹ ë¬¸ìê¹Œì§€ ì™„ì „íˆ ë„ë ¤ë‚´ê³  
+        // í…Œì´ë¸”ì„ ì•ˆì „í•˜ê²Œ ì ì¬í•  ìˆ˜ ìˆë„ë¡ ì•ˆì „ ë§ˆì§„ íƒ€ì„ì„ 0.25ì´ˆë¡œ ì‚´ì§ ëŠ˜ë ¤ í™•ì‹¤í•˜ê²Œ ì—°ë™í•©ë‹ˆë‹¤.
+        Invoke("StartWaveSystem", 0.25f);
     }
 
+    /// <summary>
+    /// í˜„ì¬ ì”¬ ì´ë¦„ì„ ê¸°ë°˜ìœ¼ë¡œ ì—‘ì…€ ì‹œíŠ¸ì˜ Stage_IDë¥¼ ìë™ ì—­ì‚°í•˜ì—¬ ì•ˆì „í•˜ê²Œ í•„í„°ë§í•©ë‹ˆë‹¤.
+    /// </summary>
     void StartWaveSystem()
     {
-        if (DataManager.instance == null || GameManager.instance == null) return;
+        if (DataManager.instance == null)
+        {
+            Debug.LogError("[WaveSystem] ì—ëŸ¬: DataManager ì¸ìŠ¤í„´ìŠ¤ë¥¼ ì”¬ì—ì„œ ì°¾ì„ ìˆ˜ ì—†ìŠµë‹ˆë‹¤!");
+            return;
+        }
+        if (GameManager.instance == null)
+        {
+            Debug.LogError("[WaveSystem] ì—ëŸ¬: GameManager ì¸ìŠ¤í„´ìŠ¤ë¥¼ ì”¬ì—ì„œ ì°¾ì„ ìˆ˜ ì—†ìŠµë‹ˆë‹¤!");
+            return;
+        }
 
-        int stageID = GameManager.instance.currentStageID;
-        myStageWaves = DataManager.instance.waveTable.FindAll(x => x.Stage_ID == stageID);
+        // 1. í˜„ì¬ ì—´ë ¤ ìˆëŠ” í™œì„±í™”ëœ ìœ ë‹ˆí‹° ì”¬ì˜ ì´ë¦„ì„ ë¬¸ìì—´ë¡œ ì¶”ì¶œí•©ë‹ˆë‹¤. (Ex: "Stage 1", "Stage 2")
+        string currentSceneName = SceneManager.GetActiveScene().name;
+
+        // 2. ê¸°ë³¸ê°’ì€ ìŠ¤í…Œì´ì§€ 1ì˜ ID(40000)ë¡œ ì„¸íŒ…í•´ ë‘¡ë‹ˆë‹¤.
+        int calculatedStageID = 40000;
+
+        // 3. ë¬¸ìì—´ ê²€ì‚¬ë¥¼ í†µí•´ ì”¬ ì´ë¦„ì— ë”°ë¼ ì—‘ì…€ì˜ 4ë§Œ ë²ˆëŒ€ ê³ ìœ  IDë¥¼ í†±ë‹ˆë°”í€´ì²˜ëŸ¼ ë§¤ì¹­í•©ë‹ˆë‹¤.
+        if (currentSceneName.Contains("Stage 1") || currentSceneName.Contains("stage1"))
+        {
+            calculatedStageID = 40000; // ì—‘ì…€ ì‹œíŠ¸ ìƒì˜ Stage_1
+        }
+        else if (currentSceneName.Contains("Stage 2") || currentSceneName.Contains("stage2"))
+        {
+            calculatedStageID = 40001; // ì—‘ì…€ ì‹œíŠ¸ ìƒì˜ Stage_2
+        }
+        else if (currentSceneName.Contains("Stage 3") || currentSceneName.Contains("stage3"))
+        {
+            calculatedStageID = 40002; // ì—‘ì…€ ì‹œíŠ¸ ìƒì˜ Stage_3
+        }
+        else
+        {
+            // ì˜ˆì™¸ ë°©ì–´ì½”ë“œ: ë§Œì•½ ì”¬ ì´ë¦„ì´ íŠ¹ì´í•˜ë‹¤ë©´ ê¸°ì¡´ GameManagerì˜ ê°’ ë°±ì—…ìš© í™œìš©
+            calculatedStageID = GameManager.instance.currentStageID >= 40000 ? GameManager.instance.currentStageID : 40000;
+        }
+
+        // 4. ì•ˆì „ì¥ì¹˜: GameManagerì˜ ë°ì´í„° ì‹±í¬ë„ ë˜‘ê°™ì´ ì¼ì¹˜ì‹œì¼œ ì¤ë‹ˆë‹¤.
+        GameManager.instance.currentStageID = calculatedStageID;
+
+        // 5. ì´ì¤‘ ì˜ˆì™¸ ê²€ì¦: ë§Œì•½ DataManager ë‚´ë¶€ì— í…Œì´ë¸”ì´ ë¹„ì–´ìˆë‹¤ë©´ ê°€ë™ ì°¨ë‹¨
+        if (DataManager.instance.waveTable == null || DataManager.instance.waveTable.Count == 0)
+        {
+            Debug.LogError("[WaveSystem] ì—ëŸ¬: DataManagerì˜ waveTableì´ ë¹„ì–´ìˆìŠµë‹ˆë‹¤! CSV ì¸ë±ìŠ¤ íŒŒì‹±ì„ ë‹¤ì‹œ ì ê²€í•´ì•¼ í•©ë‹ˆë‹¤.");
+            return;
+        }
+
+        // 6. ì—‘ì…€ ì›¨ì´ë¸Œ ë§ˆìŠ¤í„° í…Œì´ë¸”ì—ì„œ í˜„ì¬ ê³„ì‚°ëœ ìŠ¤í…Œì´ì§€ ê³ ìœ  IDì™€ ì¼ì¹˜í•˜ëŠ” ë°ì´í„°ë§Œ ì‹¹ í•„í„°ë§í•©ë‹ˆë‹¤!
+        myStageWaves = DataManager.instance.waveTable.FindAll(x => x.Stage_ID == calculatedStageID);
+
+        // 7. ë°ì´í„°ê°€ ê¼¬ì´ì§€ ì•Šê²Œ ID ì •ë ¬(ì˜¤ë¦„ì°¨ìˆœ)ì„ ìˆ˜í–‰í•©ë‹ˆë‹¤.
         myStageWaves.Sort((a, b) => a.ID.CompareTo(b.ID));
 
-        if (myStageWaves.Count > 0) StartCoroutine(WaveMasterLoop());
+        Debug.Log($"<color=lime><b>[ì”¬ ì›¨ì´ë¸Œ ìë™ ë™ê¸°í™” ì™„ë£Œ]</b></color> í˜„ì¬ ì”¬ ì´ë¦„: [{currentSceneName}] â¡ï¸ íƒ€ê²Ÿ ì—‘ì…€ ID: [{calculatedStageID}] â¡ï¸ ë¡œë“œëœ ì›¨ì´ë¸Œ ìˆ˜: {myStageWaves.Count}ê°œ");
+
+        if (myStageWaves.Count > 0)
+        {
+            StartCoroutine(WaveMasterLoop());
+        }
+        else
+        {
+            Debug.LogError($"[WaveSystem] ì—ëŸ¬: ìŠ¤í…Œì´ì§€ ID {calculatedStageID}ë²ˆì— ë§¤ì¹­ë˜ëŠ” ì›¨ì´ë¸Œ ë°ì´í„°ê°€ í…Œì´ë¸”ì— í•œ ì¤„ë„ ë°œê²¬ë˜ì§€ ì•Šì•˜ìŠµë‹ˆë‹¤!");
+        }
     }
 
     IEnumerator WaveMasterLoop()
     {
         yield return new WaitForSeconds(1.5f);
+
+        bool enemyActuallySpawned = false;
 
         for (int i = 0; i < myStageWaves.Count; i++)
         {
@@ -63,39 +125,47 @@ public class Waypoints : MonoBehaviour
             WaveData wave = myStageWaves[i];
             GameManager.instance.currentWaveIndex = i + 1;
 
+            if (wave.Is_Boss)
+            {
+                Debug.LogWarning($"<color=red><b>âš ï¸ [BOSS WAVE WARNING] âš ï¸</b></color> ë³´ìŠ¤ê°€ ë“±ì¥í•˜ëŠ” ì›¨ì´ë¸Œì…ë‹ˆë‹¤! (ì  ID: {wave.Enemy_ID})");
+            }
+
             yield return new WaitForSeconds(wave.Wave_Intermission);
 
             if (GameManager.instance.isGameOver) yield break;
 
+            if (wave.Enemy_Count > 0) enemyActuallySpawned = true;
+
             yield return StartCoroutine(SpawnSequence(wave));
         }
 
-        // ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡
-        // ¡Ú [¿©±â°¡ ÇÙ½ÉÀÔ´Ï´Ù] ¸ğµç ¿şÀÌºê¸¦ ¹öÆ¼°í Å¬¸®¾îÇÑ ¼ø°£ °¡µ¿
-        // ¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡¦¡
-
-        // 1. ±âÁ¸ ÀÎ°ÔÀÓ UI ¹× ÀÌ¹ÌÁö Ãâ·Â Á¤Áö(¼û±è)
-        if (gameplayUI != null)
+        if (enemyActuallySpawned)
         {
-            gameplayUI.SetActive(false);
+            while (true)
+            {
+                GameObject[] remainingEnemies = GameObject.FindGameObjectsWithTag("Enemy");
+                if (remainingEnemies.Length == 0) break;
+                yield return new WaitForSeconds(0.5f);
+            }
         }
 
-        // 2. ½ºÅ×ÀÌÁö Å¬¸®¾î UI ÀÛµ¿(È°¼ºÈ­)
-        if (stageClearUI != null)
-        {
-            stageClearUI.SetActive(true);
-        }
+        if (gameplayUI != null) gameplayUI.SetActive(false);
+        if (stageClearUI != null) stageClearUI.SetActive(true);
 
-        // 3. ¸ó½ºÅÍ °ø°İÀÌ³ª Å¸¿ö µ¿ÀÛÀÌ µÚ¿¡¼­ °è¼Ó ¿òÁ÷ÀÌÁö ¾Êµµ·Ï °ÔÀÓ ½Ã½ºÅÛ ¹°¸® Á¤Áö
         Time.timeScale = 0f;
-
-        // GameManagerÀÇ ±âÁ¸ Å¬¸®¾î Æ®¸®°Å ½ÇÇà
         GameManager.instance.TriggerStageClear();
     }
 
     IEnumerator SpawnSequence(WaveData wave)
     {
+        if (spawnPoints == null || spawnPoints.Length == 0)
+        {
+            Debug.LogError("[WaveSystem] ì¸ìŠ¤í™í„° ì°½ì— Spawn Points ê°€ ë‹¨ í•œ ê°œë„ ì—°ê²°ë˜ì–´ ìˆì§€ ì•ŠìŠµë‹ˆë‹¤!");
+            yield break;
+        }
+
         int pathIndex = Mathf.Clamp(wave.Wave_Type - 1, 0, spawnPoints.Length - 1);
+
         for (int i = 0; i < wave.Enemy_Count; i++)
         {
             if (GameManager.instance.isGameOver) yield break;
@@ -135,19 +205,30 @@ public class Waypoints : MonoBehaviour
         if (path1Parent != null)
         {
             path1Points = new Transform[path1Parent.childCount];
-            for (int i = 0; i < path1Points.Length; i++) path1Points[i] = path1Parent.GetChild(i);
+            for (int i = 0; i < path1Points.Length; i++)
+                path1Points[i] = path1Parent.GetChild(i);
         }
+        else
+        {
+            path1Points = new Transform[0];
+        }
+
         if (path2Parent != null)
         {
             path2Points = new Transform[path2Parent.childCount];
-            for (int i = 0; i < path2Points.Length; i++) path2Points[i] = path2Parent.GetChild(i);
+            for (int i = 0; i < path2Points.Length; i++)
+                path2Points[i] = path2Parent.GetChild(i);
+        }
+        else
+        {
+            path2Points = new Transform[0];
         }
     }
 
     void SetupLineRenderer()
     {
         lineRenderer = GetComponent<LineRenderer>();
-        if (path1Points != null && path1Points.Length >= 2)
+        if (lineRenderer != null && path1Points != null && path1Points.Length >= 2)
         {
             lineRenderer.positionCount = path1Points.Length;
             Vector3[] pathPositions = new Vector3[path1Points.Length];
@@ -155,6 +236,11 @@ public class Waypoints : MonoBehaviour
                 pathPositions[i] = new Vector3(path1Points[i].position.x, 0.2f, path1Points[i].position.z);
             lineRenderer.SetPositions(pathPositions);
         }
-        lineRenderer.startWidth = 0.3f; lineRenderer.endWidth = 0.3f;
+
+        if (lineRenderer != null)
+        {
+            lineRenderer.startWidth = 0.3f;
+            lineRenderer.endWidth = 0.3f;
+        }
     }
 }

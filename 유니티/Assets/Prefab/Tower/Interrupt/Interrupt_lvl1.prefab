@@ -940,12 +940,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e1ac217f54efd124dbd80872800d3888, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Turret
-  towerID: 10006
+  towerID: 10008
   towerName: Interrupt_lvl1
   currentLevel: 0
   damage: 0
   range: 0
   fireRate: 0
+  twrSkillID: 0
   canAttackStealth: 0
   canAttackAir: 1
   isArcAttack: 0

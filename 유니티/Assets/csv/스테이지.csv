@@ -1,5 +1,5 @@
 ﻿스테이지 테이블,,,,,,,
-ID,ID 이름,스테이지 이름,총 웨이브 수,기지 시작 체력,시작 데이터,해금 조건 스테이지,배경 ID
+번호,ID 이름,스테이지 이름,총 웨이브 수,기지 시작 체력,시작 데이터,해금 조건 스테이지,배경 ID
 ID,ID_Name,Stage_Name,Total_Waves,Start_HP,Start_Data,Unlock_Stage_ID,BG_ID
 int,string,string,int,int,int,int,int
 40000,STG_1,Stage_1,6,100,1000,0,1

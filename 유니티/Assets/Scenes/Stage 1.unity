@@ -4936,10 +4936,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DataManager
   towerTable: []
   enemyTable: []
+  skillTable: []
   waveTable: []
   stageTable: []
-  goodsTable: []
-  debuffTable: []
+  rewardTable: []
+  evolveTable: []
 --- !u!4 &821502410
 Transform:
   m_ObjectHideFlags: 0
@@ -8374,10 +8375,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9db75400bf9ecb1418297c9791465033, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraController
-  dragSpeed: 2
-  zoomSpeed: 15
-  minHeight: 5
-  maxHeight: 40
+  target: {fileID: 0}
+  defaultTargetPos: {x: 0, y: 0, z: 0}
+  rotateSpeed: 3
+  minPitch: 10
+  maxPitch: 80
 --- !u!1 &1252720915
 GameObject:
   m_ObjectHideFlags: 0
