@@ -23,7 +23,7 @@ public class SFXManager : MonoBehaviour
     public AudioClip[] attackSFX;
 
     [Header("공통 효과음")]
-    public AudioClip upgradeSFX;        // 타워 업그레이드 시
+    public AudioClip upgradeSFX; // 타워 업그레이드 시
 
     [Header("타워 설치 효과음 (타워 종류별)")]
     public AudioClip[] placeSFX;
@@ -73,7 +73,7 @@ public class SFXManager : MonoBehaviour
         if (oneshotSource != null) oneshotSource.volume = sfxVolume;
     }
 
-    // ★★★ [로그 추적 기능이 장착된 업그레이드 사운드 재생 함수] ★★★
+    // 로그 추적 기능이 장착된 업그레이드 사운드 재생 함수
     public void PlayUpgradeSFX()
     {
         // 1. 함수 호출 자체를 추적하는 콘솔 로그
@@ -87,7 +87,7 @@ public class SFXManager : MonoBehaviour
             return;
         }
 
-        // ★ [테스트 치트키]: 만약 이 로그가 뜨는데도 소리가 안 난다면 100% 음원 파일이 깨진 것입니다.
+        // [테스트 치트키]: 만약 이 로그가 뜨는데도 소리가 안 난다면 100% 음원 파일이 깨진 것입니다.
         // 정 안 들리시면 아래 코드의 주석(//)을 해제해서 잘 들리는 설치 사운드로 대신 재생해볼 수 있습니다.
         // oneshotSource.PlayOneShot(placeSFX[0], 1f); // ◀ 테스트용 (Purge 설치음 강제 재생)
 
