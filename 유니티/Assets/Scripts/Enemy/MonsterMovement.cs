@@ -1,29 +1,28 @@
-using System.Collections;
+ï»¿using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
-// Á¤ÀÇ : Àû ¸ó½ºÅÍÀÇ ¿şÀÌÆ÷ÀÎÆ® ±â¹İ °æ·Î ÀÌµ¿À» ´ã´çÇÏ´Â ½ºÅ©¸³Æ®
-// °¢ Àû ÇÁ¸®ÆÕ¿¡ ºÙÀÌ°í, pathIndex·Î ¾î¶² °æ·Î¸¦ µû¸¦Áö ÁöÁ¤
+// ì •ì˜ : ì  ëª¬ìŠ¤í„°ì˜ ì›¨ì´í¬ì¸íŠ¸ ê¸°ë°˜ ê²½ë¡œ ì´ë™, ê¸°ì§€ ì¹¨ê³µ í”¼í•´, ì§„í™” ëŒ€ì‰¬ ëŒê²© ê¸°ë¯¹ì„ ë‹´ë‹¹í•˜ëŠ” ìŠ¤í¬ë¦½íŠ¸
 public class MonsterMovement : MonoBehaviour
 {
-    [Header("°æ·Î ¼³Á¤")]
-    // 0 = path1Points, 1 = path2Points (Waypoints¿¡¼­ °ü¸®)
+    [Header("ê²½ë¡œ ì„¤ì •")]
+    // 0 = path1Points, 1 = path2Points (Waypointsì—ì„œ ê´€ë¦¬)
     public int pathIndex = 0;
 
-    private Transform target;       // ÇöÀç ÇâÇÏ°í ÀÖ´Â ¿şÀÌÆ÷ÀÎÆ®
-    private int waypointIndex = 0;  // ÇöÀç ¿şÀÌÆ÷ÀÎÆ® ÀÎµ¦½º
-    private Enemy enemyStats;       // ÀÌµ¿ ¼Óµµ, °øÁß ¿©ºÎ µî ½ºÅÈ ÂüÁ¶¿ë
-    private float airHeight = 5.0f; // °øÁß À¯´ÖÀÇ °íÁ¤ Y ³ôÀÌ
+    private Transform target;       // í˜„ì¬ í–¥í•˜ê³  ìˆëŠ” ì›¨ì´í¬ì¸íŠ¸
+    private int waypointIndex = 0;  // í˜„ì¬ ì›¨ì´í¬ì¸íŠ¸ ì¸ë±ìŠ¤
+    private Enemy enemyStats;       // ì´ë™ ì†ë„, ê³µì¤‘ ì—¬ë¶€, ê¸°ì§€ í”¼í•´ëŸ‰ ìŠ¤íƒ¯ ì°¸ì¡°ìš©
+    private float airHeight = 5.0f; // ê³µì¤‘ ìœ ë‹›ì˜ ê³ ì • Y ë†’ì´
+
+    private bool isDashing = false; // ëŒ€ì‰¬ ì‘ë™ ì¤‘ ê²½ë¡œ ì°¨ë‹¨ ì˜¤ë²„ë¼ì´ë“œ í”Œë˜ê·¸
 
     void Start()
     {
-        // Enemy ÄÄÆ÷³ÍÆ® Ä³½Ì
         enemyStats = GetComponent<Enemy>();
 
-        // Rigidbody°¡ ÀÖÀ¸¸é ¹°¸® ºñÈ°¼ºÈ­ (°æ·Î ÀÌµ¿°ú Ãæµ¹ ¹æÁö)
         Rigidbody rb = GetComponent<Rigidbody>();
         if (rb != null) { rb.isKinematic = true; rb.useGravity = false; }
 
-        // Ã¹ ¹øÂ° ¿şÀÌÆ÷ÀÎÆ® Å½»ö ½ÃÀÛ
         TrySetTarget();
     }
 
@@ -36,8 +35,6 @@ public class MonsterMovement : MonoBehaviour
         if (currentPath != null && currentPath.Length > 0)
         {
             target = currentPath[0];
-
-            // targetÀÌ ÆÄ±«µÈ °æ¿ì ¹æ¾î
             if (target == null) return;
 
             float startY = (enemyStats != null && enemyStats.isAir) ? airHeight : target.position.y;
@@ -51,23 +48,76 @@ public class MonsterMovement : MonoBehaviour
 
     void Update()
     {
-        // Å¸°ÙÀÌ³ª ½ºÅÈÀÌ ¾øÀ¸¸é ÀÌµ¿ Áß´Ü
         if (target == null || enemyStats == null) return;
 
-        // °øÁß À¯´ÖÀº YÃà °íÁ¤, Áö»ó À¯´ÖÀº ¿şÀÌÆ÷ÀÎÆ® Y°ª µû¶ó°¨
+        // â˜… [ëŒ€ì‰¬ ìƒíƒœ ì˜¤ë²„ë¼ì´ë“œ]: ì§„í™” ëŒê²© ì¤‘ì¼ ë•ŒëŠ” ê¸°ë³¸ ì›¨ì´í¬ì¸íŠ¸ ì¶”ì  ì—°ì‚°ì„ ì •ì§€ì°¨ë‹¨í•©ë‹ˆë‹¤.
+        if (isDashing) return;
+
         float targetY = (enemyStats.isAir) ? airHeight : target.position.y;
         Vector3 targetPos = new Vector3(target.position.x, targetY, target.position.z);
 
-        // ÀÌµ¿ ¼Óµµ¿¡ ¸ÂÃç ¿şÀÌÆ÷ÀÎÆ® ¹æÇâÀ¸·Î ÀÌµ¿
         transform.position = Vector3.MoveTowards(transform.position, targetPos, enemyStats.moveSpeed * Time.deltaTime);
 
-        // ÀÌµ¿ ¹æÇâÀ¸·Î ºÎµå·´°Ô È¸Àü
         Vector3 dir = targetPos - transform.position;
         if (dir.magnitude > 0.1f)
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), Time.deltaTime * 10f);
 
-        // ¿şÀÌÆ÷ÀÎÆ® µµ´Ş ½Ã ´ÙÀ½ ¿şÀÌÆ÷ÀÎÆ®·Î ÀüÈ¯
         if (Vector3.Distance(transform.position, targetPos) <= 0.1f) GetNextWaypoint();
+    }
+
+    /// <summary>
+    /// â˜… [ì§„í™” ì—°ì¶œìš© ëŒê²© ì œì–´ ì—”ì§„]: ì›œ ê¸°ë¯¹ 1ë²ˆ ê²©ë°œ ì‹œ ì •ë©´ ë°©í–¥ìœ¼ë¡œ íƒ„ì¼í˜• ê°€ì† ëŒê²©ì„ ë¨¹ì…ë‹ˆë‹¤.
+    /// </summary>
+    public void TriggerDash(float dashMultiplier, float duration)
+    {
+        if (this == null || gameObject == null || !gameObject.activeInHierarchy) return;
+        StartCoroutine(DashRoutine(dashMultiplier, duration));
+    }
+
+    IEnumerator DashRoutine(float dashMultiplier, float duration)
+    {
+        isDashing = true;
+        float elapsed = 0f;
+
+        float dashSpeed = enemyStats.moveSpeed * dashMultiplier;
+        Vector3 dashDirection = transform.forward; // í˜„ì¬ ì›œ ì •ë©´ ì‹œì„  ë²¡í„° ë°•ì œ
+
+        while (elapsed < duration)
+        {
+            if (this == null || gameObject == null) yield break;
+
+            transform.position += dashDirection * dashSpeed * Time.deltaTime;
+            elapsed += Time.deltaTime;
+            yield return null;
+        }
+
+        isDashing = false;
+
+        // ëŒê²© ê¸°ë™ìœ¼ë¡œ ì¸í•´ ê²½ë¡œ ê¶¤ë„ë¥¼ ì‚´ì§ ì´íƒˆí–ˆì„ ìˆ˜ ìˆìœ¼ë¯€ë¡œ ìµœì  ì ‘ì  ì›¨ì´í¬ì¸íŠ¸ë¥¼ ì°¾ì•„ ì„ ë¡œë¥¼ ì¬ë³´ì •í•©ë‹ˆë‹¤.
+        RealignToClosestWaypoint();
+    }
+
+    void RealignToClosestWaypoint()
+    {
+        Transform[] currentPath = (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
+        if (currentPath == null || currentPath.Length == 0) return;
+
+        float minDistance = Mathf.Infinity;
+        int closestIndex = waypointIndex;
+
+        for (int i = waypointIndex; i < currentPath.Length; i++)
+        {
+            if (currentPath[i] == null) continue;
+            float dist = Vector3.Distance(transform.position, currentPath[i].position);
+            if (dist < minDistance)
+            {
+                minDistance = dist;
+                closestIndex = i;
+            }
+        }
+
+        waypointIndex = closestIndex;
+        target = currentPath[waypointIndex];
     }
 
     void GetNextWaypoint()
@@ -75,20 +125,22 @@ public class MonsterMovement : MonoBehaviour
         Transform[] currentPath = (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
         if (currentPath == null) return;
 
-        // ¸¶Áö¸· ¿şÀÌÆ÷ÀÎÆ® µµ´Ş ½Ã = ±âÁö °ø°İ ÈÄ Á¦°Å
+        // ë§ˆì§€ë§‰ ì›¨ì´í¬ì¸íŠ¸ ë„ë‹¬ ì‹œ = ê¸°ì§€ ì¹¨ê³µ ì—°ì‚° ì„±ê³µ ì²˜ë¦¬
         if (waypointIndex >= currentPath.Length - 1)
         {
             if (GameManager.instance != null)
             {
-                // CSV µ¥ÀÌÅÍÀÇ attackPower ¼öÄ¡¸¸Å­ ±âÁö¿¡ ÇÇÇØ¸¦ ÁÜ
-                int dmg = (enemyStats != null) ? enemyStats.attackPower : 1;
-                GameManager.instance.TakeBaseDamage(dmg);
+                int realBaseDamage = (enemyStats != null) ? enemyStats.baseDamage : 10;
+                if (realBaseDamage <= 0) realBaseDamage = 1;
+
+                GameManager.instance.TakeBaseDamage(realBaseDamage);
+                Debug.Log($"<color=red><b>[ê¸°ì§€ ì¹¨ê³µ ë°œìƒ]</b></color> {gameObject.name} ê¸°ì§€ ë„ë‹¬ í”¼í•´: -{realBaseDamage} HP");
             }
+
             Destroy(gameObject);
             return;
         }
 
-        // ´ÙÀ½ ¿şÀÌÆ÷ÀÎÆ®·Î ÀÎµ¦½º Áõ°¡ ÈÄ Å¸°Ù °»½Å
         waypointIndex++;
         target = currentPath[waypointIndex];
     }

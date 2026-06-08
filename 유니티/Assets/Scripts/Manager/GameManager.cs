@@ -17,83 +17,52 @@ public class GameManager : MonoBehaviour
     public int currentWaveIndex = 0;
     public int totalWaves = 0;
 
+    // ★ [신규 추가]: 현재 씬에서 흐르고 있는 진짜 엑셀 고유 웨이브 ID (Ex: 50000, 50001)
+    [Header("현재 진행 중인 진짜 엑셀 웨이브 고유 ID")]
+    public int currentWaveID = 0;
+
+    [Header("게임오버 UI 팝업 패널")]
+    public GameObject gameOverUI;
+
     void Awake()
     {
-        if (instance == null)
-        {
-            instance = this;
-
-            // MenuManager를 GameManager 하위에서 분리 (DontDestroyOnLoad 방지)
-            MenuManager menuManager = GetComponentInChildren<MenuManager>();
-            if (menuManager != null)
-                menuManager.transform.SetParent(null);
-
-            DontDestroyOnLoad(gameObject);
-        }
+        if (instance == null) { instance = this; DontDestroyOnLoad(gameObject); }
         else { Destroy(gameObject); return; }
     }
 
-    void OnEnable()
-    {
-        // 씬 로드될 때마다 스테이지 데이터 재초기화
-        SceneManager.sceneLoaded += OnSceneLoaded;
-    }
+    void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
+    void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
 
-    void OnDisable()
-    {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
-    }
-
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        // Stage 씬에서만 재초기화 (Main Menu, Stage Select는 제외)
-        if (scene.name.StartsWith("Stage"))
-            Invoke("InitializeStage", 0.1f);
-    }
-
-    void Start()
-    {
-        Invoke("InitializeStage", 0.1f);
-    }
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode) { if (scene.name.StartsWith("Stage")) Invoke("InitializeStage", 0.1f); }
+    void Start() => Invoke("InitializeStage", 0.1f);
 
     void InitializeStage()
     {
         if (DataManager.instance == null) return;
+        Time.timeScale = 1f;
+        if (gameOverUI != null) gameOverUI.SetActive(false);
 
         StageData stageData = DataManager.instance.stageTable.Find(x => x.ID == currentStageID);
         if (stageData != null)
         {
-            maxBaseHP = stageData.Start_HP;
-            totalWaves = stageData.Total_Waves;
-            currentBaseHP = maxBaseHP;
-            isGameOver = false;
-            currentWaveIndex = 0;
-            Debug.Log($"<color=green>[GameManager] {stageData.Stage_Name} 연동 성공!</color> HP: {currentBaseHP}, Waves: {totalWaves}");
+            maxBaseHP = stageData.Start_HP; totalWaves = stageData.Total_Waves;
+            currentBaseHP = maxBaseHP; isGameOver = false; currentWaveIndex = 0; currentWaveID = 0;
         }
-
-        // 하위 MoneyManager도 함께 재초기화
-        if (MoneyManager.instance != null)
-            MoneyManager.instance.ResetMoney();
+        if (MoneyManager.instance != null) MoneyManager.instance.ResetMoney();
     }
 
-    // 몬스터가 기지 최종점에 도달 시 호출받는 타격 연산부
     public void TakeBaseDamage(int damage)
     {
         if (isGameOver) return;
-        currentBaseHP -= damage;
-        currentBaseHP = Mathf.Max(0, currentBaseHP);
-        Debug.Log($"<color=red><b>[기지 피격]</b></color> 기지 타격 발생! 남은 기지 HP: {currentBaseHP}/{maxBaseHP}");
+        currentBaseHP = Mathf.Max(0, currentBaseHP - damage);
         if (currentBaseHP <= 0) TriggerGameOver();
     }
 
     void TriggerGameOver()
     {
-        isGameOver = true;
-        Debug.Log("<color=red><b>[GAME OVER]</b></color> 중앙 기지가 함락되었습니다.");
+        isGameOver = true; Time.timeScale = 0f;
+        if (gameOverUI != null) gameOverUI.SetActive(true);
     }
 
-    public void TriggerStageClear()
-    {
-        Debug.Log("<color=cyan><b>[STAGE CLEAR]</b></color> 모든 웨이브 디펜스 성공!");
-    }
+    public void TriggerStageClear() { Debug.Log("<color=cyan><b>[STAGE CLEAR]</b></color> 성공!"); }
 }

@@ -1,228 +1,135 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement; // ★ 씬 이름을 실시간으로 읽어오기 위해 필수로 추가
+using UnityEngine.SceneManagement;
 
 [RequireComponent(typeof(LineRenderer))]
 public class Waypoints : MonoBehaviour
 {
-    // 다른 스크립트(MonsterMovement 등)에서 안전하게 참조할 수 있도록 static으로 유지하되 기본 초기화
+    public static Waypoints Instance { get; private set; }
     public static Transform[] path1Points = new Transform[0];
     public static Transform[] path2Points = new Transform[0];
 
-    [Header("경로 부모 오브젝트")]
-    public Transform path1Parent;
-    public Transform path2Parent;
+    [Header("경로 설정")]
+    public Transform path1Parent; public Transform path2Parent;
+    public GameObject[] enemyPrefabs; public Transform[] spawnPoints;
 
-    [Header("적 프리팹 리스트 (인스펙터에 에너미 프리팹 전체 드래그)")]
-    public GameObject[] enemyPrefabs;
-    public Transform[] spawnPoints;
+    [Header("UI 제어")]
+    public GameObject gameplayUI; public GameObject stageClearUI;
+    public GameObject waveSkipButtonObject;
 
-    [Header("★ 스테이지 클리어 UI 및 캔버스 제어")]
-    public GameObject gameplayUI;
-    public GameObject stageClearUI;
-
+    private List<int> uniqueWaveIDs = new List<int>();
     private List<WaveData> myStageWaves = new List<WaveData>();
     private LineRenderer lineRenderer;
+    private bool isIntermissionActive = false; private bool skipRequested = false;
 
-    void Awake()
-    {
-        LoadPaths();
-        SetupLineRenderer();
-    }
-
+    void Awake() { Instance = this; LoadPaths(); SetupLineRenderer(); }
     void Start()
     {
         if (stageClearUI != null) stageClearUI.SetActive(false);
         if (gameplayUI != null) gameplayUI.SetActive(true);
-
+        if (waveSkipButtonObject != null) waveSkipButtonObject.SetActive(false);
         Time.timeScale = 1f;
-
-        // ★ [핵심 보정] 데이터매니저가 숨은 유령 문자까지 완전히 도려내고 
-        // 테이블을 안전하게 적재할 수 있도록 안전 마진 타임을 0.25초로 살짝 늘려 확실하게 연동합니다.
         Invoke("StartWaveSystem", 0.25f);
     }
 
-    /// <summary>
-    /// 현재 씬 이름을 기반으로 엑셀 시트의 Stage_ID를 자동 역산하여 안전하게 필터링합니다.
-    /// </summary>
     void StartWaveSystem()
     {
-        if (DataManager.instance == null)
-        {
-            Debug.LogError("[WaveSystem] 에러: DataManager 인스턴스를 씬에서 찾을 수 없습니다!");
-            return;
-        }
-        if (GameManager.instance == null)
-        {
-            Debug.LogError("[WaveSystem] 에러: GameManager 인스턴스를 씬에서 찾을 수 없습니다!");
-            return;
-        }
-
-        // 1. 현재 열려 있는 활성화된 유니티 씬의 이름을 문자열로 추출합니다. (Ex: "Stage 1", "Stage 2")
+        if (DataManager.instance == null || GameManager.instance == null) return;
         string currentSceneName = SceneManager.GetActiveScene().name;
-
-        // 2. 기본값은 스테이지 1의 ID(40000)로 세팅해 둡니다.
-        int calculatedStageID = 40000;
-
-        // 3. 문자열 검사를 통해 씬 이름에 따라 엑셀의 4만 번대 고유 ID를 톱니바퀴처럼 매칭합니다.
-        if (currentSceneName.Contains("Stage 1") || currentSceneName.Contains("stage1"))
-        {
-            calculatedStageID = 40000; // 엑셀 시트 상의 Stage_1
-        }
-        else if (currentSceneName.Contains("Stage 2") || currentSceneName.Contains("stage2"))
-        {
-            calculatedStageID = 40001; // 엑셀 시트 상의 Stage_2
-        }
-        else if (currentSceneName.Contains("Stage 3") || currentSceneName.Contains("stage3"))
-        {
-            calculatedStageID = 40002; // 엑셀 시트 상의 Stage_3
-        }
-        else
-        {
-            // 예외 방어코드: 만약 씬 이름이 특이하다면 기존 GameManager의 값 백업용 활용
-            calculatedStageID = GameManager.instance.currentStageID >= 40000 ? GameManager.instance.currentStageID : 40000;
-        }
-
-        // 4. 안전장치: GameManager의 데이터 싱크도 똑같이 일치시켜 줍니다.
+        int calculatedStageID = currentSceneName.Contains("Stage 2") ? 40001 : currentSceneName.Contains("Stage 3") ? 40002 : 40000;
         GameManager.instance.currentStageID = calculatedStageID;
 
-        // 5. 이중 예외 검증: 만약 DataManager 내부에 테이블이 비어있다면 가동 차단
-        if (DataManager.instance.waveTable == null || DataManager.instance.waveTable.Count == 0)
-        {
-            Debug.LogError("[WaveSystem] 에러: DataManager의 waveTable이 비어있습니다! CSV 인덱스 파싱을 다시 점검해야 합니다.");
-            return;
-        }
-
-        // 6. 엑셀 웨이브 마스터 테이블에서 현재 계산된 스테이지 고유 ID와 일치하는 데이터만 싹 필터링합니다!
         myStageWaves = DataManager.instance.waveTable.FindAll(x => x.Stage_ID == calculatedStageID);
+        uniqueWaveIDs.Clear();
+        foreach (var wave in myStageWaves) { if (!uniqueWaveIDs.Contains(wave.ID)) uniqueWaveIDs.Add(wave.ID); }
+        uniqueWaveIDs.Sort();
 
-        // 7. 데이터가 꼬이지 않게 ID 정렬(오름차순)을 수행합니다.
-        myStageWaves.Sort((a, b) => a.ID.CompareTo(b.ID));
-
-        Debug.Log($"<color=lime><b>[씬 웨이브 자동 동기화 완료]</b></color> 현재 씬 이름: [{currentSceneName}] ➡️ 타겟 엑셀 ID: [{calculatedStageID}] ➡️ 로드된 웨이브 수: {myStageWaves.Count}개");
-
-        if (myStageWaves.Count > 0)
-        {
-            StartCoroutine(WaveMasterLoop());
-        }
-        else
-        {
-            Debug.LogError($"[WaveSystem] 에러: 스테이지 ID {calculatedStageID}번에 매칭되는 웨이브 데이터가 테이블에 한 줄도 발견되지 않았습니다!");
-        }
+        if (uniqueWaveIDs.Count > 0) StartCoroutine(WaveMasterLoop());
     }
 
     IEnumerator WaveMasterLoop()
     {
-        yield return new WaitForSeconds(1.5f);
+        yield return new WaitForSeconds(1f);
 
-        bool enemyActuallySpawned = false;
-
-        for (int i = 0; i < myStageWaves.Count; i++)
+        for (int w = 0; w < uniqueWaveIDs.Count; w++)
         {
             if (GameManager.instance.isGameOver) yield break;
+            int currentWaveID = uniqueWaveIDs[w];
 
-            WaveData wave = myStageWaves[i];
-            GameManager.instance.currentWaveIndex = i + 1;
+            GameManager.instance.currentWaveIndex = w + 1;
 
-            if (wave.Is_Boss)
+            // ★ [동기화 핵심]: 게임매니저에 현재 켜진 진짜 웨이브 고유ID(50000, 50001 등) 주입!
+            GameManager.instance.currentWaveID = currentWaveID;
+
+            List<WaveData> subSpawns = myStageWaves.FindAll(x => x.ID == currentWaveID);
+            WaveData masterWaveData = subSpawns[0];
+
+            // ── [1단계: 진행 시간 전투 구역] ──
+            List<Coroutine> activeSpawns = new List<Coroutine>();
+            foreach (var spawn in subSpawns) { if (spawn.Enemy_Count > 0) activeSpawns.Add(StartCoroutine(SpawnSequence(spawn))); }
+            foreach (var spawnCoroutine in activeSpawns) yield return spawnCoroutine;
+
+            float maxWaveDuration = masterWaveData.Wave_Time;
+            float battleTimer = 0f;
+            while (battleTimer < maxWaveDuration)
             {
-                Debug.LogWarning($"<color=red><b>⚠️ [BOSS WAVE WARNING] ⚠️</b></color> 보스가 등장하는 웨이브입니다! (적 ID: {wave.Enemy_ID})");
+                if (GameManager.instance.isGameOver) yield break;
+                battleTimer += Time.deltaTime; yield return null;
             }
 
-            yield return new WaitForSeconds(wave.Wave_Intermission);
+            // ── [2단계: 정식 대기 시간 진입 & 버튼 스킵 활성화] ──
+            isIntermissionActive = true; skipRequested = false;
+            if (waveSkipButtonObject != null) waveSkipButtonObject.SetActive(true);
 
-            if (GameManager.instance.isGameOver) yield break;
-
-            if (wave.Enemy_Count > 0) enemyActuallySpawned = true;
-
-            yield return StartCoroutine(SpawnSequence(wave));
-        }
-
-        if (enemyActuallySpawned)
-        {
-            while (true)
+            float intermissionDuration = masterWaveData.Wave_Intermission;
+            float intermissionTimer = 0f;
+            while (intermissionTimer < intermissionDuration)
             {
-                GameObject[] remainingEnemies = GameObject.FindGameObjectsWithTag("Enemy");
-                if (remainingEnemies.Length == 0) break;
-                yield return new WaitForSeconds(0.5f);
+                if (GameManager.instance.isGameOver) yield break;
+                if (skipRequested) break;
+                intermissionTimer += Time.deltaTime; yield return null;
             }
+
+            if (waveSkipButtonObject != null) waveSkipButtonObject.SetActive(false);
+            isIntermissionActive = false;
         }
 
+        while (GameObject.FindGameObjectsWithTag("Enemy").Length > 0) { if (GameManager.instance.isGameOver) yield break; yield return new WaitForSeconds(0.5f); }
         if (gameplayUI != null) gameplayUI.SetActive(false);
         if (stageClearUI != null) stageClearUI.SetActive(true);
-
-        Time.timeScale = 0f;
-        GameManager.instance.TriggerStageClear();
+        Time.timeScale = 0f; GameManager.instance.TriggerStageClear();
     }
+
+    public void OnClick_SkipIntermission() { if (isIntermissionActive) skipRequested = true; }
 
     IEnumerator SpawnSequence(WaveData wave)
     {
-        if (spawnPoints == null || spawnPoints.Length == 0)
-        {
-            Debug.LogError("[WaveSystem] 인스펙터 창에 Spawn Points 가 단 한 개도 연결되어 있지 않습니다!");
-            yield break;
-        }
-
-        int pathIndex = Mathf.Clamp(wave.Wave_Type - 1, 0, spawnPoints.Length - 1);
-
+        int pathIndex = wave.ENM_SPP > 0 ? Mathf.Clamp(wave.ENM_SPP - 1, 0, spawnPoints.Length - 1) : Mathf.Clamp(wave.Wave_Type - 1, 0, spawnPoints.Length - 1);
         for (int i = 0; i < wave.Enemy_Count; i++)
         {
             if (GameManager.instance.isGameOver) yield break;
             SpawnEnemyByID(wave.Enemy_ID, pathIndex);
-            yield return new WaitForSeconds(wave.Spawn_Interval);
+            if (i < wave.Enemy_Count - 1) yield return new WaitForSeconds(wave.Spawn_Interval);
         }
     }
 
     void SpawnEnemyByID(int enemyId, int pathIndex)
     {
         GameObject targetPrefab = null;
-        foreach (GameObject prefab in enemyPrefabs)
-        {
-            Enemy enemyScript = prefab.GetComponent<Enemy>();
-            if (enemyScript != null && enemyScript.enemyID == enemyId)
-            {
-                targetPrefab = prefab;
-                break;
-            }
-        }
-
+        foreach (GameObject prefab in enemyPrefabs) { Enemy e = prefab.GetComponent<Enemy>(); if (e != null && e.enemyID == enemyId) { targetPrefab = prefab; break; } }
         if (targetPrefab == null && enemyPrefabs.Length > 0) targetPrefab = enemyPrefabs[0];
         if (targetPrefab == null) return;
 
-        Transform spawnPoint = spawnPoints[pathIndex];
-        GameObject enemyObj = Instantiate(targetPrefab, spawnPoint.position, spawnPoint.rotation);
-
-        Enemy enemy = enemyObj.GetComponent<Enemy>();
-        if (enemy != null) enemy.enemyID = enemyId;
-
-        MonsterMovement movement = enemyObj.GetComponent<MonsterMovement>();
-        if (movement != null) movement.pathIndex = pathIndex;
+        GameObject enemyObj = Instantiate(targetPrefab, spawnPoints[pathIndex].position, spawnPoints[pathIndex].rotation);
+        enemyObj.GetComponent<Enemy>().enemyID = enemyId;
+        enemyObj.GetComponent<MonsterMovement>().pathIndex = pathIndex;
     }
 
     void LoadPaths()
     {
-        if (path1Parent != null)
-        {
-            path1Points = new Transform[path1Parent.childCount];
-            for (int i = 0; i < path1Points.Length; i++)
-                path1Points[i] = path1Parent.GetChild(i);
-        }
-        else
-        {
-            path1Points = new Transform[0];
-        }
-
-        if (path2Parent != null)
-        {
-            path2Points = new Transform[path2Parent.childCount];
-            for (int i = 0; i < path2Points.Length; i++)
-                path2Points[i] = path2Parent.GetChild(i);
-        }
-        else
-        {
-            path2Points = new Transform[0];
-        }
+        if (path1Parent != null) { path1Points = new Transform[path1Parent.childCount]; for (int i = 0; i < path1Points.Length; i++) path1Points[i] = path1Parent.GetChild(i); }
+        if (path2Parent != null) { path2Points = new Transform[path2Parent.childCount]; for (int i = 0; i < path2Parent.childCount; i++) path2Points[i] = path2Parent.GetChild(i); }
     }
 
     void SetupLineRenderer()
@@ -231,16 +138,9 @@ public class Waypoints : MonoBehaviour
         if (lineRenderer != null && path1Points != null && path1Points.Length >= 2)
         {
             lineRenderer.positionCount = path1Points.Length;
-            Vector3[] pathPositions = new Vector3[path1Points.Length];
-            for (int i = 0; i < path1Points.Length; i++)
-                pathPositions[i] = new Vector3(path1Points[i].position.x, 0.2f, path1Points[i].position.z);
-            lineRenderer.SetPositions(pathPositions);
-        }
-
-        if (lineRenderer != null)
-        {
-            lineRenderer.startWidth = 0.3f;
-            lineRenderer.endWidth = 0.3f;
+            Vector3[] pos = new Vector3[path1Points.Length];
+            for (int i = 0; i < path1Points.Length; i++) pos[i] = new Vector3(path1Points[i].position.x, 0.2f, path1Points[i].position.z);
+            lineRenderer.SetPositions(pos);
         }
     }
 }
