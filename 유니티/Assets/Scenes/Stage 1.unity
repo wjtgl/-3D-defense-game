@@ -5904,7 +5904,7 @@ MonoBehaviour:
   - {fileID: 754146495}
   - {fileID: 1849352643}
   - {fileID: 2057732922}
-  towerIDList: 102700001327000016270000
+  towerIDList: 102700001527000018270000
   towerScale: 4
 --- !u!1 &932888966
 GameObject:
@@ -8375,7 +8375,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9db75400bf9ecb1418297c9791465033, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraController
-  target: {fileID: 0}
+  target: {fileID: 2913303875440388647}
   defaultTargetPos: {x: 0, y: 0, z: 0}
   rotateSpeed: 3
   minPitch: 10

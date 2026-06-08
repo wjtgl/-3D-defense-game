@@ -14,7 +14,6 @@ public class TowerInterface : MonoBehaviour
     public TextMeshProUGUI upgradeCostText;
 
     [Header("레벨 텍스트")]
-    // Tower_LVL 텍스트 오브젝트 연결
     public TextMeshProUGUI levelText;
 
     [Header("레벨 바 (lv1bar, lv2bar, lv3bar)")]
@@ -47,7 +46,7 @@ public class TowerInterface : MonoBehaviour
     public TextMeshProUGUI interruptLv2Desc;
     public TextMeshProUGUI interruptLv3Desc;
 
-    // 설명 텍스트 (추후 수정 가능)
+    // 설명 텍스트 데이터 팩
     private static readonly string[,] descTexts = new string[3, 3]
     {
         // Purge (0)
@@ -58,7 +57,7 @@ public class TowerInterface : MonoBehaviour
         },
         // Quantum Pill (1)
         {
-            "LVL 1 퀀텀 필", // 슬로우 공격 기능 필요함
+            "LVL 1 퀀텀 필",
             "레벨 1과 외형은 동일",
             "포물선형 투사체로 적을 공격한다"
         },
@@ -66,7 +65,7 @@ public class TowerInterface : MonoBehaviour
         {
             "LVL 1 인터럽트",
             "레벨 1과 외형은 동일",
-            "테슬라는 강력하다!!!!!!!!!!!!" // << wtf is this
+            "테슬라는 강력하다!!!!!!!!!!!!"
         }
     };
 
@@ -82,12 +81,17 @@ public class TowerInterface : MonoBehaviour
     public void OpenUI(Turret turret)
     {
         currentTurret = turret;
-        TurretControlSystem.instance.selectedTurret = turret;
+
+        // 조작 컨트롤러 싱글톤이 존재할 경우 선택 타워 전송 보장
+        if (TurretControlSystem.instance != null)
+        {
+            TurretControlSystem.instance.selectedTurret = turret;
+        }
+
         RefreshUI();
         gameObject.SetActive(true);
     }
 
-    // X 버튼 On Click()에 연결
     public void CloseUI()
     {
         currentTurret = null;
@@ -105,36 +109,39 @@ public class TowerInterface : MonoBehaviour
             return;
         }
 
-        // 수치 텍스트 업데이트
+        // 수치 텍스트 실시간 업데이트
         if (damageText != null) damageText.text = data.Damage.ToString();
-        if (attackSpeedText != null) attackSpeedText.text = data.Attack_Speed.ToString();
+        if (attackSpeedText != null) attackSpeedText.text = data.Attack_Speed.ToString("F2");
         if (rangeText != null) rangeText.text = data.Range.ToString();
         if (sellPriceText != null) sellPriceText.text = data.Sell_Price.ToString();
         if (upgradeCostText != null) upgradeCostText.text = data.Upgrade_Cost.ToString();
 
-        // LVL 텍스트 업데이트
+        // LVL 텍스트 동기화
         if (levelText != null)
             levelText.text = $"LVL {data.Level}";
 
-        // 레벨 바 색상 업데이트
+        // 레벨 바 색상 가동
         UpdateLevelBars(data.Level);
 
-        // 타워 아이콘 활성화
-        if (towerIcons != null)
+        // ★ [버그 완전 치료]: 타워.csv 마스터 시트 데이터 고유 ID에 맞춰 아이콘 인덱스를 100% 매칭했습니다.
+        if (towerIcons != null && towerIcons.Length > 0)
         {
             int iconIndex = data.ID switch
             {
                 10000 => 0, // Purge Lv1
                 10001 => 1, // Purge Lv2
                 10002 => 2, // Purge Lv3
-                10003 => 3, // QP Lv1
-                10004 => 3, // QP Lv2 (Lv1과 같은 아이콘)
-                10005 => 4, // QP Lv3
-                10006 => 5, // Interrupt Lv1
-                10007 => 5, // Interrupt Lv2 (Lv1과 같은 아이콘)
-                10008 => 6, // Interrupt Lv3
+
+                10005 => 3, // Quantum Pill Lv1
+                10006 => 3, // Quantum Pill Lv2 (Lv1과 같은 모델 아이콘)
+                10007 => 4, // Quantum Pill Lv3 (Viral Suppressor 전용 모델 아이콘)
+
+                10008 => 5, // Interrupt Lv1
+                10009 => 5, // Interrupt Lv2 (Lv1과 같은 모델 아이콘)
+                10010 => 6, // Interrupt Lv3 (Arc Overload 전용 모델 아이콘)
                 _ => -1
             };
+
             for (int i = 0; i < towerIcons.Length; i++)
             {
                 if (towerIcons[i] != null)
@@ -142,16 +149,12 @@ public class TowerInterface : MonoBehaviour
             }
         }
 
-        // 설명창 업데이트
+        // 설명창 텍스트 교체 가동
         UpdateDescription(data);
     }
 
-    // 레벨 바 색상 갱신
     void UpdateLevelBars(int level)
     {
-        // 1렙: lv1bar만 빨강, 나머지 회색
-        // 2렙: lv1bar 빨강, lv2bar 노랑, lv3bar 회색
-        // 3렙: lv1bar 빨강, lv2bar 노랑, lv3bar 초록
         if (lv1bar != null)
             lv1bar.color = level >= 1 ? lv1Color : barInactiveColor;
 
@@ -162,34 +165,36 @@ public class TowerInterface : MonoBehaviour
             lv3bar.color = level >= 3 ? lv3Color : barInactiveColor;
     }
 
-    // 설명창 텍스트 갱신
+    /// <summary>
+    /// ★ [수정 완료]: 수정된 타워 테이블 ID 범위 규칙으로 설명 데이터 인터페이스 색인 처리
+    /// </summary>
     void UpdateDescription(TowerData data)
     {
-        // 타워 종류 판별 (0: Purge, 1: QP, 2: Interrupt)
+        // 타워 종류 판별 (0: Purge, 1: Quantum Pill, 2: Interrupt)
         int towerType = data.ID switch
         {
-            >= 10000 and <= 10002 => 0,
-            >= 10003 and <= 10005 => 1,
-            >= 10006 and <= 10008 => 2,
+            >= 10000 and <= 10002 => 0, // Purge 라인
+            >= 10005 and <= 10007 => 1, // Quantum Pill 라인
+            >= 10008 and <= 10010 => 2, // Interrupt 라인
             _ => -1
         };
 
         if (towerType == -1) return;
 
-        int level = data.Level - 1; // 0~2 인덱스
+        // data.Level은 1,2,3으로 들어오므로 배열 인덱싱을 위해 0,1,2로 차감 처리
+        int levelIndex = Mathf.Clamp(data.Level - 1, 0, 2);
 
-        // 모든 설명 텍스트 비활성화 후 해당하는 것만 활성화
+        // 모든 설명 오브젝트를 안전하게 끈 뒤 해당하는 텍스트 라인만 노출
         SetAllDescActive(false);
 
-        TextMeshProUGUI targetDesc = GetDescText(towerType, level);
+        TextMeshProUGUI targetDesc = GetDescText(towerType, levelIndex);
         if (targetDesc != null)
         {
             targetDesc.gameObject.SetActive(true);
-            targetDesc.text = descTexts[towerType, level];
+            targetDesc.text = descTexts[towerType, levelIndex];
         }
     }
 
-    // 타워 종류/레벨에 맞는 설명 텍스트 반환
     TextMeshProUGUI GetDescText(int towerType, int level)
     {
         return towerType switch
@@ -201,7 +206,6 @@ public class TowerInterface : MonoBehaviour
         };
     }
 
-    // 모든 설명 텍스트 활성/비활성
     void SetAllDescActive(bool active)
     {
         TextMeshProUGUI[] allDescs = {

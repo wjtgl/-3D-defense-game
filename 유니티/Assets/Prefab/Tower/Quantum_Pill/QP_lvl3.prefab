@@ -280,7 +280,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e1ac217f54efd124dbd80872800d3888, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Turret
-  towerID: 10010
+  towerID: 10007
   towerName: 
   currentLevel: 0
   damage: 0
