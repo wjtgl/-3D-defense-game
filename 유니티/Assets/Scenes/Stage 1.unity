@@ -8381,7 +8381,7 @@ GameObject:
   - component: {fileID: 1234520584}
   - component: {fileID: 1234520583}
   m_Layer: 5
-  m_Name: Button
+  m_Name: Wave_Skip
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
