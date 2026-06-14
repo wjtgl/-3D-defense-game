@@ -26,15 +26,32 @@ public class GameManager : MonoBehaviour
 
     void Awake()
     {
-        if (instance == null) { instance = this; DontDestroyOnLoad(gameObject); }
-        else { Destroy(gameObject); return; }
+        if (instance == null)
+        {
+            instance = this;
+            DontDestroyOnLoad(gameObject);
+        }
+        else
+        {
+            Destroy(gameObject);
+            return;
+        }
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name.StartsWith("Stage"))
+        {
+            CancelInvoke("InitializeStage"); // 중복 예약 방지
+                                             // 씬 로드 즉시 isGameOver 리셋 (WaveManager보다 먼저)
+            isGameOver = false;
+            Time.timeScale = 1f;
+            Invoke("InitializeStage", 0.1f);
+        }
     }
 
     void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
     void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
-
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode) { if (scene.name.StartsWith("Stage")) Invoke("InitializeStage", 0.1f); }
-    void Start() => Invoke("InitializeStage", 0.1f);
 
     void InitializeStage()
     {

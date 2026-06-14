@@ -4,21 +4,52 @@ using UnityEngine.EventSystems;
 public class Node : MonoBehaviour
 {
     [HideInInspector]
-    public GameObject currentTurret; // 현재 설치된 타워 저장
+    public GameObject currentTurret;
+
+    [Header("타일 이펙트")]
+    public GameObject tileEffectPrefab; // TowerTilesEffect 프리팹 연결
+
+    private GameObject spawnedEffect;
+    private MeshRenderer meshRenderer;
+
+    void Awake()
+    {
+        meshRenderer = GetComponent<MeshRenderer>();
+    }
+
+    void OnEnable()
+    {
+        // 파란 네모 숨기기
+        if (meshRenderer != null)
+            meshRenderer.enabled = false;
+
+        // 이펙트 생성
+        if (tileEffectPrefab != null && spawnedEffect == null)
+        {
+            spawnedEffect = Instantiate(tileEffectPrefab, transform.position, Quaternion.identity, transform);
+        }
+        else if (spawnedEffect != null)
+        {
+            spawnedEffect.SetActive(true);
+        }
+    }
+
+    void OnDisable()
+    {
+        if (spawnedEffect != null)
+            spawnedEffect.SetActive(false);
+    }
 
     public Vector3 GetSpawnPosition()
     {
         return transform.position;
     }
 
-    // 타일 클릭 시 타워 설치 UI 열기
     void OnMouseDown()
     {
-        // UI 위를 클릭한 경우 무시
         if (EventSystem.current.IsPointerOverGameObject())
             return;
 
-        // 이미 타워가 설치된 타일이면 무시
         if (currentTurret != null)
             return;
 

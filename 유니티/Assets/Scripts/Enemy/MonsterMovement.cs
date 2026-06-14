@@ -6,6 +6,11 @@ using UnityEngine;
 public class MonsterMovement : MonoBehaviour
 {
     [Header("경로 설정")]
+
+    [Header("지면 보정 설정")]
+    public LayerMask groundMask; // Inspector에서 Ground 레이어 설정
+    public float groundOffset = 0.1f; // 지면에서 띄우는 높이
+
     // 0 = path1Points, 1 = path2Points (Waypoints에서 관리)
     public int pathIndex = 0;
 
@@ -49,16 +54,29 @@ public class MonsterMovement : MonoBehaviour
     void Update()
     {
         if (target == null || enemyStats == null) return;
-
-        // ★ [대쉬 상태 오버라이드]: 진화 돌격 중일 때는 기본 웨이포인트 추적 연산을 정지차단합니다.
         if (isDashing) return;
 
-        float targetY = (enemyStats.isAir) ? airHeight : target.position.y;
+        float targetY;
+
+        if (enemyStats.isAir)
+        {
+            // 공중 유닛은 고정 높이 유지
+            targetY = airHeight;
+        }
+        else
+        {
+            // 지상 유닛: 현재 위치 아래로 Raycast해서 지면 높이 보정
+            if (Physics.Raycast(transform.position + Vector3.up * 2f, Vector3.down, out RaycastHit hit, 10f, groundMask))
+                targetY = hit.point.y + groundOffset;
+            else
+                targetY = target.position.y;
+        }
+
         Vector3 targetPos = new Vector3(target.position.x, targetY, target.position.z);
 
-        transform.position = Vector3.MoveTowards(transform.position, targetPos, enemyStats.moveSpeed * Time.deltaTime);
+        transform.position = Vector3.MoveTowards(transform.position, targetPos, enemyStats.GetCurrentSpeed() * Time.deltaTime);
 
-        Vector3 dir = targetPos - transform.position;
+        Vector3 dir = new Vector3(target.position.x, targetY, target.position.z) - transform.position;
         if (dir.magnitude > 0.1f)
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), Time.deltaTime * 10f);
 

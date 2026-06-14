@@ -83,24 +83,16 @@ public class BuildManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// ★ [수정 및 버그 완치]: 실제 타워.csv 데이터 시트의 고유 ID 구조에 맞게 프리팹 매칭 범위를 재조정했습니다.
-    /// </summary>
     public GameObject GetTurretPrefab(int id)
     {
         switch (id)
         {
-            // 1. Purge 라인 (10000 ~ 10002)
             case 10000: return purgeLv1;
             case 10001: return purgeLv2;
             case 10002: return purgeLv3;
-
-            // 2. Quantum Pill 라인 (10005 ~ 10007)
             case 10005: return pillLv1;
             case 10006: return pillLv2;
             case 10007: return pillLv3;
-
-            // 3. Interrupt 라인 (10008 ~ 10010)
             case 10008: return interruptLv1;
             case 10009: return interruptLv2;
             case 10010: return interruptLv3;
@@ -108,27 +100,21 @@ public class BuildManager : MonoBehaviour
         return null;
     }
 
-    /// <summary>
-    /// ★ [수정 완료]: 사운드 이펙트 전용 타워 종류 인덱스 매칭 구조 교정
-    /// </summary>
     private int GetTowerTypeIndex(int id)
     {
-        if (id >= 10000 && id <= 10002) return 0; // Purge 유형
-        if (id >= 10005 && id <= 10007) return 1; // Quantum Pill 유형
-        if (id >= 10008 && id <= 10010) return 2; // Interrupt 유형
+        if (id >= 10000 && id <= 10002) return 0;
+        if (id >= 10005 && id <= 10007) return 1;
+        if (id >= 10008 && id <= 10010) return 2;
         return 0;
     }
 
-    // =========================================
-    // 업그레이드 연산 내부 시스템 구역
-    // =========================================
     public void UpgradeTurret(Node node, Turret currentTurret)
     {
         Debug.Log("<color=lime>[함수 작동]</color> UpgradeTurret 핵심 연산 시스템 내부로 진입했습니다!");
 
         if (node == null || currentTurret == null)
         {
-            Debug.LogError($"[연산 차단] 매개변수 누락! node 혹은 currentTurret이 null입니다. (node:{node}, turret:{currentTurret})");
+            Debug.LogError($"[연산 차단] 매개변수 누락! node 혹은 currentTurret이 null입니다.");
             return;
         }
 
@@ -141,70 +127,60 @@ public class BuildManager : MonoBehaviour
             return;
         }
 
-        // CSV 테이블에서 이름과 타겟 업그레이드 레벨이 정확히 일치하는 라인을 캐싱합니다.
         TowerData nextData = DataManager.instance.towerTable.Find(x => x.Tower_Name == tName && x.Level == nextLevel);
 
         if (nextData == null)
         {
-            Debug.LogError($"[연산 차단] CSV 테이블 매칭 실패! 이름이 [{tName}]이고 레벨이 [{nextLevel}]인 데이터를 엑셀 시트에서 찾지 못해 강제 종료됩니다. 데이터 파일 구성을 확인하세요.");
+            Debug.LogError($"[연산 차단] CSV 테이블 매칭 실패! 이름: [{tName}] 레벨: [{nextLevel}]");
             return;
         }
 
         if (!MoneyManager.instance.CanAfford(nextData.Upgrade_Cost))
         {
-            Debug.LogWarning($"[연산 차단] 잔액 부족! 업그레이드 비용은 {nextData.Upgrade_Cost}원인데 잔액이 모자라 강제 취소됩니다.");
+            Debug.LogWarning($"[연산 차단] 잔액 부족! 업그레이드 비용: {nextData.Upgrade_Cost}");
             return;
         }
 
-        // 1. 비용 지불 완료 처리
         MoneyManager.instance.SpendMoney(nextData.Upgrade_Cost);
-        Debug.Log($"[연산 성공] 비용 {nextData.Upgrade_Cost}원이 정상 차감되었습니다. 효과를 격발합니다!");
 
-        // 2. 효과음 재생 연동
         SFXManager sfx = SFXManager.Instance;
-        if (sfx != null)
-        {
-            sfx.PlayUpgradeSFX();
-        }
-        else
-        {
-            Debug.LogError("[연산 에러] SFXManager.Instance 싱글톤 주소가 메모리에 없습니다! 하이어라키 배치를 체크하세요.");
-        }
+        if (sfx != null) sfx.PlayUpgradeSFX();
 
-        // 3. 시각 파티클 이펙트 소환
         Vector3 currentTowerPos = currentTurret.transform.position;
         if (upgradeEffect != null)
         {
             GameObject effect = Instantiate(upgradeEffect, currentTowerPos, Quaternion.identity);
+            effect.transform.localScale = Vector3.one * 0.3f;
             Destroy(effect, 2f);
         }
 
-        // ── ★ [기획 규칙 제어 분기점] ──
-        // Purge 타워는 업글할 때마다 1->2->3 레벨 모델이 매번 바뀌어야 하고,
-        // 알약(Quantum Pill)과 전기(Interrupt) 타워는 시트상 3레벨(Viral Suppressor, Arc Overload)을 찍을 때만 최종 모델이 변환됩니다.
         bool shouldChangeModel = false;
         if (tName == "Purge") shouldChangeModel = true;
         else if (tName == "Quantum Pill" || tName == "Interrupt") shouldChangeModel = (nextLevel == 3);
 
-        // ── 분기 A: 모델 교체 없이 스탯만 내부 업데이트하는 구역 (알약, 전기 1 -> 2레벨 등) ──
+        // ── 분기 A: 스탯만 업데이트 ──
         if (!shouldChangeModel)
         {
             currentTurret.UpdateTowerStats(nextData.ID);
+
+            // 인디케이터 및 TowerInterface 갱신
+            currentTurret.Select();
+            if (TowerInterface.Instance != null)
+                TowerInterface.Instance.OpenUI(currentTurret);
+
             Debug.Log($"<color=cyan>{tName} Lv.{nextLevel}</color> 스탯 업데이트 최종 완료!");
             return;
         }
 
-        // ── 분기 B: 기존 포탑을 부수고 완전히 새로운 레벨의 독립된 프리팹 모델로 바꿔치기하는 구역 ──
+        // ── 분기 B: 모델 교체 ──
         GameObject nextPrefab = GetTurretPrefab(nextData.ID);
         if (nextPrefab == null)
         {
-            Debug.LogError($"[연산 에러] 인스펙터 리스트에 ID {nextData.ID}번에 해당하는 프리팹 슬롯이 완전히 비어있습니다! 인스펙터를 채우세요.");
+            Debug.LogError($"[연산 에러] ID {nextData.ID}번 프리팹 슬롯이 비어있습니다!");
             return;
         }
 
         GameObject oldObj = currentTurret.gameObject;
-
-        // 새로운 타워 프리팹 인스턴스화 소환
         GameObject nextObj = Instantiate(nextPrefab, currentTowerPos, Quaternion.identity);
         node.currentTurret = nextObj;
 
@@ -215,12 +191,17 @@ public class BuildManager : MonoBehaviour
             ts.parentNode = node;
         }
 
-        // 마우스 회전 스케줄러(TowerRotator) 시스템에 새 포탑 트랜스폼 실시간으로 재등록
         TowerRotator rotator = FindFirstObjectByType<TowerRotator>();
         if (rotator != null) rotator.RegisterTower(nextObj.transform);
 
-        // 기존 껍데기 구형 레벨 포탑 오브젝트 메모리 삭제
+        // ★ Select와 UI 갱신을 Destroy보다 먼저 호출
+        if (ts != null) ts.Select();
+        if (TowerInterface.Instance != null && ts != null)
+            TowerInterface.Instance.OpenUI(ts);
+
+        // Destroy를 마지막으로 이동
         Destroy(oldObj);
+
         Debug.Log($"<color=green>{tName} Lv.{nextLevel}</color> 모델 교체형 프리팹 업그레이드 최종 완료!");
     }
 

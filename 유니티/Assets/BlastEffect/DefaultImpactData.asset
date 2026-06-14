@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e11a0f02328708408d5bd22b4012b76, type: 3}
+  m_Name: DefaultImpactData
+  m_EditorClassIdentifier: Assembly-CSharp::BlasterImpactData
+  particleCount: 39
+  burstDistance: 30
+  minSpeed: 2.8
+  maxSpeed: 4.5
+  lifetime: 0.52
+  minSize: 0.3
+  maxSize: 0.235
+  inheritBoltColor: 0
+  impactColor: {r: 0.42260477, g: 0.02474948, b: 0.74955523, a: 1}
+  colorOverLifetime:
+    serializedVersion: 2
+    key0: {r: 0.68235296, g: 0.17254902, b: 0.882353, a: 1}
+    key1: {r: 1, g: 0.39607847, b: 1, a: 0.6}
+    key2: {r: 1, g: 0.2, b: 0, a: 0.31566012}
+    key3: {r: 0, g: 0, b: 0, a: 0.07811421}
+    key4: {r: 0, g: 0, b: 0, a: 0.021301627}
+    key5: {r: 0, g: 0, b: 0, a: 0}
+    key6: {r: 0, g: 0, b: 0, a: 0}
+    key7: {r: 0, g: 0, b: 0, a: 0}
+    ctime0: 0
+    ctime1: 26214
+    ctime2: 65535
+    ctime3: 0
+    ctime4: 0
+    ctime5: 0
+    ctime6: 0
+    ctime7: 0
+    atime0: 0
+    atime1: 32960
+    atime2: 46453
+    atime3: 60909
+    atime4: 64379
+    atime5: 65535
+    atime6: 0
+    atime7: 0
+    m_Mode: 0
+    m_ColorSpace: -1
+    m_NumColorKeys: 3
+    m_NumAlphaKeys: 6
+  flashIntensity: 2.26
+  flashRange: 4.17
+  flashDuration: 0.138
+  coreFlareScale: 1

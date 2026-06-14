@@ -26,7 +26,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 875.81647, y: 429.37128, z: 706.04803}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.3, y: 0.3, z: 0.3}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7921803130068161070}
@@ -40,6 +40,22 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 2182671018617495615}
     m_Modifications:
+    - target: {fileID: 2166028878486525493, guid: 34d0599d37e35ac4ebeab64c18d00ccc, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5511052677107086689, guid: 34d0599d37e35ac4ebeab64c18d00ccc, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5511052677412168660, guid: 34d0599d37e35ac4ebeab64c18d00ccc, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5511052677545626487, guid: 34d0599d37e35ac4ebeab64c18d00ccc, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5511052677990246608, guid: 34d0599d37e35ac4ebeab64c18d00ccc, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.5
@@ -95,6 +111,22 @@ PrefabInstance:
     - target: {fileID: 5511052677990246615, guid: 34d0599d37e35ac4ebeab64c18d00ccc, type: 3}
       propertyPath: m_Name
       value: Effect_38_GloryBoundary
+      objectReference: {fileID: 0}
+    - target: {fileID: 5511052678458106853, guid: 34d0599d37e35ac4ebeab64c18d00ccc, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5511052678816077234, guid: 34d0599d37e35ac4ebeab64c18d00ccc, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5511052678952658144, guid: 34d0599d37e35ac4ebeab64c18d00ccc, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5511052678980245822, guid: 34d0599d37e35ac4ebeab64c18d00ccc, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

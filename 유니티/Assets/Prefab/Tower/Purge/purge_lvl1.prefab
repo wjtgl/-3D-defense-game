@@ -280,7 +280,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1055541717806033736}
   m_Layer: 0
-  m_Name: GameObject
+  m_Name: Muzzle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -564,6 +564,7 @@ MonoBehaviour:
   damage: 0
   range: 0
   fireRate: 0
+  twrSkillID: 0
   canAttackStealth: 0
   canAttackAir: 0
   isArcAttack: 0
@@ -908,7 +909,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 4e60ae44e66c4ae4ca0401a66730599a, type: 2}
+  - {fileID: 2100000, guid: a8817705046ef9e45ab0d80c1b8fd841, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

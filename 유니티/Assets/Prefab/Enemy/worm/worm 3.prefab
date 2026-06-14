@@ -1151,6 +1151,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e0bf6cff19b69540ac4e8a17ce3f268, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 8
+  groundOffset: 0.1
   pathIndex: 0
 --- !u!1 &6175198900900138099
 GameObject:

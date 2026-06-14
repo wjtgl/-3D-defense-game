@@ -38,7 +38,7 @@ public class Enemy : MonoBehaviour
     public int moneyValue;
     public int baseDamage;
 
-    [Header("탱커型 방어력 및 실드 설정")]
+    [Header("탱커형 방어력 및 실드 설정")]
     public int maxDefense;
     public int currentDefense;
     public int attackPower;
@@ -329,5 +329,31 @@ public class Enemy : MonoBehaviour
     }
 
     public void OnDetected() { if (!isStealth || isDetected) return; isDetected = true; SetStealthVisual(Color.red, 0.5f); }
-    private void Die() { if (isDead) return; isDead = true; if (MoneyManager.instance != null) MoneyManager.instance.AddMoney(moneyValue); Destroy(gameObject); }
+    private void Die()
+    {
+        if (isDead) return;
+        isDead = true;
+
+        if (MoneyManager.instance != null)
+            MoneyManager.instance.AddMoney(moneyValue);
+
+        // DissolveScript가 붙어있으면 페이드 아웃 사망 연출
+        DissolveScript dissolve = GetComponent<DissolveScript>();
+        if (dissolve != null)
+        {
+            dissolve.StartDeath();
+            return; // Destroy는 DissolveScript 내부에서 처리
+        }
+
+        // SimpleNeonDeath가 붙어있으면 파티클 사망 연출
+        SimpleNeonDeath neonDeath = GetComponent<SimpleNeonDeath>();
+        if (neonDeath != null)
+        {
+            neonDeath.OnDeath();
+            return; // Destroy는 SimpleNeonDeath 내부에서 처리
+        }
+
+        // 둘 다 없으면 즉시 삭제
+        Destroy(gameObject);
+    }
 }

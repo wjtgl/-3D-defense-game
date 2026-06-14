@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4ea6d1cbbe5b314fb2123fbcbf86d63, type: 3}
+  m_Name: DefaultBoltData
+  m_EditorClassIdentifier: Assembly-CSharp::BlasterBoltData
+  speed: 13.7
+  length: 0.6
+  width: 0.08
+  maxRange: 60
+  rpm: 300
+  trailTime: 0.06
+  trailStartWidthMult: 1.2
+  trailEndWidthMult: 0
+  emissionIntensity: 8
+  flareRange: 2
+  flareIntensity: 1.5
+  coreColor: {r: 1.3004662, g: 0.5750954, b: 4.0640116, a: 1}
+  glowColor: {r: 1.6507101, g: 0, b: 5, a: 1}
+  trailColor: {r: 0.6363345, g: 0, b: 3, a: 1}
+  flareColor: {r: 0.5034283, g: 0.19999999, b: 1, a: 1}
+  impactData: {fileID: 11400000, guid: cb9f0a5ac293f4a4f8e115e960b0b430, type: 2}
+  hitLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
