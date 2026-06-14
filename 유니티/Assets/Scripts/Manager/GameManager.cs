@@ -79,6 +79,8 @@ public class GameManager : MonoBehaviour
     {
         isGameOver = true; Time.timeScale = 0f;
         if (gameOverUI != null) gameOverUI.SetActive(true);
+
+        BGMManager.Instance?.PlayDefeatBGM();
     }
 
     public void TriggerStageClear() { Debug.Log("<color=cyan><b>[STAGE CLEAR]</b></color> 성공!"); }

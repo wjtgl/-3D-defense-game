@@ -1,8 +1,5 @@
 using UnityEngine;
 
-// 정의 : 효과음(SFX)을 전역에서 재생하는 매니저
-// BGM_Manager 오브젝트에 함께 붙이거나 별도 SFX_Manager 오브젝트에 붙임
-// DontDestroyOnLoad로 씬 전환 후에도 유지됨
 public class SFXManager : MonoBehaviour
 {
     private static SFXManager _instance;
@@ -23,16 +20,19 @@ public class SFXManager : MonoBehaviour
     public AudioClip[] attackSFX;
 
     [Header("공통 효과음")]
-    public AudioClip upgradeSFX; // 타워 업그레이드 시
+    public AudioClip upgradeSFX;
 
     [Header("타워 설치 효과음 (타워 종류별)")]
     public AudioClip[] placeSFX;
+
+    [Header("적 소환 효과음 (적 종류별)")]
+    public AudioClip[] spawnSFX;
 
     [Header("UI 버튼 효과음")]
     public AudioClip buttonHoverSFX;
     public AudioClip buttonClickSFX;
 
-    [Header("AudioSource 연결 (수동 드래그 강제 고정 모드)")]
+    [Header("AudioSource 연결")]
     public AudioSource attackSource;
     public AudioSource oneshotSource;
 
@@ -73,26 +73,20 @@ public class SFXManager : MonoBehaviour
         if (oneshotSource != null) oneshotSource.volume = sfxVolume;
     }
 
-    // 로그 추적 기능이 장착된 업그레이드 사운드 재생 함수
     public void PlayUpgradeSFX()
     {
-        // 1. 함수 호출 자체를 추적하는 콘솔 로그
-        Debug.Log("<color=lime>[사운드 호출]</color> SFXManager가 BuildManager로부터 업그레이드 사운드 재생 신호를 정상적으로 전달받았습니다!");
+        Debug.Log("<color=lime>[사운드 호출]</color> 업그레이드 사운드 재생 신호 수신!");
 
         if (oneshotSource == null) oneshotSource = GetComponent<AudioSource>();
 
         if (upgradeSFX == null)
         {
-            Debug.LogError("[사운드 에러] 인스펙터 창에 'Upgrade SFX' 음원 파일이 등록되지 않았습니다!");
+            Debug.LogError("[사운드 에러] 'Upgrade SFX' 음원 파일이 등록되지 않았습니다!");
             return;
         }
 
-        // [테스트 치트키]: 만약 이 로그가 뜨는데도 소리가 안 난다면 100% 음원 파일이 깨진 것입니다.
-        // 정 안 들리시면 아래 코드의 주석(//)을 해제해서 잘 들리는 설치 사운드로 대신 재생해볼 수 있습니다.
-        // oneshotSource.PlayOneShot(placeSFX[0], 1f); // ◀ 테스트용 (Purge 설치음 강제 재생)
-
         oneshotSource.PlayOneShot(upgradeSFX, 1f);
-        Debug.Log($"<color=cyan>[사운드 격발]</color> 스피커 컴포넌트({oneshotSource.gameObject.name})를 통해 [{upgradeSFX.name}] 파일을 100% 실행했습니다!");
+        Debug.Log($"<color=cyan>[사운드 격발]</color> [{upgradeSFX.name}] 재생 완료!");
     }
 
     public void PlayAttackSFX(int towerIndex)
@@ -112,6 +106,16 @@ public class SFXManager : MonoBehaviour
         if (placeSFX[towerIndex] == null) return;
 
         targetSpeaker.PlayOneShot(placeSFX[towerIndex], 1f);
+    }
+
+    public void PlaySpawnSFX(int enemyIndex)
+    {
+        AudioSource targetSpeaker = oneshotSource != null ? oneshotSource : attackSource;
+        if (targetSpeaker == null) return;
+        if (spawnSFX == null || enemyIndex < 0 || enemyIndex >= spawnSFX.Length) return;
+        if (spawnSFX[enemyIndex] == null) return;
+
+        targetSpeaker.PlayOneShot(spawnSFX[enemyIndex], 1f);
     }
 
     public void PlayButtonHoverSFX()

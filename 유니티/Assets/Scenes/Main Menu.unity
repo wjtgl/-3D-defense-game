@@ -492,10 +492,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BGMManager
   mainMenuBGM: {fileID: 8300000, guid: 8b79e24e5b999794eba875697f60b7a0, type: 3}
-  stage1BGM: {fileID: 8300000, guid: ebe2095344656f543b942544ec55985e, type: 3}
+  stageSelectBGM: {fileID: 8300000, guid: 0808556d424a3eb42bcd33b6b4cd3e4d, type: 3}
+  stage1BGM: {fileID: 8300000, guid: 61b4a814bff5f9842b8be4cd5afc5423, type: 3}
   stage2BGM: {fileID: 0}
   stage3BGM: {fileID: 0}
   endingCreditBGM: {fileID: 0}
+  victoryBGM: {fileID: 8300000, guid: bb29c4eb177a93e43922e2ca6a0d5193, type: 3}
+  defeatBGM: {fileID: 8300000, guid: e8f930a4a0a0bfd41a9e4e3d5c0d64ec, type: 3}
   bgmVolume: 0.5
 --- !u!1 &187129442
 GameObject:
@@ -1560,14 +1563,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SFXManager
   attackSFX:
+  - {fileID: 8300000, guid: 683ac17e03ad65341bebe0be7cb6cb93, type: 3}
   - {fileID: 8300000, guid: aa209b91762730c41a33996d7e490e16, type: 3}
-  - {fileID: 8300000, guid: aa209b91762730c41a33996d7e490e16, type: 3}
-  - {fileID: 8300000, guid: 1dc533e71cbc9f94885507e4667867c3, type: 3}
+  - {fileID: 8300000, guid: 9920b74ba1ad11a47a7e5c5e2a311a0c, type: 3}
   upgradeSFX: {fileID: 8300000, guid: a89a0627a0ea07e40b7d15c4aa38957d, type: 3}
   placeSFX:
   - {fileID: 8300000, guid: 060c9e003262cc942ba80ad177b0c792, type: 3}
   - {fileID: 8300000, guid: b79525a3c48be1b4699ac1f5efb6f836, type: 3}
   - {fileID: 8300000, guid: b127888768b900640b4c4ee382119f29, type: 3}
+  spawnSFX:
+  - {fileID: 8300000, guid: 8ed8584a987241f47b8754e8c2e120aa, type: 3}
+  - {fileID: 8300000, guid: 8ed8584a987241f47b8754e8c2e120aa, type: 3}
+  - {fileID: 8300000, guid: 8ed8584a987241f47b8754e8c2e120aa, type: 3}
+  - {fileID: 8300000, guid: 8ed8584a987241f47b8754e8c2e120aa, type: 3}
   buttonHoverSFX: {fileID: 8300000, guid: 9f7e8ed3e5fa9ff4897ef55619de2a75, type: 3}
   buttonClickSFX: {fileID: 8300000, guid: 6cdfb13503fff3b42bc7826b906d11a3, type: 3}
   attackSource: {fileID: 624715413}
@@ -6596,7 +6604,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: VER 1.0.2
+  m_text: VER 1.0.1
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 1f17c75e5c1542041ac220cedb0c1a0d, type: 2}
   m_sharedMaterial: {fileID: -5293457316603104341, guid: 1f17c75e5c1542041ac220cedb0c1a0d, type: 2}

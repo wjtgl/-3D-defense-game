@@ -108,8 +108,13 @@ public class WaveManager : MonoBehaviour
                 if (GameManager.instance.isGameOver) { isTimerRunning = false; yield break; }
                 if (battleSkipRequested) break;
 
-                // 마지막 웨이브가 아닐 때만 스킵 버튼 표시
                 bool isLastWave = (w >= uniqueWaveIDs.Count - 1);
+
+                // 마지막 웨이브에서 적 전멸 시 즉시 클리어
+                if (isLastWave && GameObject.FindGameObjectsWithTag("Enemy").Length == 0)
+                    break;
+
+                // 마지막 웨이브가 아닐 때만 스킵 버튼 표시
                 if (!isLastWave && battleTimer <= 20f && waveSkipButtonObject != null && !waveSkipButtonObject.activeSelf)
                     waveSkipButtonObject.SetActive(true);
 
@@ -180,6 +185,8 @@ public class WaveManager : MonoBehaviour
             PlayerPrefs.Save();
         }
 
+        BGMManager.Instance?.PlayVictoryBGM();
+
         if (stageClearUI != null) stageClearUI.SetActive(true);
         Time.timeScale = 0f;
         GameManager.instance.TriggerStageClear();
@@ -204,5 +211,7 @@ public class WaveManager : MonoBehaviour
             if (i < wave.Enemy_Count - 1)
                 yield return new WaitForSeconds(wave.Spawn_Interval);
         }
+
+        SFXManager.Instance?.PlaySpawnSFX(0);
     }
 }
