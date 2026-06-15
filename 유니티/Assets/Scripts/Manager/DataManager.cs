@@ -53,20 +53,9 @@ public class RewardData
 [System.Serializable]
 public class EvolveData
 {
-    public int ID;
-    public string ID_Name;
-    public string Evolve_Name;
-
-    // ★ [정밀 대응 추가]: 엑셀 진화.csv 시트의 'Trigger_Wave' (50001, 50007 등) 컬럼 연동 변수
-    public int Trigger_Wave;
-
-    public float Trigger_Time;
-    public int Gimmick_Type;
-    public float Param_1;
-    public float Param_2;
-    public int Spawn_Enemy_ID;
-    public int Spawn_Count;
-    public int Cooldown;
+    public int ID; public string ID_Name; public string Evolve_Name; public int Trigger_Wave;
+    public float Trigger_Time; public int Gimmick_Type; public float Param_1; public float Param_2;
+    public int Spawn_Enemy_ID; public int Spawn_Count; public int Cooldown;
 }
 
 public class DataManager : MonoBehaviour
@@ -97,7 +86,7 @@ public class DataManager : MonoBehaviour
         stageTable = ParseCSVFromAssetsFolder<StageData>("스테이지");
         rewardTable = ParseCSVFromAssetsFolder<RewardData>("재화");
         evolveTable = ParseCSVFromAssetsFolder<EvolveData>("진화");
-        Debug.Log("<color=lime><b>[DataManager] Trigger_Wave가 완벽 매핑된 마스터 테이블 상주 완료!</b></color>");
+        Debug.Log("<color=lime><b>[DataManager] 7대 마스터 테이블 파싱 바인딩 완료!</b></color>");
     }
 
     private List<T> ParseCSVFromAssetsFolder<T>(string fileName) where T : new()

@@ -492,8 +492,6 @@ GameObject:
   - component: {fileID: 6794241247840146575}
   - component: {fileID: 1204474843446513343}
   - component: {fileID: 84750817206960429}
-  - component: {fileID: 3567475624971081725}
-  - component: {fileID: 3431224591589030021}
   m_Layer: 0
   m_Name: purge_lvl1
   m_TagString: Untagged
@@ -570,46 +568,11 @@ MonoBehaviour:
   canAttackStealth: 0
   canAttackAir: 0
   isArcAttack: 0
-  bulletPrefab: {fileID: 3888826602822290711, guid: e32e1f7910629264087aa145eba0dabc, type: 3}
+  bulletPrefab: {fileID: 7771679134901302820, guid: c2bbb3036ea190540b117c5f272e2be8, type: 3}
   firePoint: {fileID: 1055541717806033736}
   partToRotate: {fileID: 6794241247840146575}
   target: {fileID: 0}
   parentNode: {fileID: 0}
---- !u!114 &3567475624971081725
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5035386162377091790}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1eb11c4de003a4943b51b20733e41015, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BlasterTower
-  boltData: {fileID: 11400000, guid: 3d46aedcb9ac7f047bdf2ceaec1e3dcf, type: 2}
-  muzzle: {fileID: 1055541717806033736}
-  target: {fileID: 0}
-  turretHead: {fileID: 0}
-  rotateSpeed: 180
-  attackRange: 20
-  overrideRPM: 0
-  rpm: 300
---- !u!114 &3431224591589030021
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5035386162377091790}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1fef1f153096e7141afd331752e9b879, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::BlasterImpactPool
-  impactPrefab: {fileID: 6078149250448682847, guid: 1cd94f754ae810f4080415e6bd467cf5, type: 3}
-  defaultCapacity: 20
-  maxSize: 100
 --- !u!1 &7699760567323165845
 GameObject:
   m_ObjectHideFlags: 0

@@ -1,55 +1,42 @@
+ï»¿using System;
+using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
 
-// Á¤ÀÇ : ½Â¸®/ÆÐ¹è °á°ú È­¸éÀÇ ¹öÆ° ±â´É ¹× ±â·Ï Ç¥½Ã ½ºÅ©¸³Æ®
-// VictoryScreen°ú DefeatScreen °¢°¢¿¡ ºÙÀÓ
 public class ResultScreenUI : MonoBehaviour
 {
-    [Header("´ÙÀ½ ½ºÅ×ÀÌÁö ¼³Á¤ (½Â¸® È­¸é Àü¿ë)")]
+    [Header("ë‹¤ìŒ ìŠ¤í…Œì´ì§€ ì„¤ì • (VictoryScreen ìŠ¹ë¦¬ í™”ë©´ ì „ìš©)")]
     public string nextSceneName = "";
 
-    [Header("½ºÅ×ÀÌÁö Á¤º¸ ÅØ½ºÆ®")]
-    public TextMeshProUGUI stageText;       // "STAGE 1"
-    public TextMeshProUGUI stageTextInfo;   // "SIGNAL GATE"
+    [Header("ìŠ¤í…Œì´ì§€ ì •ë³´ í…ìŠ¤íŠ¸")]
+    public TextMeshProUGUI stageText;
+    public TextMeshProUGUI stageTextInfo;
 
-    [Header("±â·Ï ÅØ½ºÆ®")]
-    public TextMeshProUGUI clearTimeText;   // ÇöÀç ±â·Ï (Å¬¸®¾î ½Ã°£)
-    public TextMeshProUGUI reachWaveText;   // µµ´Þ ¿þÀÌºê (n/6)
-    public TextMeshProUGUI bestTimeText;    // ÃÖ°í ±â·Ï
+    [Header("ê¸°ë¡ í…ìŠ¤íŠ¸")]
+    public TextMeshProUGUI clearTimeText;
+    public TextMeshProUGUI reachWaveText;
+    public TextMeshProUGUI bestTimeText;
 
-    void OnEnable()
-    {
-        // È­¸éÀÌ È°¼ºÈ­µÉ ¶§ ±â·Ï °»½Å
-        RefreshResultUI();
-    }
+    void OnEnable() => RefreshResultUI();
 
     void RefreshResultUI()
     {
         if (GameManager.instance == null) return;
-
         string sceneName = SceneManager.GetActiveScene().name;
 
-        // ½ºÅ×ÀÌÁö ÅØ½ºÆ®
-        if (stageText != null)
-        {
+        if (stageText != null) stageText.text = sceneName.ToUpper();
 
-        }
-            stageText.text = sceneName.ToUpper();
-
-        /*// ½ºÅ×ÀÌÁö ÀÌ¸§ (CSV¿¡¼­ °¡Á®¿À±â)
         if (stageTextInfo != null && DataManager.instance != null)
         {
             StageData data = DataManager.instance.stageTable.Find(x => x.ID == GameManager.instance.currentStageID);
             if (data != null) stageTextInfo.text = data.Stage_Name;
-        }*/
+        }
 
-        // ÇöÀç ±â·Ï (WaveManager¿¡¼­ °æ°ú ½Ã°£ °¡Á®¿À±â)
         float elapsed = WaveManager.Instance != null ? WaveManager.Instance.ElapsedTime : 0f;
-        if (clearTimeText != null)
-            clearTimeText.text = FormatTime(elapsed);
+        if (clearTimeText != null) clearTimeText.text = FormatTime(elapsed);
 
-        // µµ´Þ ¿þÀÌºê
         if (reachWaveText != null)
         {
             int current = GameManager.instance.currentWaveIndex;
@@ -57,7 +44,6 @@ public class ResultScreenUI : MonoBehaviour
             reachWaveText.text = $"{current} / {total}";
         }
 
-        // ÃÖ°í ±â·Ï (PlayerPrefs)
         if (bestTimeText != null)
         {
             string key = $"BestTime_{sceneName}";
@@ -66,7 +52,6 @@ public class ResultScreenUI : MonoBehaviour
         }
     }
 
-    // ÃÊ ¡æ MM:SS Çü½Ä º¯È¯
     string FormatTime(float seconds)
     {
         int m = Mathf.FloorToInt(seconds / 60f);
@@ -74,28 +59,25 @@ public class ResultScreenUI : MonoBehaviour
         return $"{m:00}:{s:00}";
     }
 
-    // ¦¡¦¡ ¹öÆ° On Click()¿¡ ¿¬°á ¦¡¦¡
-
-    // VSNextStage ¡æ ´ÙÀ½ ½ºÅ×ÀÌÁö
     public void OnClickNextStage()
     {
-        if (string.IsNullOrEmpty(nextSceneName))
-        {
-            Debug.LogWarning("[ResultScreenUI] ´ÙÀ½ ½ºÅ×ÀÌÁö ¾À ÀÌ¸§ÀÌ ºñ¾îÀÖ½À´Ï´Ù.");
-            return;
-        }
+        if (string.IsNullOrEmpty(nextSceneName)) return;
         Time.timeScale = 1f;
         SceneManager.LoadScene(nextSceneName);
     }
 
-    // VSRedo ¡æ ÇöÀç ½ºÅ×ÀÌÁö ´Ù½ÃÇÏ±â
     public void OnClickRedo()
     {
+        Debug.Log("<color=cyan><b>[ë‹¤ì‹œí•˜ê¸° ì‹œìž‘]</b></color>");
         Time.timeScale = 1f;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+
+        if (GameManager.instance != null) GameManager.instance.ResetGameManager();
+        if (WaveManager.Instance != null) WaveManager.Instance.StopAllCoroutines();
+
+        string currentSceneName = SceneManager.GetActiveScene().name;
+        SceneManager.LoadScene(currentSceneName);
     }
 
-    // VSReturn ¡æ Stage Select·Î ÀÌµ¿
     public void OnClickReturn()
     {
         Time.timeScale = 1f;

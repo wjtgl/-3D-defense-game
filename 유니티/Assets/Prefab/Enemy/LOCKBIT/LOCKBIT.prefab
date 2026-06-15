@@ -12,8 +12,10 @@ GameObject:
   - component: {fileID: 7337350433387332757}
   - component: {fileID: 6436470978339845570}
   - component: {fileID: 5057043455493695110}
-  - component: {fileID: 8391421597610564242}
   - component: {fileID: 708851304048443755}
+  - component: {fileID: 3767155005809187451}
+  - component: {fileID: 3247698844179246229}
+  - component: {fileID: 7895921930051173053}
   m_Layer: 0
   m_Name: LOCKBIT
   m_TagString: Enemy
@@ -114,36 +116,6 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &8391421597610564242
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8414670096673844618}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 45c453f5811acc649af88fccd1349cf8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  enemyID: 20051
-  enemyName: 
-  health: 0
-  maxHealth: 0
-  moveSpeed: 0
-  moneyValue: 0
-  maxDefense: 0
-  currentDefense: 0
-  attackPower: 0
-  isAir: 0
-  isStealth: 0
-  isDetected: 0
-  debuffImmune: 0
-  isInvincible: 0
-  shieldGameObject: {fileID: 0}
-  shieldBreakEffect: {fileID: 0}
-  shieldShaderObject:
-    propertyName: 
 --- !u!54 &708851304048443755
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -171,3 +143,65 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 126
   m_CollisionDetection: 0
+--- !u!114 &3767155005809187451
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8414670096673844618}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45c453f5811acc649af88fccd1349cf8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Enemy
+  enemyID: 20052
+  enemyName: 
+  health: 0
+  maxHealth: 0
+  moveSpeed: 0
+  currentSpeed: 0
+  moneyValue: 0
+  baseDamage: 0
+  maxDefense: 0
+  currentDefense: 0
+  isAir: 0
+  isStealth: 0
+  isDetected: 0
+  debuffImmune: 0
+  isInvincible: 0
+  shieldGameObject: {fileID: 0}
+  shieldBreakEffect: {fileID: 0}
+  shieldShaderObject:
+    propertyName: 
+  isStunned: 0
+  hasEvolved: 0
+--- !u!114 &3247698844179246229
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8414670096673844618}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e0bf6cff19b69540ac4e8a17ce3f268, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement
+  pathIndex: 0
+  groundMask:
+    serializedVersion: 2
+    m_Bits: 0
+  groundOffset: 0.1
+--- !u!114 &7895921930051173053
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8414670096673844618}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de0e2032c64168548ba7dd295e5e6777, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FinalBossLockbit

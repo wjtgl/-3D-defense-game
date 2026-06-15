@@ -7,81 +7,50 @@ using UnityEngine;
 [Serializable]
 public struct ShieldShaderObject
 {
-    public string propertyName;
-    private int? _propertyID;
-    public int PropertyID
-    {
-        get
-        {
-            if (_propertyID == null)
-            {
-                if (string.IsNullOrEmpty(propertyName)) propertyName = "_Life";
-                _propertyID = Shader.PropertyToID(propertyName);
-            }
-            return _propertyID.Value;
-        }
-    }
+    public string propertyName; private int? _propertyID;
+    public int PropertyID { get { if (_propertyID == null) { if (string.IsNullOrEmpty(propertyName)) propertyName = "_Life"; _propertyID = Shader.PropertyToID(propertyName); } return _propertyID.Value; } }
 }
 
-// ── ★ 적 인게임 스탯 및 3대 진화 쿨타임 제어 핵심 클래스 ──
 public class Enemy : MonoBehaviour
 {
     [Header("데이터 설정 (CSV ID)")]
     public int enemyID;
 
-    [Header("실시간 상태 (자동 로드)")]
-    public string enemyName;
-    public float health;
-    public float maxHealth;
-    public float moveSpeed;
-    private float currentSpeed;
-    public int moneyValue;
-    public int baseDamage;
+    [Header("실시간 상태 스탯")]
+    public string enemyName; public float health; public float maxHealth; public float moveSpeed;
+    public float currentSpeed; public int moneyValue; public int baseDamage;
+    public int maxDefense; public int currentDefense;
 
-    [Header("탱커형 방어력 및 실드 설정")]
-    public int maxDefense;
-    public int currentDefense;
-    public int attackPower;
+    [Header("특수 상태 플래그")]
+    public bool isAir; public bool isStealth; public bool isDetected; public bool debuffImmune; public bool isInvincible = false;
 
-    [Header("특수 상태")]
-    public bool isAir;
-    public bool isStealth;
-    public bool isDetected;
-    public bool debuffImmune;
-    public bool isInvincible = false;
-
-    [Header("실드 이펙트 오브젝트 세팅")]
-    public GameObject shieldGameObject;
-    public GameObject shieldBreakEffect;
-
-    [Header("실드 쉐이더 속성 매핑 오브젝트")]
+    [Header("실드 비주얼 세팅")]
+    public GameObject shieldGameObject; public GameObject shieldBreakEffect;
     [SerializeField] private ShieldShaderObject shieldShaderObject;
 
-    private bool isStunned = false;
-    private float activeSlowPercent = 0f;
-    private Coroutine slowCoroutine;
-    private Coroutine stunCoroutine;
+    public bool isStunned = false; private float activeSlowPercent = 0f;
+    private Coroutine slowCoroutine; private Coroutine stunCoroutine;
+    private bool isEvolvable = false; private int enmEvoID = -1;
 
-    private bool isEvolvable = false;
-    private int enmEvoID = -1;
-    private bool hasEvolved = false;
+    // 외부 보스 및 시스템 연동용 공개 플래그
+    public bool hasEvolved = false;
 
-    private Renderer[] allRenderers;
-    private Renderer shieldRenderer;
-    private ParticleSystem shieldParticle;
-    private Material shieldRuntimeMaterial;
-    private const string shaderColorName = "_Color";
+    // 중복 소환 차단 방어선 플래그
+    private bool isMinionSpawned = false;
 
-    private bool isDead = false;
-    private bool isShieldBroken = false;
+    private Renderer[] allRenderers; private Renderer shieldRenderer; private ParticleSystem shieldParticle;
+    private Material shieldRuntimeMaterial; private const string shaderColorName = "_Color";
+    private bool isDead = false; private bool isShieldBroken = false;
 
-    private const int MAX_HITS = 6;
-    private Vector4[] hitPositions = new Vector4[MAX_HITS];
-    private float[] hitTimes = new float[MAX_HITS];
-    private int hitIndex = 0;
+    private const int MAX_HITS = 6; private Vector4[] hitPositions = new Vector4[MAX_HITS];
+    private float[] hitTimes = new float[MAX_HITS]; private int hitIndex = 0;
 
     private static readonly int ID_HitPos = Shader.PropertyToID("_HitPos");
     private static readonly int ID_HitTime = Shader.PropertyToID("_HitTime");
+
+    public bool IsMidBoss => enemyID == 20051;
+    public bool IsFinalBoss => enemyID == 20052;
+    public bool IsBoss => IsMidBoss || IsFinalBoss;
 
     void Awake()
     {
@@ -91,12 +60,7 @@ public class Enemy : MonoBehaviour
             shieldParticle = shieldGameObject.GetComponentInChildren<ParticleSystem>(true);
         }
         allRenderers = GetComponentsInChildren<Renderer>(true);
-
-        for (int i = 0; i < MAX_HITS; i++)
-        {
-            hitPositions[i] = new Vector4(0, 1.8f, 0, 0);
-            hitTimes[i] = -999f;
-        }
+        for (int i = 0; i < MAX_HITS; i++) { hitPositions[i] = new Vector4(0, 1.8f, 0, 0); hitTimes[i] = -999f; }
     }
 
     void Start() => ApplyDataFromTable();
@@ -104,256 +68,147 @@ public class Enemy : MonoBehaviour
     void ApplyDataFromTable()
     {
         if (DataManager.instance == null) return;
-
         EnemyData data = DataManager.instance.enemyTable.Find(x => x.ID == enemyID);
-        if (data == null) { Debug.LogError($"[Enemy] 에러: 적 테이블에 ID [{enemyID}]번 데이터가 없습니다!"); return; }
+        if (data == null) return;
 
-        enemyName = data.Enemy_Name;
-        health = data.HP; maxHealth = data.HP;
+        enemyName = data.Enemy_Name; health = data.HP; maxHealth = data.HP;
         moveSpeed = data.Move_Speed * 0.1f; currentSpeed = moveSpeed;
-        moneyValue = data.Kill_Reward;
-        isAir = data.Is_Air; isStealth = data.Is_Stealth;
-        debuffImmune = data.Debuff_Immune;
-        maxDefense = data.Shield; currentDefense = maxDefense;
-        baseDamage = data.ENM_DMG;
-        isEvolvable = data.Is_Evolvable; enmEvoID = data.ENM_EVO;
+        moneyValue = data.Kill_Reward; isAir = data.Is_Air; isStealth = data.Is_Stealth;
+        debuffImmune = data.Debuff_Immune; maxDefense = data.Shield; currentDefense = maxDefense;
+        baseDamage = data.ENM_DMG; isEvolvable = data.Is_Evolvable; enmEvoID = data.ENM_EVO;
 
         if (isEvolvable && enmEvoID >= 2001) StartCoroutine(CheckEvolutionTrigger());
-
-        if (maxDefense > 0 && shieldGameObject != null)
-        {
-            isShieldBroken = false; shieldGameObject.SetActive(true);
-            if (shieldParticle != null) shieldParticle.Play();
-        }
-        else if (shieldGameObject != null) shieldGameObject.SetActive(false);
-
-        isDetected = !isStealth;
-        SetStealthVisual(Color.white, isStealth ? 0f : 1f);
+        if (maxDefense > 0 && shieldGameObject != null) { isShieldBroken = false; shieldGameObject.SetActive(true); if (shieldParticle != null) shieldParticle.Play(); }
+        isDetected = !isStealth; SetStealthVisual(Color.white, isStealth ? 0f : 1f);
         gameObject.name = enemyName;
     }
 
     /// <summary>
-    /// ★ [기획 보정 완료]: 웜 진화 시 이동 속도가 빨라지는 시스템을 완전히 제거했습니다.
-    /// 이제 쿨타임마다 오직 '전방 대쉬 돌격 연출'만 깔끔하게 실행하고 자식 웜을 사출합니다.
+    /// ★ 일반 유닛 진화 루프 엔진
     /// </summary>
     IEnumerator CheckEvolutionTrigger()
     {
         if (DataManager.instance == null || DataManager.instance.evolveTable == null) yield break;
-
         EvolveData evoData = DataManager.instance.evolveTable.Find(x => x.ID == enmEvoID);
         if (evoData == null) yield break;
 
-        // 최초 생존 트리거 시간 대기
         yield return new WaitForSeconds(evoData.Trigger_Time);
-
         MonsterMovement movement = GetComponent<MonsterMovement>();
 
         while (!isDead)
         {
-            // 현재 게임 웨이브 고유 ID가 기준선 이상일 때만 가동
             if (GameManager.instance != null && GameManager.instance.currentWaveID >= evoData.Trigger_Wave)
             {
                 hasEvolved = true;
-                Debug.Log($"<color=magenta><b>[진화 격발]</b></color> {enemyName} 능력 사용 ➡️ 현재 웨이브 ID: {GameManager.instance.currentWaveID}");
-
                 switch (evoData.Gimmick_Type)
                 {
-                    // ─── 기믹 1: 순수 전방 대쉬 돌격 + 새끼 웜 분열 사출 ───
-                    case 1:
-                        // ★ [수정]: 기존의 moveSpeed *= evoData.Param_1; 코드를 완전히 지웠습니다!
-                        // 이제 기본 이동 속도는 일정하게 유지됩니다.
+                    case 1: // 웜 탈피 대쉬 분열 기믹 구역
+                        Vector3 dashStartPos = transform.position;
+                        Quaternion dashStartRot = transform.rotation;
+                        float savedHP = this.health;
 
-                        // MonsterMovement를 타격해 정면 방향으로 4.5배속의 임시 대쉬 기동(0.4초간)만 실행합니다.
-                        if (movement != null)
-                        {
-                            movement.TriggerDash(4.5f, 0.4f);
-                        }
+                        // 레일 추적형 대쉬 연출 가동
+                        if (movement != null) movement.TriggerDash(4.5f, 0.4f);
 
-                        // 하위 분열체 프리팹 실시간 사출 복사
-                        if (evoData.Spawn_Enemy_ID > 0 && evoData.Spawn_Count > 0)
+                        // 본체 체력 정산 ($Max_HP * Param_2$)
+                        float hpRatio = evoData.Param_2 > 0f ? evoData.Param_2 : 1f;
+                        this.health = Mathf.Min(this.maxHealth, this.maxHealth * hpRatio);
+
+                        // 중복 소환 방어 세팅선 (최초 1회 진입 고정)
+                        if (!isMinionSpawned && evoData.Spawn_Enemy_ID > 0 && evoData.Spawn_Count > 0)
                         {
+                            isMinionSpawned = true;
+
                             Waypoints waveSystem = FindFirstObjectByType<Waypoints>();
-                            GameObject targetSpawnPrefab = null;
-
-                            if (waveSystem != null && waveSystem.enemyPrefabs != null)
-                            {
-                                foreach (GameObject prefab in waveSystem.enemyPrefabs)
-                                {
-                                    if (prefab.GetComponent<Enemy>().enemyID == evoData.Spawn_Enemy_ID)
-                                    {
-                                        targetSpawnPrefab = prefab; break;
-                                    }
-                                }
-                            }
-
-                            if (targetSpawnPrefab != null)
+                            GameObject prefab = Array.Find(waveSystem.enemyPrefabs, p => p.GetComponent<Enemy>().enemyID == evoData.Spawn_Enemy_ID);
+                            if (prefab != null)
                             {
                                 for (int i = 0; i < evoData.Spawn_Count; i++)
                                 {
-                                    Vector3 spawnOffset = transform.position - transform.forward * 0.5f + transform.right * ((i + 1) * 0.4f);
-                                    GameObject child = Instantiate(targetSpawnPrefab, spawnOffset, transform.rotation);
-
-                                    child.GetComponent<Enemy>().enemyID = evoData.Spawn_Enemy_ID;
-                                    child.GetComponent<Enemy>().hasEvolved = true;
-
-                                    if (movement != null && child.GetComponent<MonsterMovement>() != null)
+                                    GameObject child = Instantiate(prefab, dashStartPos, dashStartRot);
+                                    Enemy cEnemy = child.GetComponent<Enemy>();
+                                    if (cEnemy != null)
                                     {
-                                        child.GetComponent<MonsterMovement>().pathIndex = movement.pathIndex;
+                                        cEnemy.enemyID = evoData.Spawn_Enemy_ID;
+                                        cEnemy.hasEvolved = true;
+                                        cEnemy.health = savedHP;
+                                    }
+
+                                    MonsterMovement childMove = child.GetComponent<MonsterMovement>();
+                                    if (movement != null && childMove != null)
+                                    {
+                                        childMove.pathIndex = movement.pathIndex;
+                                        // ★ 중요: 리셋 공격 방지 락 스위치가 적용된 인덱스 전사 함수 호출
+                                        childMove.SetWaypointIndex(movement.GetWaypointIndex());
                                     }
                                 }
                             }
                         }
                         break;
 
-                    // ─── 기믹 2: Immutable 무적 베리어 ───
-                    case 2:
+                    case 2: // 이뮤터블 실드 복구 무적
+                        float shieldRatio = evoData.Param_2 > 0f ? evoData.Param_2 : 1f;
+                        currentDefense = Mathf.Min(maxDefense, currentDefense + Mathf.RoundToInt(maxDefense * shieldRatio));
+                        if (currentDefense > 0 && shieldGameObject != null) { isShieldBroken = false; shieldGameObject.SetActive(true); if (shieldParticle != null) shieldParticle.Play(); UpdateShieldVisual(); }
                         StartCoroutine(EvolveInvincibleRoutine(evoData.Param_1));
                         break;
 
-                    // ─── 기믹 3: Undetected 절대 은신 ───
-                    case 3:
-                        StartCoroutine(EvolveStealthRoutine(evoData.Param_1));
+                    case 3: // 언디텍티드 은신 및 디버프 면역 스위칭
+                        StartCoroutine(EvolveStealthRoutine(evoData.Param_1, Mathf.Approximately(evoData.Param_2, 1f)));
                         break;
                 }
             }
-
-            float currentCooldown = evoData.Cooldown > 0 ? evoData.Cooldown : 5f;
-            yield return new WaitForSeconds(currentCooldown);
+            yield return new WaitForSeconds(evoData.Cooldown > 0 ? evoData.Cooldown : 5f);
         }
     }
 
-    IEnumerator EvolveInvincibleRoutine(float duration)
+    IEnumerator EvolveInvincibleRoutine(float dur) { isInvincible = true; yield return new WaitForSeconds(dur); isInvincible = false; }
+    IEnumerator EvolveStealthRoutine(float dur, bool immune)
     {
-        isInvincible = true;
-        if (shieldGameObject != null) { shieldGameObject.SetActive(true); if (shieldParticle != null) shieldParticle.Play(); }
-        yield return new WaitForSeconds(duration);
-        isInvincible = false;
-        if (currentDefense <= 0 && shieldGameObject != null) shieldGameObject.SetActive(false);
-    }
-
-    IEnumerator EvolveStealthRoutine(float duration)
-    {
-        isStealth = true; isDetected = false; SetStealthVisual(Color.gray, 0.25f);
-        yield return new WaitForSeconds(duration);
-        isStealth = false; isDetected = true; SetStealthVisual(Color.white, 1.0f);
+        isStealth = true; isDetected = false; bool orig = debuffImmune; if (immune) { debuffImmune = true; isStunned = false; currentSpeed = moveSpeed; activeSlowPercent = 0f; }
+        SetStealthVisual(Color.gray, 0.25f); yield return new WaitForSeconds(dur);
+        isStealth = false; isDetected = true; debuffImmune = orig; SetStealthVisual(Color.white, 1.0f);
     }
 
     public float GetCurrentSpeed() => isStunned ? 0f : currentSpeed;
-
     public void ApplySkillDebuff(int skillID)
     {
         if (debuffImmune || isInvincible || DataManager.instance == null) return;
-        SkillData skill = DataManager.instance.skillTable.Find(x => x.ID == skillID);
-        if (skill == null) return;
-
-        if (skill.Skill_Type == 1)
-        {
-            if (slowCoroutine != null) StopCoroutine(slowCoroutine);
-            slowCoroutine = StartCoroutine(SlowRoutine(skill.Slow_percent, skill.Debuff_Duration));
-        }
-        else if (skill.Skill_Type == 2)
-        {
-            if (stunCoroutine != null) StopCoroutine(stunCoroutine);
-            stunCoroutine = StartCoroutine(StunRoutine(skill.Debuff_Duration));
-        }
+        SkillData skill = DataManager.instance.skillTable.Find(x => x.ID == skillID); if (skill == null) return;
+        if (skill.Skill_Type == 1) { if (slowCoroutine != null) StopCoroutine(slowCoroutine); slowCoroutine = StartCoroutine(SlowRoutine(skill.Slow_percent, skill.Debuff_Duration)); }
+        else if (skill.Skill_Type == 2) { if (stunCoroutine != null) StopCoroutine(stunCoroutine); stunCoroutine = StartCoroutine(StunRoutine(skill.Debuff_Duration)); }
     }
 
-    IEnumerator SlowRoutine(float slowPercent, float duration)
-    {
-        activeSlowPercent = slowPercent; currentSpeed = moveSpeed * ((100f - activeSlowPercent) / 100f);
-        yield return new WaitForSeconds(duration); currentSpeed = moveSpeed; activeSlowPercent = 0f;
-    }
+    IEnumerator SlowRoutine(float pct, float dur) { activeSlowPercent = pct; currentSpeed = moveSpeed * ((100f - activeSlowPercent) / 100f); yield return new WaitForSeconds(dur); currentSpeed = moveSpeed; activeSlowPercent = 0f; }
+    IEnumerator StunRoutine(float dur) { isStunned = true; yield return new WaitForSeconds(dur); isStunned = false; }
 
-    IEnumerator StunRoutine(float duration) { isStunned = true; yield return new WaitForSeconds(duration); isStunned = false; }
-
-    public void TakeDamage(float amount, Vector3 hitWorldPosition)
+    public void TakeDamage(float amount, Vector3 hitPos)
     {
         if (isDead || isInvincible || (isStealth && !isDetected)) return;
-
-        float finalDamage = amount;
         if (currentDefense > 0)
         {
-            finalDamage = Mathf.Max(1f, amount - 1f); currentDefense = Mathf.Max(0, currentDefense - 1);
+            amount = Mathf.Max(1f, amount - 1f); currentDefense = Mathf.Max(0, currentDefense - 1);
             if (shieldRenderer != null && shieldRuntimeMaterial == null) shieldRuntimeMaterial = shieldRenderer.material;
-
-            if (shieldGameObject != null)
-            {
-                Vector3 localPos = shieldGameObject.transform.InverseTransformPoint(hitWorldPosition);
-                int idx = hitIndex % MAX_HITS; hitIndex++;
-                hitPositions[idx] = new Vector4(localPos.x, localPos.y, localPos.z, 0f);
-                hitTimes[idx] = Time.timeSinceLevelLoad;
-                ApplyHitBuffer();
-            }
-            UpdateShieldVisual();
-            if (currentDefense <= 0 && !isShieldBroken) BreakShieldSystem();
+            if (shieldGameObject != null) { Vector3 lp = shieldGameObject.transform.InverseTransformPoint(hitPos); int idx = hitIndex % MAX_HITS; hitIndex++; hitPositions[idx] = new Vector4(lp.x, lp.y, lp.z, 0f); hitTimes[idx] = Time.timeSinceLevelLoad; ApplyHitBuffer(); }
+            UpdateShieldVisual(); if (currentDefense <= 0 && !isShieldBroken) BreakShieldSystem();
         }
-
-        health -= finalDamage;
-        if (health <= 0) Die();
+        health -= amount; if (health <= 0) Die();
     }
 
-    public void TakeDamage(float amount) => TakeDamage(amount, transform.position + transform.up * 1.0f);
-
-    private void BreakShieldSystem()
-    {
-        isShieldBroken = true;
-        if (shieldGameObject != null) { if (shieldParticle != null) shieldParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); shieldGameObject.SetActive(false); }
-        if (shieldBreakEffect != null) Destroy(Instantiate(shieldBreakEffect, transform.position, Quaternion.identity), 2f);
-    }
-
-    private void UpdateShieldVisual()
-    {
-        if (maxDefense <= 0 || shieldRuntimeMaterial == null) return;
-        float shieldRatio = (float)currentDefense / maxDefense;
-        if (shieldRuntimeMaterial.HasProperty(shieldShaderObject.PropertyID)) shieldRuntimeMaterial.SetFloat(shieldShaderObject.PropertyID, shieldRatio);
-    }
-
-    private void ApplyHitBuffer()
-    {
-        if (shieldRuntimeMaterial == null) return;
-        shieldRuntimeMaterial.SetVectorArray(ID_HitPos, hitPositions); shieldRuntimeMaterial.SetFloatArray(ID_HitTime, hitTimes);
-    }
-
-    public void SetStealthVisual(Color targetColor, float alpha)
-    {
-        if (allRenderers == null) return;
-        foreach (Renderer r in allRenderers)
-        {
-            if (shieldRenderer != null && r == shieldRenderer) continue;
-            foreach (Material mat in r.sharedMaterials)
-            {
-                if (mat != null && mat.HasProperty(shaderColorName)) { Color c = targetColor; c.a = alpha; mat.SetColor(shaderColorName, c); }
-            }
-            r.shadowCastingMode = alpha <= 0.1f ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
-        }
-    }
-
+    private void BreakShieldSystem() { isShieldBroken = true; if (shieldGameObject != null) { if (shieldParticle != null) shieldParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear); shieldGameObject.SetActive(false); } if (shieldBreakEffect != null) Destroy(Instantiate(shieldBreakEffect, transform.position, Quaternion.identity), 2f); }
+    private void UpdateShieldVisual() { if (maxDefense <= 0 || shieldRuntimeMaterial == null) return; shieldRuntimeMaterial.SetFloat(shieldShaderObject.PropertyID, (float)currentDefense / maxDefense); }
+    private void ApplyHitBuffer() { if (shieldRuntimeMaterial != null) { shieldRuntimeMaterial.SetVectorArray(ID_HitPos, hitPositions); shieldRuntimeMaterial.SetFloatArray(ID_HitTime, hitTimes); } }
+    public void SetStealthVisual(Color col, float a) { if (allRenderers == null) return; foreach (var r in allRenderers) { if (shieldRenderer != null && r == shieldRenderer) continue; foreach (var m in r.sharedMaterials) { if (m != null && m.HasProperty(shaderColorName)) { Color c = col; c.a = a; m.SetColor(shaderColorName, c); } } r.shadowCastingMode = a <= 0.1f ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; } }
     public void OnDetected() { if (!isStealth || isDetected) return; isDetected = true; SetStealthVisual(Color.red, 0.5f); }
+
     private void Die()
     {
-        if (isDead) return;
-        isDead = true;
+        if (isDead) return; isDead = true;
+        if (MoneyManager.instance != null) MoneyManager.instance.AddMoney(moneyValue);
+        if (IsBoss) Debug.Log($"<color=cyan><b>[BOSS DEFEAT]</b></color> 보스 사냥 완수! 명예로운 클리어.");
 
-        if (MoneyManager.instance != null)
-            MoneyManager.instance.AddMoney(moneyValue);
-
-        // DissolveScript가 붙어있으면 페이드 아웃 사망 연출
-        DissolveScript dissolve = GetComponent<DissolveScript>();
-        if (dissolve != null)
-        {
-            dissolve.StartDeath();
-            return; // Destroy는 DissolveScript 내부에서 처리
-        }
-
-        // SimpleNeonDeath가 붙어있으면 파티클 사망 연출
-        SimpleNeonDeath neonDeath = GetComponent<SimpleNeonDeath>();
-        if (neonDeath != null)
-        {
-            neonDeath.OnDeath();
-            return; // Destroy는 SimpleNeonDeath 내부에서 처리
-        }
-
-        // 둘 다 없으면 즉시 삭제
+        DissolveScript dissolve = GetComponent<DissolveScript>(); if (dissolve != null) { dissolve.StartDeath(); return; }
+        SimpleNeonDeath neonDeath = GetComponent<SimpleNeonDeath>(); if (neonDeath != null) { neonDeath.OnDeath(); return; }
         Destroy(gameObject);
     }
 }
