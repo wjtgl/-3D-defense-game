@@ -32,14 +32,17 @@ public class ResultScreenUI : MonoBehaviour
 
         // 스테이지 텍스트
         if (stageText != null)
+        {
+
+        }
             stageText.text = sceneName.ToUpper();
 
-        // 스테이지 이름 (CSV에서 가져오기)
+        /*// 스테이지 이름 (CSV에서 가져오기)
         if (stageTextInfo != null && DataManager.instance != null)
         {
             StageData data = DataManager.instance.stageTable.Find(x => x.ID == GameManager.instance.currentStageID);
             if (data != null) stageTextInfo.text = data.Stage_Name;
-        }
+        }*/
 
         // 현재 기록 (WaveManager에서 경과 시간 가져오기)
         float elapsed = WaveManager.Instance != null ? WaveManager.Instance.ElapsedTime : 0f;
