@@ -129,10 +129,14 @@ public class Turret : MonoBehaviour
             float dist = Vector3.Distance(transform.position, enemyObj.transform.position);
             if (dist > range) continue;
 
-            // 시선 장애물 Raycast 방어선 체크
-            Vector3 dirToEnemy = (enemyObj.transform.position - transform.position).normalized;
-            if (Physics.Raycast(transform.position, dirToEnemy, dist, obstacleMask))
-                continue;
+            // 장애물 Raycast 체크
+            Vector3 shootOrigin = firePoint != null ? firePoint.position : transform.position + Vector3.up * 0.5f;
+            Vector3 enemyCenter = enemyObj.transform.position + Vector3.up * 0.5f;
+            Vector3 dirToEnemy = (enemyCenter - shootOrigin).normalized;
+            float distToEnemy = Vector3.Distance(shootOrigin, enemyCenter);
+
+            if (Physics.Raycast(shootOrigin, dirToEnemy, distToEnemy, obstacleMask))
+                continue; // 장애물에 막히면 타겟으로 삼지 않음
 
             if (dist < shortestDistance)
             {

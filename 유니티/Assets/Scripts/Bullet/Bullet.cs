@@ -18,6 +18,9 @@ public class Bullet : MonoBehaviour
     private float progress = 0f;
     private Vector3 startPos;
 
+    [Header("장애물 설정")]
+    public LayerMask obstacleMask;
+
     public void Seek(Transform _target, float _damage, bool _isArc)
     {
         target = _target;
@@ -47,10 +50,18 @@ public class Bullet : MonoBehaviour
             if (moveDir != Vector3.zero) transform.rotation = Quaternion.LookRotation(moveDir);
             transform.position = currentPos;
         }
-        else // 직선 비행 (1, 2레벨용)
+        else // 직선 비행
         {
             Vector3 dir = targetLastPos - transform.position;
             float distThisFrame = speed * Time.deltaTime;
+
+            // 장애물에 막히면 투사체 제거
+            if (Physics.Raycast(transform.position, dir.normalized, distThisFrame + 0.1f, obstacleMask))
+            {
+                Destroy(gameObject);
+                return;
+            }
+
             if (dir.magnitude <= distThisFrame) { HitTarget(); return; }
             transform.Translate(dir.normalized * distThisFrame, Space.World);
             transform.LookAt(targetLastPos);
