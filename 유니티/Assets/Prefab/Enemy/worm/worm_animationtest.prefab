@@ -756,6 +756,7 @@ GameObject:
   - component: {fileID: -5899160555495908686}
   - component: {fileID: -9113861472017183319}
   - component: {fileID: -4672824966729279629}
+  - component: {fileID: 7543975621825861240}
   m_Layer: 0
   m_Name: worm_animationtest
   m_TagString: Untagged
@@ -829,7 +830,7 @@ Rigidbody:
   m_UseGravity: 1
   m_IsKinematic: 0
   m_Interpolate: 0
-  m_Constraints: 0
+  m_Constraints: 126
   m_CollisionDetection: 0
 --- !u!114 &-5899160555495908686
 MonoBehaviour:
@@ -877,10 +878,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement
   pathIndex: 0
-  groundMask:
-    serializedVersion: 2
-    m_Bits: 8
-  groundOffset: 0.1
 --- !u!114 &-4672824966729279629
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -896,6 +893,29 @@ MonoBehaviour:
   binaryEffect: {fileID: 0}
   fadeSpeed: 0.8
   shrinkScale: 1
+  maxParticles: 100
+--- !u!195 &7543975621825861240
+NavMeshAgent:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3685642510005405078}
+  m_Enabled: 1
+  m_AgentTypeID: 0
+  m_Radius: 0.5
+  m_Speed: 3.5
+  m_Acceleration: 100
+  avoidancePriority: 50
+  m_AngularSpeed: 1000
+  m_StoppingDistance: 0
+  m_AutoTraverseOffMeshLink: 1
+  m_AutoBraking: 1
+  m_AutoRepath: 1
+  m_Height: 2
+  m_BaseOffset: 0
+  m_WalkableMask: 1
+  m_ObstacleAvoidanceType: 4
 --- !u!1 &3756689331767981473
 GameObject:
   m_ObjectHideFlags: 0

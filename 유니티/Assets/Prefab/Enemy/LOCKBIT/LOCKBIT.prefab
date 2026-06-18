@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 3767155005809187451}
   - component: {fileID: 3247698844179246229}
   - component: {fileID: 7895921930051173053}
+  - component: {fileID: 8367369116313326584}
   m_Layer: 0
   m_Name: LOCKBIT
   m_TagString: Enemy
@@ -189,10 +190,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement
   pathIndex: 0
-  groundMask:
-    serializedVersion: 2
-    m_Bits: 0
-  groundOffset: 0.1
 --- !u!114 &7895921930051173053
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -205,3 +202,25 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: de0e2032c64168548ba7dd295e5e6777, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FinalBossLockbit
+--- !u!195 &8367369116313326584
+NavMeshAgent:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8414670096673844618}
+  m_Enabled: 1
+  m_AgentTypeID: 0
+  m_Radius: 0.5
+  m_Speed: 1
+  m_Acceleration: 10
+  avoidancePriority: 50
+  m_AngularSpeed: 1000
+  m_StoppingDistance: 0
+  m_AutoTraverseOffMeshLink: 1
+  m_AutoBraking: 1
+  m_AutoRepath: 1
+  m_Height: 2
+  m_BaseOffset: 0
+  m_WalkableMask: 1
+  m_ObstacleAvoidanceType: 4
