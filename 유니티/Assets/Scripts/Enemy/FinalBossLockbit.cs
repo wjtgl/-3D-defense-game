@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 // 정의 : 최종보스 LOCKBIT (ID: 20052)의 커널 해킹 락다운 공격 및 헬게이트 구역 오케스트레이터
 [RequireComponent(typeof(Enemy))]
@@ -59,16 +60,31 @@ public class FinalBossLockbit : MonoBehaviour
 
         if (malloxPrefab != null)
         {
-            Vector3 spawnPos = transform.position - transform.forward * 1.5f; // 보스 등 뒤 배치
+            // ★ [버그 수정 구역]: 보스 등 뒤 배치 시, 내비메쉬가 주행 경로를 상실하지 않도록 거리를 최적화합니다.
+            Vector3 spawnPos = transform.position - transform.forward * 1.0f;
             GameObject subBoss = Instantiate(malloxPrefab, spawnPos, transform.rotation);
 
             subBoss.GetComponent<Enemy>().enemyID = 20051;
 
+            // 소환된 중간 보스의 주행 엔진을 락온합니다.
             MonsterMovement subBossMove = subBoss.GetComponent<MonsterMovement>();
+            NavMeshAgent subBossAgent = subBoss.GetComponent<NavMeshAgent>();
+
             if (subBossMove != null)
             {
-                subBossMove.pathIndex = movement.pathIndex; // 현재 본체 레일 노선 그대로 복사
-                subBossMove.SetWaypointIndex(movement.GetWaypointIndex()); // 현재 주행 마디 좌표 공유
+                // 보스가 달리고 있던 레일 노선 인덱스(0 또는 1)를 복사합니다.
+                subBossMove.pathIndex = movement.pathIndex;
+
+                // ★ [탈선 박멸]: 구식 웨이포인트 강제 동기화 뇌절을 싹 제거하고, 
+                // 수선된 안전 스타트 루틴을 탈 수 있도록 초기화 스파크를 튀겨줍니다.
+                subBoss.SetActive(false);
+                subBoss.SetActive(true);
+
+                // 파란색 선로 정중앙 바닥에 찰떡같이 고정 도킹(Warp) 시켜서 순간이동 및 속도 튀기 버그를 원천 봉쇄합니다.
+                if (subBossAgent != null && subBossAgent.isOnNavMesh)
+                {
+                    subBossAgent.Warp(spawnPos);
+                }
             }
         }
     }

@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.AI;
 
 // ── ★ 실드 라이프 비주얼 연동 구조체 정의 ──
 [Serializable]
@@ -72,7 +73,11 @@ public class Enemy : MonoBehaviour
         if (data == null) return;
 
         enemyName = data.Enemy_Name; health = data.HP; maxHealth = data.HP;
-        moveSpeed = data.Move_Speed * 0.1f; currentSpeed = moveSpeed;
+
+        // ★ [기획 보정 완치선]: CSV 엑셀에 기획자님이 작성하신 속도 수치(예: 1.0, 1.5)를 소수점 왜곡 없이 정직하게 1:1로 주입합니다.
+        moveSpeed = data.Move_Speed;
+        currentSpeed = moveSpeed;
+
         moneyValue = data.Kill_Reward; isAir = data.Is_Air; isStealth = data.Is_Stealth;
         debuffImmune = data.Debuff_Immune; maxDefense = data.Shield; currentDefense = maxDefense;
         baseDamage = data.ENM_DMG; isEvolvable = data.Is_Evolvable; enmEvoID = data.ENM_EVO;
@@ -107,14 +112,11 @@ public class Enemy : MonoBehaviour
                         Quaternion dashStartRot = transform.rotation;
                         float savedHP = this.health;
 
-                        // 레일 추적형 대쉬 연출 가동
                         if (movement != null) movement.TriggerDash(4.5f, 0.4f);
 
-                        // 본체 체력 정산 ($Max_HP * Param_2$)
                         float hpRatio = evoData.Param_2 > 0f ? evoData.Param_2 : 1f;
                         this.health = Mathf.Min(this.maxHealth, this.maxHealth * hpRatio);
 
-                        // 중복 소환 방어 세팅선 (최초 1회 진입 고정)
                         if (!isMinionSpawned && evoData.Spawn_Enemy_ID > 0 && evoData.Spawn_Count > 0)
                         {
                             isMinionSpawned = true;
@@ -135,11 +137,18 @@ public class Enemy : MonoBehaviour
                                     }
 
                                     MonsterMovement childMove = child.GetComponent<MonsterMovement>();
-                                    if (movement != null && childMove != null)
+                                    NavMeshAgent childAgent = child.GetComponent<NavMeshAgent>();
+
+                                    if (childMove != null)
                                     {
-                                        childMove.pathIndex = movement.pathIndex;
-                                        // ★ 중요: 리셋 공격 방지 락 스위치가 적용된 인덱스 전사 함수 호출
-                                        childMove.SetWaypointIndex(movement.GetWaypointIndex());
+                                        childMove.pathIndex = (movement != null) ? movement.pathIndex : 0;
+                                        child.SetActive(false);
+                                        child.SetActive(true);
+
+                                        if (childAgent != null && childAgent.gameObject.activeInHierarchy)
+                                        {
+                                            childAgent.Warp(dashStartPos);
+                                        }
                                     }
                                 }
                             }
