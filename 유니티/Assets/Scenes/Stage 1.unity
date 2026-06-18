@@ -10355,7 +10355,7 @@ MonoBehaviour:
   path1Parent: {fileID: 445536035}
   path2Parent: {fileID: 43371904}
   enemyPrefabs:
-  - {fileID: 6028078359680698342, guid: 6dc1092d831e3b448bca447d145dd9ca, type: 3}
+  - {fileID: 5022143382020224990, guid: 78f496d9a3383c34a8e259e8139d5276, type: 3}
   - {fileID: 8684840960731231599, guid: 2ecc010d71330ce4bb5345d7b9931d63, type: 3}
   - {fileID: 4155708907717760915, guid: 741e33760ebce4740b78cb7f37d7a267, type: 3}
   - {fileID: 8222746300921632755, guid: c1d4f61bee0e29b4388e846d247b7542, type: 3}

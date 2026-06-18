@@ -1122,16 +1122,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45c453f5811acc649af88fccd1349cf8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  enemyID: 20011
+  enemyID: 0
   enemyName: Worm
   health: 0
   maxHealth: 0
   moveSpeed: 0
+  currentSpeed: 0
   moneyValue: 0
   baseDamage: 0
   maxDefense: 0
   currentDefense: 0
-  attackPower: 0
   isAir: 0
   isStealth: 0
   isDetected: 0
@@ -1141,6 +1141,8 @@ MonoBehaviour:
   shieldBreakEffect: {fileID: 0}
   shieldShaderObject:
     propertyName: 
+  isStunned: 0
+  hasEvolved: 0
 --- !u!114 &-416351810722537780
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1153,11 +1155,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e0bf6cff19b69540ac4e8a17ce3f268, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement
+  pathIndex: 0
   groundMask:
     serializedVersion: 2
     m_Bits: 8
   groundOffset: 0.1
-  pathIndex: 0
 --- !u!114 &737224239448526060
 MonoBehaviour:
   m_ObjectHideFlags: 0
