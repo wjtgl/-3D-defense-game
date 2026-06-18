@@ -16,6 +16,7 @@ public class MonsterMovement : MonoBehaviour
     private bool isDashing = false;
     private bool isReadyToNavigate = false;
     private float dashMultiplier = 1.0f;
+    private float startTime;
 
     void Awake()
     {
@@ -35,6 +36,7 @@ public class MonsterMovement : MonoBehaviour
 
     void Start()
     {
+        startTime = Time.time;
         StartCoroutine(SafeSpawnAndStartRoutine());
     }
 

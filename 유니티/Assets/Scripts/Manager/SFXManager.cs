@@ -39,6 +39,9 @@ public class SFXManager : MonoBehaviour
     [Header("볼륨 설정")]
     [Range(0f, 1f)] public float sfxVolume = 1f;
 
+    [Header("중앙 타워 피격 효과음")]
+    public AudioClip baseDamageSFX;
+
     void Awake()
     {
         if (_instance != null && _instance != this)
@@ -138,5 +141,12 @@ public class SFXManager : MonoBehaviour
     {
         sfxVolume = volume;
         UpdateAudioSourcesVolume();
+    }
+
+    public void PlayBaseDamageSFX()
+    {
+        AudioSource targetSpeaker = oneshotSource != null ? oneshotSource : attackSource;
+        if (targetSpeaker == null || baseDamageSFX == null) return;
+        targetSpeaker.PlayOneShot(baseDamageSFX, 1f);
     }
 }

@@ -4555,6 +4555,8 @@ MonoBehaviour:
   currentWaveID: 50000
   gameOverUI: {fileID: 989741350}
   stageClearUI: {fileID: 0}
+  baseDamageEffect: {fileID: 3541918648375984289, guid: ce8bccf277d46ca41a7bf5058d9bfdfe, type: 3}
+  baseTowerTransform: {fileID: 748347950}
 --- !u!1 &535424297
 GameObject:
   m_ObjectHideFlags: 0

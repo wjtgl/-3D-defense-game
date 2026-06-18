@@ -25,6 +25,10 @@ public class GameManager : MonoBehaviour
     public GameObject gameOverUI;     // DefeatScreen
     public GameObject stageClearUI;   // VictoryScreen
 
+    [Header("중앙 타워 피격 이펙트")]
+    public GameObject baseDamageEffect;   // 피격 이펙트 프리팹
+    public Transform baseTowerTransform;  // 중앙 타워 오브젝트 연결
+
     void Awake()
     {
         if (instance == null)
@@ -149,6 +153,17 @@ public class GameManager : MonoBehaviour
     {
         if (isGameOver) return;
         currentBaseHP = Mathf.Max(0, currentBaseHP - damage);
+
+        // 피격 이펙트 재생
+        if (baseDamageEffect != null && baseTowerTransform != null)
+        {
+            GameObject effect = Instantiate(baseDamageEffect, baseTowerTransform.position, Quaternion.identity);
+            Destroy(effect, 2f);
+        }
+
+        // 피격 사운드 재생
+        SFXManager.Instance?.PlayBaseDamageSFX();
+
         if (currentBaseHP <= 0) TriggerGameOver();
     }
 
