@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-// 정의 : 기획자님의 요구 사양에 맞춰 속도 폭주를 완전히 차단하고, 타워 디펜스 고유의 원래 정속으로 부드럽게 주행시키는 최종 제어 엔진
+// 정의 : 기획자님의 요구 사양에 맞춰 속도 폭주를 완전히 차단하고, 
+// 타워 디펜스 고유의 원래 정속으로 부드럽게 주행시키는 최종 제어 엔진
 [RequireComponent(typeof(NavMeshAgent))]
 public class MonsterMovement : MonoBehaviour
 {
@@ -46,24 +47,31 @@ public class MonsterMovement : MonoBehaviour
 
         Transform[] rawPath = (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
 
-        Vector3 startSpawnPos = transform.position;
-        finalGoalPosition = transform.position;
+        if (rawPath == null || rawPath.Length == 0) yield break;
 
-        if (rawPath != null && rawPath.Length > 0)
-        {
-            if (rawPath[0] != null) startSpawnPos = rawPath[0].position;
-            if (rawPath.Length > 1 && rawPath[1] != null) finalGoalPosition = rawPath[1].position;
-        }
-
-        // 1번 위치 한가운데 정확히 고정 소환
-        transform.position = new Vector3(startSpawnPos.x, transform.position.y, startSpawnPos.z);
+        // 1. 소환 위치를 첫 번째 포인트로 강제 이동
+        transform.position = new Vector3(rawPath[0].position.x, transform.position.y, rawPath[0].position.z);
         yield return null;
 
         if (agent != null)
         {
             agent.enabled = true;
             agent.Warp(transform.position);
-            agent.SetDestination(finalGoalPosition);
+
+            // 2. 경로의 모든 포인트를 순차적으로 이동하도록 명령
+            // 첫 번째 포인트 이후의 모든 포인트들을 순서대로 통과하게 만듭니다.
+            for (int i = 1; i < rawPath.Length; i++)
+            {
+                if (rawPath[i] != null)
+                {
+                    agent.SetDestination(rawPath[i].position);
+
+                    // 3. 해당 포인트에 도달할 때까지 대기 (도착 거리는 0.5f로 설정)
+                    yield return new WaitUntil(() =>
+                        agent.remainingDistance < 0.5f && !agent.pathPending);
+                }
+            }
+            finalGoalPosition = rawPath[rawPath.Length - 1].position;
         }
 
         UpdateAgentSpeed();
@@ -74,10 +82,9 @@ public class MonsterMovement : MonoBehaviour
     {
         if (!isReadyToNavigate || enemyStats == null || agent == null || !agent.isOnNavMesh) return;
 
-        // 매 프레임 스피드 오차 원천 교정
         UpdateAgentSpeed();
 
-        // 파란색 선로 정중앙 자석 고정
+        // 파란색 선로 정중앙 자석 고정 및 이동 방향 회전
         if (agent.hasPath)
         {
             Vector3 blueLineTarget = agent.steeringTarget;
@@ -86,7 +93,6 @@ public class MonsterMovement : MonoBehaviour
             Vector3 lockedCenter = new Vector3(blueLineTarget.x, currentPos.y, blueLineTarget.z);
             transform.position = Vector3.Lerp(currentPos, lockedCenter, Time.deltaTime * 7.0f);
 
-            // 이동 방향 회전 마감
             if (agent.velocity.sqrMagnitude > 0.05f)
             {
                 Vector3 lookDir = agent.velocity.normalized;
@@ -98,7 +104,7 @@ public class MonsterMovement : MonoBehaviour
             }
         }
 
-        // 2번 영역 도달 시 소멸
+        // 목적지 도달 체크
         float distanceToGoal = Vector3.Distance(new Vector3(transform.position.x, 0, transform.position.z), new Vector3(finalGoalPosition.x, 0, finalGoalPosition.z));
         if (distanceToGoal < 0.5f)
         {
@@ -113,14 +119,14 @@ public class MonsterMovement : MonoBehaviour
         float baseSpeed = enemyStats.GetCurrentSpeed();
         float finalSpeed = isDashing ? baseSpeed * dashMultiplier : baseSpeed;
 
-        // ★ [스폰 폭주 박멸]: 소환 직후엔 가속도를 0으로 묶어 순간적인 튀는 현상을 원천 봉쇄합니다.
+        // 소환 직후엔 가속도를 0으로 묶어 순간적인 튀는 현상 봉쇄
         if (Time.time - startTime < 0.5f)
         {
             agent.acceleration = 0f;
         }
         else
         {
-            agent.acceleration = isDashing ? 50f : 8f; // 정상 주행 시엔 완만한 가속
+            agent.acceleration = isDashing ? 50f : 8f;
         }
 
         agent.speed = finalSpeed;
@@ -158,7 +164,6 @@ public class MonsterMovement : MonoBehaviour
         if (GameManager.instance != null && !GameManager.instance.isGameOver)
         {
             GameManager.instance.TakeBaseDamage(enemyStats != null ? enemyStats.baseDamage : 10);
-            Debug.Log($"<color=lime><b>[디펜스 주행 완벽 종결]</b></color> 원래 정속으로 안정적으로 완주 골인!");
         }
         Destroy(gameObject);
     }
