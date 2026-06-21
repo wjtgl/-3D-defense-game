@@ -10,7 +10,6 @@ public class MonsterMovement : MonoBehaviour
     private NavMeshAgent agent;
     private Enemy enemyStats;
     private bool isDashing = false;
-    private bool isReadyToNavigate = false;
     private float dashMultiplier = 1.0f;
     private float startTime;
 
@@ -49,6 +48,7 @@ public class MonsterMovement : MonoBehaviour
 
         yield return new WaitForEndOfFrame();
 
+<<<<<<< Updated upstream
         // NavMesh 위에 강제로 올리기
         if (!agent.isOnNavMesh)
         {
@@ -64,6 +64,8 @@ public class MonsterMovement : MonoBehaviour
         }
 
         // 순차 이동
+=======
+>>>>>>> Stashed changes
         for (int i = 1; i < rawPath.Length; i++)
         {
             if (rawPath[i] == null) continue;
@@ -88,7 +90,8 @@ public class MonsterMovement : MonoBehaviour
         if (agent.hasPath)
         {
             Vector3 target = agent.steeringTarget;
-            transform.position = Vector3.Lerp(transform.position, new Vector3(target.x, transform.position.y, target.z), Time.deltaTime * 7f);
+            // ★ 속도감 밸런싱: 뒤의 3f를 낮추면(예: 2f) 더 묵직하게 움직입니다.
+            transform.position = Vector3.Lerp(transform.position, new Vector3(target.x, transform.position.y, target.z), Time.deltaTime * 3f);
 
             Vector3 vel = agent.desiredVelocity;
             if (vel.sqrMagnitude > 0.1f)
@@ -98,6 +101,7 @@ public class MonsterMovement : MonoBehaviour
 
     void UpdateAgentSpeed()
     {
+<<<<<<< Updated upstream
         // Enemy.cs의 GetCurrentSpeed()는 스턴 여부에 따라 0 또는 currentSpeed를 반환.
         float baseSpeed = enemyStats.GetCurrentSpeed();
 
@@ -107,6 +111,14 @@ public class MonsterMovement : MonoBehaviour
 
         // 소환 직후 0.5초간 가속도를 0으로 묶어 순간 튀는 현상을 방지.
         agent.acceleration = (Time.time - startTime < 0.5f) ? 0f : 8f;
+=======
+        float baseSpeed = enemyStats.GetCurrentSpeed();
+        agent.speed = isDashing ? baseSpeed * dashMultiplier : baseSpeed;
+
+        // 가속도를 낮게 설정하여 갑자기 튀어 나가는 현상 방지
+        agent.acceleration = (Time.time - startTime < 0.5f) ? 0f : 5f;
+        agent.angularSpeed = 180f;
+>>>>>>> Stashed changes
     }
 
     public void TriggerDash(float multiplier, float duration)
@@ -124,18 +136,14 @@ public class MonsterMovement : MonoBehaviour
         dashMultiplier = 1.0f;
     }
 
-    // Goal 태그 충돌 시 혹은 순회 완료 시 호출
     private void OnTriggerEnter(Collider other) { if (other.CompareTag("Goal")) OnReachGoal(); }
 
     void OnReachGoal()
     {
-        // 몬스터 삭제 전, 마지막으로 기지에 데미지를 1회만 전달
         if (GameManager.instance != null && !GameManager.instance.isGameOver)
         {
             GameManager.instance.TakeBaseDamage(enemyStats?.baseDamage ?? 10);
         }
-
-        // 확실한 삭제
         Destroy(gameObject);
     }
 }
