@@ -129,6 +129,7 @@ public class WaveManager : MonoBehaviour
             float battleTimer = subSpawns[0].Wave_Time;
             if (hpBarUI != null) hpBarUI.SetTimer(battleTimer);
 
+            // 전투 타이머 while 루프 안에서
             while (battleTimer > 0f)
             {
                 if (GameManager.instance.isGameOver) { isTimerRunning = false; yield break; }
@@ -136,11 +137,11 @@ public class WaveManager : MonoBehaviour
 
                 bool isLastWave = (w >= uniqueWaveIDs.Count - 1);
 
-                // 마지막 웨이브인 경우 트랙 선로 위에 적이 전멸하는 순간 즉시 다음 단계 탈출 (칼클리어 보정)
-                if (isLastWave && GameObject.FindGameObjectsWithTag("Enemy").Length == 0)
+                // 모든 웨이브에서 적 전멸 시 즉시 다음 단계로 (마지막 웨이브 포함)
+                if (GameObject.FindGameObjectsWithTag("Enemy").Length == 0)
                     break;
 
-                // 마지막 웨이브가 아니고 타이머가 20초 이하일 때 웨이브 스킵 UI 버튼 온
+                // 마지막 웨이브가 아닐 때만 스킵 버튼 표시
                 if (!isLastWave && battleTimer <= 20f && waveSkipButtonObject != null && !waveSkipButtonObject.activeSelf)
                     waveSkipButtonObject.SetActive(true);
 
@@ -227,37 +228,46 @@ public class WaveManager : MonoBehaviour
     /// </summary>
     IEnumerator SpawnSequence(WaveData wave)
     {
-        // ── ★ [최종 강화형 무한 대기 루프 방어선] ──
-        // 다시하기 타이밍으로 인해 하이러키 로딩 지연이 발생하더라도 켜질 때까지 확실하게 루프를 돌며 무한 추적 홀딩합니다.
-        while (Waypoints.Instance == null && FindFirstObjectByType<Waypoints>() == null)
-        {
-            Debug.LogWarning("<color=orange><b>[WaveManager]</b></color> 씬의 Waypoints 주소 대기 중... 준비될 때까지 스폰 연산을 대기합니다.");
-            yield return new WaitForSeconds(0.05f); // 0.05초 단위로 상시 감시
-        }
+        string sceneName = SceneManager.GetActiveScene().name;
+        bool isStage2 = sceneName.Contains("Stage 2");
 
-        // 인스턴스가 안전하게 맺어지도록 엔진에 1프레임 락 해제 양보
-        if (Waypoints.Instance == null)
+        // Stage 2는 Waypoints_Stage2, 나머지는 Waypoints 대기
+        if (isStage2)
         {
-            yield return null;
-        }
-
-        // 컨디션 2차 수동 방어선 (실물 매핑 강제 수동 연결)
-        // 오브젝트는 켜졌으나 static Instance 대입이 비동기 타이밍 문제로 늦어질 경우 강제로 깨우는 지름길 체인을 엽니다.
-        if (Waypoints.Instance == null)
-        {
-            Waypoints wpFallback = FindFirstObjectByType<Waypoints>();
-            if (wpFallback != null)
+            while (Waypoints_Stage2.Instance == null)
             {
-                wpFallback.ForceResetInstance(); // Waypoints 인스턴스 강제 복구 함수 수동 노크
-                yield return null;
+                Debug.LogWarning("<color=orange><b>[WaveManager]</b></color> 씬의 Waypoints 주소 대기 중... 준비될 때까지 스폰 연산을 대기합니다.");
+                yield return new WaitForSeconds(0.05f);
             }
         }
-
-        // 최종 예외장치 검사 (이제 다시하기 시 절대 널 에러가 터지며 강제 종료될 수 없습니다.)
-        if (Waypoints.Instance == null)
+        else
         {
-            Debug.LogError("<color=red><b>[WaveManager 치명적 에러]</b></color> Waypoints 시스템을 최종 서치하는 데 실패하여 강제 이탈합니다.");
-            yield break;
+            while (Waypoints.Instance == null && FindFirstObjectByType<Waypoints>() == null)
+            {
+                Debug.LogWarning("<color=orange><b>[WaveManager]</b></color> 씬의 Waypoints 주소 대기 중... 준비될 때까지 스폰 연산을 대기합니다.");
+                yield return new WaitForSeconds(0.05f);
+            }
+
+            if (Waypoints.Instance == null)
+            {
+                yield return null;
+            }
+
+            if (Waypoints.Instance == null)
+            {
+                Waypoints wpFallback = FindFirstObjectByType<Waypoints>();
+                if (wpFallback != null)
+                {
+                    wpFallback.ForceResetInstance();
+                    yield return null;
+                }
+            }
+
+            if (Waypoints.Instance == null)
+            {
+                Debug.LogError("<color=red><b>[WaveManager 치명적 에러]</b></color> Waypoints 시스템을 최종 서치하는 데 실패하여 강제 이탈합니다.");
+                yield break;
+            }
         }
 
         int pathIndex = wave.ENM_SPP > 0 ? wave.ENM_SPP - 1 : wave.Wave_Type - 1;
@@ -266,11 +276,10 @@ public class WaveManager : MonoBehaviour
         {
             if (GameManager.instance != null && GameManager.instance.isGameOver) yield break;
 
-            // 100% 검증과 데이터 복구가 끝난 인스턴스 주소를 조준하여 웜 몬스터 정직하게 생성
-            if (Waypoints.Instance != null)
-            {
+            if (isStage2 && Waypoints_Stage2.Instance != null)
+                Waypoints_Stage2.Instance.SpawnEnemy(wave.Enemy_ID, pathIndex);
+            else if (Waypoints.Instance != null)
                 Waypoints.Instance.SpawnEnemy(wave.Enemy_ID, pathIndex);
-            }
 
             if (i < wave.Enemy_Count - 1)
                 yield return new WaitForSeconds(wave.Spawn_Interval);

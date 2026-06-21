@@ -5043,7 +5043,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 94c39e66bef3fdc469167eeaa359293e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DissolveScript
-  binaryEffect: {fileID: 0}
+  binaryEffect: {fileID: 8858422676509300337}
   fadeSpeed: 0.8
   shrinkScale: 1
   maxParticles: 100

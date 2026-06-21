@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 1361619295286527379}
   - component: {fileID: 7559583464046646353}
   - component: {fileID: 4119372003393153942}
+  - component: {fileID: 1127786750792066971}
   - component: {fileID: 4479919038590065723}
   m_Layer: 0
   m_Name: Trojan 2
@@ -190,6 +191,22 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement
   pathIndex: 0
+--- !u!114 &1127786750792066971
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4155708907717760915}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 94c39e66bef3fdc469167eeaa359293e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DissolveScript
+  binaryEffect: {fileID: 306853356492687139}
+  fadeSpeed: 0.8
+  shrinkScale: 1
+  maxParticles: 100
 --- !u!195 &4479919038590065723
 NavMeshAgent:
   m_ObjectHideFlags: 0

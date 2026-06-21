@@ -1581,6 +1581,7 @@ MonoBehaviour:
   attackSource: {fileID: 624715413}
   oneshotSource: {fileID: 624715414}
   sfxVolume: 1
+  baseDamageSFX: {fileID: 8300000, guid: 25942b23b8655e844ac65bc4796edd4c, type: 3}
 --- !u!4 &624715411
 Transform:
   m_ObjectHideFlags: 0

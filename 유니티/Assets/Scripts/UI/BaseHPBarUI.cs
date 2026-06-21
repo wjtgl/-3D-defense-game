@@ -78,7 +78,7 @@ public class BaseHPBarUI : MonoBehaviour
         }
 
         if (hpText != null)
-            hpText.text = $"{current:N0} / {max:N0}";
+            hpText.text = $"HP : {current:N0}";
     }
 
     void UpdateWaveText()

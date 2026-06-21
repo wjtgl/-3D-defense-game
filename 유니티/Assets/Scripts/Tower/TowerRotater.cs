@@ -12,22 +12,20 @@ public class TowerRotator : MonoBehaviour
     public Button leftRotateButton;    // Left Rotate 버튼 드래그&드롭
     public Button rightRotateButton;   // Right Rotate 버튼 드래그&드롭
 
-    private float targetAngle;   // 목표 Y축 회전 각도
+    private float targetAngle;   // 목표 Y축 로컬 회전 각도
     private bool isRotating;     // 현재 회전 중 여부
 
-    // 오브젝트 원래 X, Z 회전값 고정용
+    // 오브젝트 원래 X, Z 로컬 회전값 고정용
     private float fixedX;
     private float fixedZ;
 
     void Start()
     {
-        // 현재 Y 각도를 목표 각도로 초기화
-        targetAngle = transform.eulerAngles.y;
-
-        // X, Z 회전값을 시작 시점 기준으로 고정
-        // → 회전 중 X, Z가 틀어지는 문제 방지
-        fixedX = transform.eulerAngles.x;
-        fixedZ = transform.eulerAngles.z;
+        // 로컬 기준으로 초기 각도 저장
+        // → 부모 오브젝트의 Scale/Rotation 영향을 받지 않음
+        targetAngle = transform.localEulerAngles.y;
+        fixedX = transform.localEulerAngles.x;
+        fixedZ = transform.localEulerAngles.z;
 
         if (leftRotateButton != null)
             leftRotateButton.onClick.AddListener(RotateLeft);
@@ -37,14 +35,15 @@ public class TowerRotator : MonoBehaviour
 
     void Update()
     {
-        // UI 팝업이 열려있지 않을 때만 포커스 해제
-        // 팝업 열린 상태에서 Buy 버튼 클릭이 막히는 문제 방지
+        // TowerPlaceUI가 닫혀 있을 때만 EventSystem 포커스 해제
+        // → UI 팝업 열린 상태에서 Buy 버튼 클릭이 막히는 문제 방지
         if (TowerPlaceUI.Instance != null && !TowerPlaceUI.Instance.IsUIOpen)
         {
             if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null)
                 EventSystem.current.SetSelectedGameObject(null);
         }
 
+        // Q/E 키로 회전 입력
         if (Input.GetKeyDown(KeyCode.Q))
             RotateLeft();
         if (Input.GetKeyDown(KeyCode.E))
@@ -53,16 +52,15 @@ public class TowerRotator : MonoBehaviour
         // 부드러운 회전 처리
         if (isRotating)
         {
-            float currentY = transform.eulerAngles.y;
-            float newY = Mathf.LerpAngle(currentY, targetAngle, Time.deltaTime * rotationSpeed);
+            // 로컬 기준 목표 Quaternion 계산
+            // → 부모의 Scale이 개입해도 위치가 틀어지지 않음
+            Quaternion target = Quaternion.Euler(fixedX, targetAngle, fixedZ);
+            transform.localRotation = Quaternion.Lerp(transform.localRotation, target, Time.deltaTime * rotationSpeed);
 
-            // Y축만 변경하고 X, Z는 고정값 유지
-            transform.eulerAngles = new Vector3(fixedX, newY, fixedZ);
-
-            // 목표 각도에 충분히 가까워지면 고정 후 종료
-            if (Mathf.Abs(Mathf.DeltaAngle(newY, targetAngle)) < 0.5f)
+            // 목표 각도에 충분히 가까워지면 딱 고정 후 종료
+            if (Quaternion.Angle(transform.localRotation, target) < 0.5f)
             {
-                transform.eulerAngles = new Vector3(fixedX, targetAngle, fixedZ);
+                transform.localRotation = target;
                 isRotating = false;
             }
         }
@@ -84,14 +82,14 @@ public class TowerRotator : MonoBehaviour
         isRotating = true;
     }
 
-    // 타워 설치 시 호출 → Center Tower 자식으로 등록
+    // 타워 설치 시 호출 → CenterTower 자식으로 등록해 함께 회전
     public void RegisterTower(Transform tower)
     {
         tower.SetParent(this.transform);
         Debug.Log($"{tower.name} 등록 완료 → Center Tower와 함께 회전");
     }
 
-    // 타워 제거 시 호출 → Center Tower 자식에서 해제
+    // 타워 제거 시 호출 → CenterTower 자식에서 해제
     public void UnregisterTower(Transform tower)
     {
         tower.SetParent(null);

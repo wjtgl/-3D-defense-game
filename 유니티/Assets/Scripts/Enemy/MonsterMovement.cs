@@ -24,6 +24,8 @@ public class MonsterMovement : MonoBehaviour
             agent.updateRotation = false;
             agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
             agent.enabled = false;
+            agent.updatePosition = true;
+            agent.updateRotation = false; // 회전은 코드로 제어
         }
     }
 
@@ -51,17 +53,20 @@ public class MonsterMovement : MonoBehaviour
     {
         if (hasFinished || !agent.enabled || !agent.isOnNavMesh) return;
 
-        // 엑셀 속도에 대시 배율 적용
         float baseSpeed = enemyStats.GetCurrentSpeed();
         agent.speed = isDashing ? baseSpeed * dashMultiplier : baseSpeed;
         agent.acceleration = 50f;
         agent.angularSpeed = 360f;
 
+        // 회전만 부드럽게 처리, 위치 보정은 NavMesh에 맡김
         if (agent.hasPath)
         {
             Vector3 vel = agent.desiredVelocity;
             if (vel.sqrMagnitude > 0.1f)
-                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(new Vector3(vel.x, 0, vel.z)), Time.deltaTime * 12f);
+                transform.rotation = Quaternion.Slerp(
+                    transform.rotation,
+                    Quaternion.LookRotation(new Vector3(vel.x, 0, vel.z)),
+                    Time.deltaTime * 12f);
         }
     }
 

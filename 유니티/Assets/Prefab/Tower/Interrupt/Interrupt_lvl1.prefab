@@ -950,11 +950,12 @@ MonoBehaviour:
   canAttackStealth: 0
   canAttackAir: 1
   isArcAttack: 0
-  bulletPrefab: {fileID: 7771679134901302820, guid: c2bbb3036ea190540b117c5f272e2be8, type: 3}
+  bulletPrefab: {fileID: 7771679134901302820, guid: 557a8cc2fac4bdc42be6cf2b7e622987, type: 3}
   firePoint: {fileID: 5450730744547525601}
   partToRotate: {fileID: 4449593810577544161}
   target: {fileID: 0}
   parentNode: {fileID: 0}
+  isLockedDown: 0
 --- !u!1 &2765622637700589177
 GameObject:
   m_ObjectHideFlags: 0
