@@ -9,7 +9,6 @@ public class MonsterMovement : MonoBehaviour
     public int pathIndex = 0;
     private NavMeshAgent agent;
     private Enemy enemyStats;
-    private Vector3 finalGoalPosition;
     private bool isDashing = false;
     private bool isReadyToNavigate = false;
     private float dashMultiplier = 1.0f;
@@ -45,6 +44,7 @@ public class MonsterMovement : MonoBehaviour
         agent.enabled = true;
         yield return new WaitForEndOfFrame();
 
+        // 1. 순차 이동
         for (int i = 1; i < rawPath.Length; i++)
         {
             if (rawPath[i] == null) continue;
@@ -52,7 +52,9 @@ public class MonsterMovement : MonoBehaviour
             while (agent.pathPending) yield return null;
             while (agent.enabled && agent.remainingDistance > 0.5f) yield return null;
         }
-        isReadyToNavigate = true;
+
+        // 2. 마지막 포인트 도달 시 삭제 처리
+        OnReachGoal();
     }
 
     void Update()
@@ -73,12 +75,16 @@ public class MonsterMovement : MonoBehaviour
 
     void UpdateAgentSpeed()
     {
+        // enemyStats.GetCurrentSpeed()는 float를 반환합니다.
         float baseSpeed = enemyStats.GetCurrentSpeed();
+
+        // 최종 속도 역시 float로 계산됩니다.
         agent.speed = isDashing ? baseSpeed * dashMultiplier : baseSpeed;
+
+        // 가속도(acceleration)도 float형으로 제어됩니다.
         agent.acceleration = (Time.time - startTime < 0.5f) ? 0f : 8f;
     }
 
-    // ★ Enemy.cs에서 호출하는 핵심 대시 기능
     public void TriggerDash(float multiplier, float duration)
     {
         if (isDashing) return;
@@ -94,6 +100,18 @@ public class MonsterMovement : MonoBehaviour
         dashMultiplier = 1.0f;
     }
 
+    // Goal 태그 충돌 시 혹은 순회 완료 시 호출
     private void OnTriggerEnter(Collider other) { if (other.CompareTag("Goal")) OnReachGoal(); }
-    void OnReachGoal() { GameManager.instance?.TakeBaseDamage(enemyStats?.baseDamage ?? 10); Destroy(gameObject); }
+
+    void OnReachGoal()
+    {
+        // 몬스터 삭제 전, 마지막으로 기지에 데미지를 1회만 전달
+        if (GameManager.instance != null && !GameManager.instance.isGameOver)
+        {
+            GameManager.instance.TakeBaseDamage(enemyStats?.baseDamage ?? 10);
+        }
+
+        // 확실한 삭제
+        Destroy(gameObject);
+    }
 }
