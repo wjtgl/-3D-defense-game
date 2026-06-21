@@ -39,7 +39,10 @@ public class MonsterMovement : MonoBehaviour
         Transform[] rawPath = (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
         if (rawPath == null || rawPath.Length == 0) yield break;
 
+<<<<<<< Updated upstream
         // 스폰 위치로 이동
+=======
+>>>>>>> Stashed changes
         transform.position = new Vector3(rawPath[0].position.x, transform.position.y, rawPath[0].position.z);
 
         agent.enabled = true;
@@ -102,6 +105,7 @@ public class MonsterMovement : MonoBehaviour
     void UpdateAgentSpeed()
     {
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
         // Enemy.cs의 GetCurrentSpeed()는 스턴 여부에 따라 0 또는 currentSpeed를 반환.
         float baseSpeed = enemyStats.GetCurrentSpeed();
 
@@ -112,12 +116,17 @@ public class MonsterMovement : MonoBehaviour
         // 소환 직후 0.5초간 가속도를 0으로 묶어 순간 튀는 현상을 방지.
         agent.acceleration = (Time.time - startTime < 0.5f) ? 0f : 8f;
 =======
+=======
+>>>>>>> Stashed changes
         float baseSpeed = enemyStats.GetCurrentSpeed();
         agent.speed = isDashing ? baseSpeed * dashMultiplier : baseSpeed;
 
         // 가속도를 낮게 설정하여 갑자기 튀어 나가는 현상 방지
         agent.acceleration = (Time.time - startTime < 0.5f) ? 0f : 5f;
         agent.angularSpeed = 180f;
+<<<<<<< Updated upstream
+>>>>>>> Stashed changes
+=======
 >>>>>>> Stashed changes
     }
 

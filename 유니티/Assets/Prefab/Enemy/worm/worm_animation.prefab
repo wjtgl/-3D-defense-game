@@ -5631,7 +5631,7 @@ GameObject:
   - component: {fileID: -5831941908889269146}
   - component: {fileID: 6842909859052920569}
   m_Layer: 0
-  m_Name: worm_animationtestv2
+  m_Name: worm_animation
   m_TagString: Enemy
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
