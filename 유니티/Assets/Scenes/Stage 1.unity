@@ -4583,7 +4583,7 @@ Transform:
   m_GameObject: {fileID: 535424297}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -26.88, y: 1.254, z: -29.46}
+  m_LocalPosition: {x: -18.09, y: 1.254, z: -40.94}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10141,13 +10141,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c90dd14189e9fe34c92d00a00332965b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Waypoints
+  leftWayPoints: {fileID: 0}
+  rightWayPoints: {fileID: 0}
   spawnPoints:
-  - {fileID: 445536035}
+  - {fileID: 0}
   - {fileID: 43371904}
   enemyPrefabs:
   - {fileID: 5022143382020224990, guid: 78f496d9a3383c34a8e259e8139d5276, type: 3}
-  - {fileID: 8684840960731231599, guid: 2ecc010d71330ce4bb5345d7b9931d63, type: 3}
-  - {fileID: 4155708907717760915, guid: 741e33760ebce4740b78cb7f37d7a267, type: 3}
+  - {fileID: 8222746300921632755, guid: 5735fe9fccfe0f34fa6d9b33f37c845e, type: 3}
+  - {fileID: 4155708907717760915, guid: 3bcd014a44eddde45be41e42a58b6d42, type: 3}
   - {fileID: 8222746300921632755, guid: c1d4f61bee0e29b4388e846d247b7542, type: 3}
   - {fileID: 6028078359680698342, guid: 23a13d3b360e8fc4b9f8a62e41e5a2a4, type: 3}
   - {fileID: 6028078359680698342, guid: 5aa306b67d2c19546ae79cffba4ce6fb, type: 3}
@@ -12492,7 +12494,7 @@ Transform:
   m_GameObject: {fileID: 1436140133}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -17.69, y: 0, z: 51.29}
+  m_LocalPosition: {x: -17.69, y: 0, z: 49.17}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -18597,7 +18599,7 @@ Transform:
   m_GameObject: {fileID: 2144576225}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.271, y: 1.69, z: -0.38}
+  m_LocalPosition: {x: 0.79, y: 1.87, z: 15.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -18834,6 +18836,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 916888130429664242}
+  - component: {fileID: 916888130429664243}
   m_Layer: 0
   m_Name: Map_base_Model
   m_TagString: Untagged
@@ -18917,6 +18920,38 @@ Transform:
   - {fileID: 6379226535012418996}
   m_Father: {fileID: 5121865022135677040}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &916888130429664243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 572696338219163976}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
+  m_SerializedVersion: 0
+  m_AgentTypeID: 0
+  m_CollectObjects: 0
+  m_Size: {x: 10, y: 10, z: 10}
+  m_Center: {x: 0, y: 2, z: 0}
+  m_LayerMask:
+    serializedVersion: 2
+    m_Bits: 128
+  m_UseGeometry: 0
+  m_DefaultArea: 0
+  m_GenerateLinks: 0
+  m_IgnoreNavMeshAgent: 1
+  m_IgnoreNavMeshObstacle: 1
+  m_OverrideTileSize: 0
+  m_TileSize: 256
+  m_OverrideVoxelSize: 0
+  m_VoxelSize: 0.6333333
+  m_MinRegionArea: 2
+  m_NavMeshData: {fileID: 23800000, guid: c35308ac93c9363449bdfaa40286ff8f, type: 2}
+  m_BuildHeightMesh: 0
 --- !u!1 &919132148987772655
 GameObject:
   m_ObjectHideFlags: 0
@@ -19127,7 +19162,7 @@ GameObject:
   - component: {fileID: 5635255997351314006}
   - component: {fileID: 7939145395823331691}
   - component: {fileID: 113758321871431293}
-  m_Layer: 3
+  m_Layer: 7
   m_Name: Box047
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -19228,7 +19263,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!23 &3110243446173375613
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -19657,7 +19692,7 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.06666667
+  m_VoxelSize: 0.6333333
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 5e672a447c54e0743a4f60c588627d24, type: 2}
   m_BuildHeightMesh: 0

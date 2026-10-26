@@ -62,7 +62,6 @@ public class WaveManager : MonoBehaviour
 
     void StartWaveSystem()
     {
-        // 데이터 매니저나 게임 매니저가 메모리에 덜 올라왔다면 잠시 대기 후 리트라이
         if (DataManager.instance == null || GameManager.instance == null)
         {
             Invoke("StartWaveSystem", 0.1f);
@@ -71,18 +70,29 @@ public class WaveManager : MonoBehaviour
 
         if (waveSkipButtonObject != null) waveSkipButtonObject.SetActive(false);
 
-        // 확실성 안전 보루를 위해 현재 활성화된 스테이지 명칭 실시간 파싱 및 ID 강제 고정
         string sceneName = SceneManager.GetActiveScene().name;
-        int stageID = sceneName.Contains("Stage 2") ? 40001
-                    : sceneName.Contains("Stage 3") ? 40002
+        int stageID = GameManager.instance.currentStageID;
+
+        // 만약 GameManager의 ID가 0이거나 잘못되었다면 씬 이름으로 재확정
+        if (stageID <= 0)
+        {
+            stageID = (sceneName.Contains("Stage 2") || sceneName.Contains("Stage 2")) ? 40001
+                    : (sceneName.Contains("Stage 3") || sceneName.Contains("Stage 3")) ? 40002
                     : 40000;
+            GameManager.instance.currentStageID = stageID;
+        }
 
-        GameManager.instance.currentStageID = stageID;
-
-        // 엑셀 웨이브 테이블 통신 로드 및 고유 ID 정렬
+        // 엑셀 웨이브 테이블 통신 로드
         myStageWaves = DataManager.instance.waveTable.FindAll(x => x.Stage_ID == stageID);
-        uniqueWaveIDs.Clear();
 
+        // 데이터가 안 찾아질 경우의 방어선 (만약 엑셀 ID가 다를 경우를 대비해 스테이지 1 데이터 등으로 폴백 방지 또는 로그 출력)
+        if (myStageWaves == null || myStageWaves.Count == 0)
+        {
+            Debug.LogError($"<color=red><b>[WaveManager]</b></color> 스테이지 ID ({stageID})에 해당하는 웨이브 데이터가 없습니다! 엑셀의 Stage_ID를 확인하세요.");
+            return;
+        }
+
+        uniqueWaveIDs.Clear();
         foreach (var wave in myStageWaves)
         {
             if (!uniqueWaveIDs.Contains(wave.ID))
@@ -90,14 +100,11 @@ public class WaveManager : MonoBehaviour
         }
 
         uniqueWaveIDs.Sort();
-
-        // UI에 매핑해 줄 총 웨이브 마디 개수 갱신
         GameManager.instance.totalWaves = uniqueWaveIDs.Count;
 
         ElapsedTime = 0f;
         isTimerRunning = true;
 
-        // 무결점 판정이 끝났다면 메인 웨이브 마스터 루프 코루틴 격발
         if (uniqueWaveIDs.Count > 0)
             StartCoroutine(WaveMasterLoop());
     }
@@ -224,33 +231,30 @@ public class WaveManager : MonoBehaviour
     }
 
     /// <summary>
-    /// ★ [초정밀 보정 격발 엔진]: 다시하기 시 유니티 로딩 꼬임으로 인한 NullReferenceException 에러 완전 사멸선
+    /// ★ [초정밀 보정 격발 엔진]: 스테이지 1, 2, 3 웨이포인트 주소 유실 및 널 에러 완전 방어선
     /// </summary>
     IEnumerator SpawnSequence(WaveData wave)
     {
+        // GameManager의 스테이지 ID를 최우선 기준으로 삼고, 보조로 씬 이름 검사
+        int stageID = (GameManager.instance != null) ? GameManager.instance.currentStageID : 40000;
         string sceneName = SceneManager.GetActiveScene().name;
-        bool isStage2 = sceneName.Contains("Stage 2");
 
-        // Stage 2는 Waypoints_Stage2, 나머지는 Waypoints 대기
+        bool isStage2 = (stageID == 40001) || sceneName.Contains("Stage 2") || sceneName.Contains("Stage2");
+
+        // ── 1. 스테이지별 웨이포인트 시스템 안전 서치 및 폴백 바인딩 ──
         if (isStage2)
         {
             while (Waypoints_Stage2.Instance == null)
             {
-                Debug.LogWarning("<color=orange><b>[WaveManager]</b></color> 씬의 Waypoints 주소 대기 중... 준비될 때까지 스폰 연산을 대기합니다.");
                 yield return new WaitForSeconds(0.05f);
             }
         }
         else
         {
+            // 스테이지 1 및 스테이지 3 공통 (Waypoints 싱글톤 대기 및 자동 복구)
             while (Waypoints.Instance == null && FindFirstObjectByType<Waypoints>() == null)
             {
-                Debug.LogWarning("<color=orange><b>[WaveManager]</b></color> 씬의 Waypoints 주소 대기 중... 준비될 때까지 스폰 연산을 대기합니다.");
                 yield return new WaitForSeconds(0.05f);
-            }
-
-            if (Waypoints.Instance == null)
-            {
-                yield return null;
             }
 
             if (Waypoints.Instance == null)
@@ -272,14 +276,21 @@ public class WaveManager : MonoBehaviour
 
         int pathIndex = wave.ENM_SPP > 0 ? wave.ENM_SPP - 1 : wave.Wave_Type - 1;
 
+        // ── 2. 스테이지별 실제 스폰 함수 격발 (스테이지 2와 1/3로 깔끔하게 통합) ──
         for (int i = 0; i < wave.Enemy_Count; i++)
         {
             if (GameManager.instance != null && GameManager.instance.isGameOver) yield break;
 
-            if (isStage2 && Waypoints_Stage2.Instance != null)
-                Waypoints_Stage2.Instance.SpawnEnemy(wave.Enemy_ID, pathIndex);
-            else if (Waypoints.Instance != null)
-                Waypoints.Instance.SpawnEnemy(wave.Enemy_ID, pathIndex);
+            if (isStage2)
+            {
+                if (Waypoints_Stage2.Instance != null)
+                    Waypoints_Stage2.Instance.SpawnEnemy(wave.Enemy_ID, pathIndex);
+            }
+            else
+            {
+                if (Waypoints.Instance != null)
+                    Waypoints.Instance.SpawnEnemy(wave.Enemy_ID, pathIndex);
+            }
 
             if (i < wave.Enemy_Count - 1)
                 yield return new WaitForSeconds(wave.Spawn_Interval);

@@ -51,37 +51,29 @@ public class GameManager : MonoBehaviour
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        // 씬 이름 검사 방어선 구축
         if (scene.name.StartsWith("Stage") || scene.name.Contains("Stage"))
         {
             isGameOver = false;
             Time.timeScale = 1f;
 
-            // ★ [버그 완치 핵심 방어선]: 꺼져 있는(Deactive) UI 패널까지 하이러키 최하단까지 뒤져서 무조건 찾아냅니다.
+            // 1. 결과 UI 선행 바인딩
             FindResultScreensSecure();
 
-            // 데이터 정산 다이렉트 실행
+            // 2. 스테이지 데이터 및 ID 즉시 확정
             InitializeStageDirect(scene.name);
         }
     }
 
-    /// <summary>
-    /// ★ [비활성화 UI 무조건 추적 스캐너]
-    /// 유니티에서 꺼진 채로 시작하는 DefeatScreen과 VictoryScreen 오브젝트를 강제로 찾아내 바인딩합니다.
-    /// </summary>
     void FindResultScreensSecure()
     {
-        // 1. 단순 Find로 먼저 시도
         gameOverUI = GameObject.Find("DefeatScreen");
         stageClearUI = GameObject.Find("VictoryScreen");
 
-        // 2. 만약 꺼져 있어서 못 찾았다면, 씬에 깔려있는 모든 최상위 캔버스/오브젝트들을 뒤져서 수색합니다.
         if (gameOverUI == null || stageClearUI == null)
         {
             Transform[] allObjects = Resources.FindObjectsOfTypeAll<Transform>();
             foreach (Transform t in allObjects)
             {
-                // 오브젝트가 씬에 실제로 존재하는 실물인지 검증
                 if (t.gameObject.scene.name == null) continue;
 
                 if (gameOverUI == null && t.name == "DefeatScreen")
@@ -93,53 +85,61 @@ public class GameManager : MonoBehaviour
                     stageClearUI = t.gameObject;
                 }
 
-                // 두 개 다 찾았으면 조기 종료
                 if (gameOverUI != null && stageClearUI != null) break;
             }
         }
-
-        // 디버그 로그로 바인딩 상태 확인용 안전장치
-        if (gameOverUI == null) Debug.LogError("<color=red><b>[GameManager]</b></color> DefeatScreen 오브젝트를 하이러키에서 찾을 수 없습니다! 이름을 확인하세요.");
-        if (stageClearUI == null) Debug.LogError("<color=red><b>[GameManager]</b></color> VictoryScreen 오브젝트를 하이러키에서 찾을 수 없습니다! 이름을 확인하세요.");
     }
 
-    /// <summary>
-    /// ★ [다시하기 전용 다이렉트 안전 리셋 엔진]
-    /// </summary>
     public void InitializeStageDirect(string loadedSceneName)
     {
-        if (DataManager.instance == null) return;
-
         Time.timeScale = 1f;
         isGameOver = false;
 
-        // 주소가 확실히 잡힌 상태이므로 안전하게 꺼줍니다.
         if (gameOverUI != null) gameOverUI.SetActive(false);
         if (stageClearUI != null) stageClearUI.SetActive(false);
 
-        currentStageID = loadedSceneName.Contains("Stage 2") ? 40001
-                       : loadedSceneName.Contains("Stage 3") ? 40002
-                       : 40000;
+        // ★ [강화된 정밀 분기]: 씬 이름에 2나 3이 포함되어 있으면 공백/특수문자 무관하게 강제 매핑
+        if (loadedSceneName.Contains("2") || loadedSceneName.Contains("Stage2") || loadedSceneName.Contains("Stage 2"))
+            currentStageID = 40001;
+        else if (loadedSceneName.Contains("3") || loadedSceneName.Contains("Stage3") || loadedSceneName.Contains("Stage 3"))
+            currentStageID = 40002;
+        else
+            currentStageID = 40000;
 
-        StageData stageData = DataManager.instance.stageTable.Find(x => x.ID == currentStageID);
-        if (stageData != null)
+        if (DataManager.instance != null && DataManager.instance.stageTable != null)
         {
-            maxBaseHP = stageData.Start_HP;
-            totalWaves = stageData.Total_Waves;
+            StageData stageData = DataManager.instance.stageTable.Find(x => x.ID == currentStageID);
+            if (stageData != null)
+            {
+                maxBaseHP = stageData.Start_HP;
+                totalWaves = stageData.Total_Waves;
+                currentBaseHP = maxBaseHP;
+                currentWaveIndex = 0;
+                currentWaveID = 0;
 
-            currentBaseHP = maxBaseHP;
-            currentWaveIndex = 0;
-            currentWaveID = 0;
-
-            Debug.Log($"<color=lime><b>[GameManager 리셋 완수]</b></color> HP: {currentBaseHP} | StageID: {currentStageID}");
+                Debug.Log($"<color=lime><b>[GameManager]</b></color> 스테이지 로드 완료! ID: {currentStageID} | HP: {currentBaseHP} | 총 웨이브: {totalWaves}");
+            }
+            else
+            {
+                SetDefaultStageData();
+            }
         }
         else
         {
-            maxBaseHP = 100; currentBaseHP = 100; totalWaves = 6;
-            currentWaveIndex = 0; currentWaveID = 0;
+            SetDefaultStageData();
         }
 
         if (MoneyManager.instance != null) MoneyManager.instance.ResetMoney();
+    }
+
+    void SetDefaultStageData()
+    {
+        maxBaseHP = 100;
+        currentBaseHP = 100;
+        totalWaves = 6;
+        currentWaveIndex = 0;
+        currentWaveID = 0;
+        Debug.LogWarning($"<color=orange><b>[GameManager 경고]</b></color> 엑셀 StageTable을 찾지 못해 기본값으로 세팅됩니다. StageID: {currentStageID}");
     }
 
     public void ResetGameManager()
@@ -154,14 +154,12 @@ public class GameManager : MonoBehaviour
         if (isGameOver) return;
         currentBaseHP = Mathf.Max(0, currentBaseHP - damage);
 
-        // 피격 이펙트 재생
         if (baseDamageEffect != null && baseTowerTransform != null)
         {
             GameObject effect = Instantiate(baseDamageEffect, baseTowerTransform.position, Quaternion.identity);
             Destroy(effect, 2f);
         }
 
-        // 피격 사운드 재생
         SFXManager.Instance?.PlayBaseDamageSFX();
 
         if (currentBaseHP <= 0) TriggerGameOver();
@@ -172,15 +170,12 @@ public class GameManager : MonoBehaviour
         isGameOver = true;
         Time.timeScale = 0f;
 
-        // ★ [완치 확인]: 이제 무조건 주소가 할당되어 있으므로 DefeatScreen이 칼같이 켜집니다!
         if (gameOverUI != null)
         {
             gameOverUI.SetActive(true);
-            Debug.Log("<color=red><b>[GameManager]</b></color> 본진 파괴! DefeatScreen UI 활성화 완료.");
         }
         else
         {
-            // 만약에 대비한 하드코딩 방어 서치 격발 (2차 보험)
             FindResultScreensSecure();
             if (gameOverUI != null) gameOverUI.SetActive(true);
         }
@@ -195,7 +190,6 @@ public class GameManager : MonoBehaviour
         if (stageClearUI != null)
         {
             stageClearUI.SetActive(true);
-            Debug.Log("<color=cyan><b>[GameManager]</b></color> 스테이지 클리어! VictoryScreen UI 활성화 완료.");
         }
         else
         {

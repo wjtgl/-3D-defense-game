@@ -91,7 +91,9 @@ public class Enemy : MonoBehaviour
         if (evoData == null) yield break;
 
         yield return new WaitForSeconds(evoData.Trigger_Time);
+
         MonsterMovement movement = GetComponent<MonsterMovement>();
+        MonsterMovement_Stage2 movementStage2 = GetComponent<MonsterMovement_Stage2>();
 
         while (!isDead)
         {
@@ -104,23 +106,56 @@ public class Enemy : MonoBehaviour
                         Vector3 dashStartPos = transform.position;
                         Quaternion dashStartRot = transform.rotation;
                         float savedHP = this.health;
+
                         if (movement != null) movement.TriggerDash(4.5f, 0.4f);
+                        else if (movementStage2 != null) movementStage2.TriggerDash(4.5f, 0.4f);
+
                         this.health = Mathf.Min(this.maxHealth, this.maxHealth * (evoData.Param_2 > 0f ? evoData.Param_2 : 1f));
 
                         if (!isMinionSpawned && evoData.Spawn_Enemy_ID > 0 && evoData.Spawn_Count > 0)
                         {
                             isMinionSpawned = true;
-                            Waypoints waveSystem = FindFirstObjectByType<Waypoints>();
-                            GameObject prefab = Array.Find(waveSystem.enemyPrefabs, p => p.GetComponent<Enemy>().enemyID == evoData.Spawn_Enemy_ID);
-                            if (prefab != null)
+
+                            // 현재 씬이 스테이지 2인지 정밀 판별
+                            string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+                            bool isStage2Scene = sceneName.Contains("Stage 2") || sceneName.Contains("Stage2");
+
+                            if (isStage2Scene)
                             {
-                                for (int i = 0; i < evoData.Spawn_Count; i++)
+                                Waypoints_Stage2 waveSystem2 = FindFirstObjectByType<Waypoints_Stage2>();
+                                if (waveSystem2 != null && waveSystem2.enemyPrefabs != null)
                                 {
-                                    GameObject child = Instantiate(prefab, dashStartPos, dashStartRot);
-                                    Enemy cEnemy = child.GetComponent<Enemy>();
-                                    if (cEnemy != null) { cEnemy.enemyID = evoData.Spawn_Enemy_ID; cEnemy.hasEvolved = true; cEnemy.health = savedHP; }
-                                    MonsterMovement childMove = child.GetComponent<MonsterMovement>();
-                                    if (childMove != null) childMove.pathIndex = (movement != null) ? movement.pathIndex : 0;
+                                    GameObject prefab = Array.Find(waveSystem2.enemyPrefabs, p => p.GetComponent<Enemy>().enemyID == evoData.Spawn_Enemy_ID);
+                                    if (prefab != null)
+                                    {
+                                        for (int i = 0; i < evoData.Spawn_Count; i++)
+                                        {
+                                            GameObject child = Instantiate(prefab, dashStartPos, dashStartRot);
+                                            Enemy cEnemy = child.GetComponent<Enemy>();
+                                            if (cEnemy != null) { cEnemy.enemyID = evoData.Spawn_Enemy_ID; cEnemy.hasEvolved = true; cEnemy.health = savedHP; }
+                                            MonsterMovement_Stage2 childMove = child.GetComponent<MonsterMovement_Stage2>();
+                                            if (childMove != null) childMove.pathIndex = (movementStage2 != null) ? movementStage2.pathIndex : 0;
+                                        }
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                Waypoints waveSystem = FindFirstObjectByType<Waypoints>();
+                                if (waveSystem != null && waveSystem.enemyPrefabs != null)
+                                {
+                                    GameObject prefab = Array.Find(waveSystem.enemyPrefabs, p => p.GetComponent<Enemy>().enemyID == evoData.Spawn_Enemy_ID);
+                                    if (prefab != null)
+                                    {
+                                        for (int i = 0; i < evoData.Spawn_Count; i++)
+                                        {
+                                            GameObject child = Instantiate(prefab, dashStartPos, dashStartRot);
+                                            Enemy cEnemy = child.GetComponent<Enemy>();
+                                            if (cEnemy != null) { cEnemy.enemyID = evoData.Spawn_Enemy_ID; cEnemy.hasEvolved = true; cEnemy.health = savedHP; }
+                                            MonsterMovement childMove = child.GetComponent<MonsterMovement>();
+                                            if (childMove != null) childMove.pathIndex = (movement != null) ? movement.pathIndex : 0;
+                                        }
+                                    }
                                 }
                             }
                         }

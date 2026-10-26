@@ -5,12 +5,17 @@ using UnityEngine.AI;
 [RequireComponent(typeof(NavMeshAgent))]
 public class MonsterMovement : MonoBehaviour
 {
+    [Header("경로 설정 (노선 분리용)")]
     public int pathIndex = 0;
+
     private NavMeshAgent agent;
     private Enemy enemyStats;
     private bool hasFinished = false;
+    private float spawnTime;
 
-    // ★ 대시 기능 추가 (에러 해결 핵심)
+    private Transform[] currentPath;
+    private int currentIndex = 0;
+
     private bool isDashing = false;
     private float dashMultiplier = 1.0f;
 
@@ -25,40 +30,72 @@ public class MonsterMovement : MonoBehaviour
             agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
             agent.enabled = false;
             agent.updatePosition = true;
-            agent.updateRotation = false; // 회전은 코드로 제어
         }
     }
 
-    void Start() => StartCoroutine(SafeSpawnAndStartRoutine());
-
-    IEnumerator SafeSpawnAndStartRoutine()
+    void Start()
     {
-        Transform[] rawPath = (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
-        if (rawPath == null || rawPath.Length == 0) yield break;
-        transform.position = new Vector3(rawPath[0].position.x, transform.position.y, rawPath[0].position.z);
+        spawnTime = Time.time;
+        StartCoroutine(InitAndMoveRoutine());
+    }
+
+    IEnumerator InitAndMoveRoutine()
+    {
+        currentPath = (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
+        if (currentPath == null || currentPath.Length == 0) yield break;
+
+        Vector3 spawnPos = currentPath[0].position;
+        transform.position = new Vector3(spawnPos.x, transform.position.y, spawnPos.z);
+
+        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
+        {
+            transform.position = hit.position;
+        }
+
         agent.enabled = true;
         yield return new WaitForEndOfFrame();
 
-        for (int i = 1; i < rawPath.Length; i++)
+        if (agent.isOnNavMesh)
         {
-            if (rawPath[i] == null) continue;
-            agent.SetDestination(rawPath[i].position);
-            while (agent.pathPending) yield return null;
-            while (agent.enabled && agent.remainingDistance > 0.5f) yield return null;
+            agent.Warp(transform.position);
         }
-        OnReachGoal();
+
+        currentIndex = 1;
+        MoveToNextWaypoint();
+    }
+
+    void MoveToNextWaypoint()
+    {
+        if (currentPath == null || currentIndex >= currentPath.Length) return;
+
+        if (currentPath[currentIndex] != null && agent.enabled && agent.isOnNavMesh)
+        {
+            agent.SetDestination(currentPath[currentIndex].position);
+        }
     }
 
     void Update()
     {
-        if (hasFinished || !agent.enabled || !agent.isOnNavMesh) return;
+        if (hasFinished || agent == null || !agent.enabled || !agent.isOnNavMesh) return;
 
-        float baseSpeed = enemyStats.GetCurrentSpeed();
+        float baseSpeed = enemyStats != null ? enemyStats.GetCurrentSpeed() : 3.5f;
         agent.speed = isDashing ? baseSpeed * dashMultiplier : baseSpeed;
         agent.acceleration = 50f;
         agent.angularSpeed = 360f;
 
-        // 회전만 부드럽게 처리, 위치 보정은 NavMesh에 맡김
+        if (!agent.pathPending && agent.remainingDistance <= 0.5f)
+        {
+            currentIndex++;
+            if (currentPath != null && currentIndex < currentPath.Length)
+            {
+                MoveToNextWaypoint();
+            }
+            else
+            {
+                OnReachGoal();
+            }
+        }
+
         if (agent.hasPath)
         {
             Vector3 vel = agent.desiredVelocity;
@@ -70,7 +107,6 @@ public class MonsterMovement : MonoBehaviour
         }
     }
 
-    // ★ [에러 해결]: Enemy.cs에서 호출하는 함수 정의
     public void TriggerDash(float multiplier, float duration)
     {
         if (isDashing) return;
@@ -86,10 +122,14 @@ public class MonsterMovement : MonoBehaviour
         dashMultiplier = 1.0f;
     }
 
-    private void OnTriggerEnter(Collider other) { if (other.CompareTag("Goal")) OnReachGoal(); }
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.CompareTag("Goal")) OnReachGoal();
+    }
 
     public void OnReachGoal()
     {
+        if (Time.time - spawnTime < 1.0f) return;
         if (enemyStats != null && enemyStats.IsDeadCheck()) return;
         if (hasFinished) return;
 
