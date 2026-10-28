@@ -4,7 +4,7 @@
 PlayerSettings:
   m_ObjectHideFlags: 0
   serializedVersion: 28
-  productGUID: 4779bab31b3e63342945b902be0a9863
+  productGUID: cf0bd7a139f58f94db89fe647363c09d
   AndroidProfiler: 0
   AndroidFilterTouchesWhenObscured: 0
   AndroidEnableSustainedPerformanceMode: 0
@@ -13,7 +13,7 @@ PlayerSettings:
   useOnDemandResources: 0
   accelerometerFrequency: 60
   companyName: DefaultCompany
-  productName: 3d
+  productName: 3D Tower Defense
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
   m_SplashScreenBackgroundColor: {r: 0.13725491, g: 0.12156863, b: 0.1254902, a: 1}
@@ -847,14 +847,14 @@ PlayerSettings:
   editorAssembliesCompatibilityLevel: 1
   m_RenderingPath: 1
   m_MobileRenderingPath: 1
-  metroPackageName: 3d
+  metroPackageName: 3D Tower Defense
   metroPackageVersion: 
   metroCertificatePath: 
   metroCertificatePassword: 
   metroCertificateSubject: 
   metroCertificateIssuer: 
   metroCertificateNotAfter: 0000000000000000
-  metroApplicationDescription: 3d
+  metroApplicationDescription: 3D Tower Defense
   wsaImages: {}
   metroTileShortName: 
   metroTileShowName: 0
@@ -925,10 +925,10 @@ PlayerSettings:
   captureStartupLogs: {}
   activeInputHandler: 2
   windowsGamepadBackendHint: 0
-  cloudProjectId: d37724fc-5bd0-4671-8780-b65b344faf0e
+  cloudProjectId: ecf91348-6ef6-4b53-a451-977aab13e468
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
-  projectName: 3d
+  projectName: 3D Tower Defense 2026-10-23_00-24-53
   organizationId: alznalsn
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0

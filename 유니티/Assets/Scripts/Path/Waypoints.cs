@@ -96,17 +96,36 @@ public class Waypoints : MonoBehaviour
             return;
         }
 
+        // 기본값: 첫 번째 웨이포인트 위치
         Vector3 spawnPos = targetPath[0].position;
+        string spawnSource = "첫 번째 웨이포인트 (targetPath[0])";
 
+        // 스폰 포인트가 명시되어 있고 유효한 경우 사용
         if (spawnPoints != null && spawnPoints.Length > clampedPath && spawnPoints[clampedPath] != null)
         {
-            spawnPos = spawnPoints[clampedPath].position;
+            // 실수로 웨이포인트 그룹(부모) 자체를 스폰 포인트로 넣었을 때의 예외 방어
+            if (spawnPoints[clampedPath] == leftWayPoints || spawnPoints[clampedPath] == rightWayPoints)
+            {
+                Debug.LogWarning($"<color=orange><b>[Waypoints 경고]</b></color> SpawnPoints[{clampedPath}]에 웨이포인트 그룹이 지정되어 있습니다! 대신 첫 번째 웨이포인트 위치를 사용합니다.");
+            }
+            else
+            {
+                spawnPos = spawnPoints[clampedPath].position;
+                spawnSource = $"지정된 스폰 오브젝트 [{spawnPoints[clampedPath].name}]";
+            }
         }
 
+        // NavMesh 샘플링으로 정확한 바닥 위치 보정
         if (NavMesh.SamplePosition(spawnPos, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
         {
-            spawnPos = new Vector3(hit.position.x, hit.position.y, hit.position.z);
+            spawnPos = hit.position;
         }
+        else
+        {
+            Debug.LogWarning($"<color=orange><b>[Waypoints 경고]</b></color> NavMesh.SamplePosition 실패! 지정된 스폰 위치 근처에 NavMesh가 없습니다.");
+        }
+
+        Debug.Log($"<color=cyan><b>[Waypoints 스폰]</b></color> ID: {enemyID} | 노선: {clampedPath} | 출처: {spawnSource} | 최종 좌표: {spawnPos}");
 
         GameObject enemyObj = Instantiate(targetPrefab, spawnPos, Quaternion.identity);
 

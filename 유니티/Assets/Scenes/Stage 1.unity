@@ -10141,11 +10141,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c90dd14189e9fe34c92d00a00332965b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Waypoints
-  leftWayPoints: {fileID: 0}
-  rightWayPoints: {fileID: 0}
+  leftWayPoints: {fileID: 445536035}
+  rightWayPoints: {fileID: 43371904}
   spawnPoints:
-  - {fileID: 0}
-  - {fileID: 43371904}
+  - {fileID: 535424298}
+  - {fileID: 2144576226}
   enemyPrefabs:
   - {fileID: 5022143382020224990, guid: 78f496d9a3383c34a8e259e8139d5276, type: 3}
   - {fileID: 8222746300921632755, guid: 5735fe9fccfe0f34fa6d9b33f37c845e, type: 3}

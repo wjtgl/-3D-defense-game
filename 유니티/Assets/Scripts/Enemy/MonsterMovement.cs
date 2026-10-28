@@ -41,8 +41,14 @@ public class MonsterMovement : MonoBehaviour
 
     IEnumerator InitAndMoveRoutine()
     {
-        currentPath = (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
-        if (currentPath == null || currentPath.Length == 0) yield break;
+        // ★ [스테이지 통합 경로 할당 시스템]: 스테이지 2만 전용 배열 쓰고, 1과 3은 공용 Waypoints 사용
+        currentPath = GetCurrentPath();
+
+        if (currentPath == null || currentPath.Length == 0)
+        {
+            Debug.LogError($"<color=red><b>[MonsterMovement 에러]</b></color> 몬스터의 이동 경로(currentPath)가 비어있습니다! pathIndex: {pathIndex}");
+            yield break;
+        }
 
         Vector3 spawnPos = currentPath[0].position;
         transform.position = new Vector3(spawnPos.x, transform.position.y, spawnPos.z);
@@ -62,6 +68,27 @@ public class MonsterMovement : MonoBehaviour
 
         currentIndex = 1;
         MoveToNextWaypoint();
+    }
+
+    Transform[] GetCurrentPath()
+    {
+        // 1. 스테이지 2인 경우 (4개 노선)
+        if (Waypoints_Stage2.Instance != null)
+        {
+            switch (pathIndex)
+            {
+                case 0: return Waypoints_Stage2.path1Points;
+                case 1: return Waypoints_Stage2.path2Points;
+                case 2: return Waypoints_Stage2.path3Points;
+                case 3: return Waypoints_Stage2.path4Points;
+                default: return Waypoints_Stage2.path1Points;
+            }
+        }
+        // 2. 스테이지 1 및 스테이지 3인 경우 (기본 Waypoints 공유)
+        else
+        {
+            return (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
+        }
     }
 
     void MoveToNextWaypoint()
