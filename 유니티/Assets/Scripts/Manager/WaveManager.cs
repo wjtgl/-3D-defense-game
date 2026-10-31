@@ -26,11 +26,22 @@ public class WaveManager : MonoBehaviour
 
     void Awake()
     {
-        Instance = this;
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else
+        {
+            Destroy(gameObject);
+            return;
+        }
     }
 
     void Start()
     {
+        StopAllCoroutines();
+        isTimerRunning = false;
+
         if (stageClearUI == null)
         {
             stageClearUI = GameObject.Find("VictoryScreen");
@@ -43,7 +54,12 @@ public class WaveManager : MonoBehaviour
 
         if (hpBarUI == null) hpBarUI = FindFirstObjectByType<BaseHPBarUI>();
 
-        Invoke("StartWaveSystem", 0.25f);
+        if (GameManager.instance != null)
+        {
+            GameManager.instance.isGameOver = false;
+        }
+
+        Invoke("StartWaveSystem", 0.3f);
     }
 
     void Update()
@@ -63,21 +79,28 @@ public class WaveManager : MonoBehaviour
         if (waveSkipButtonObject != null) waveSkipButtonObject.SetActive(false);
 
         string sceneName = SceneManager.GetActiveScene().name;
-        int stageID = GameManager.instance.currentStageID;
+        int stageID = 40000;
 
-        if (stageID <= 0)
+        if (sceneName.Equals("Stage 3") || sceneName.Contains("Stage 3") || sceneName.Contains("Stage3"))
         {
-            stageID = (sceneName.Contains("Stage 2") || sceneName.Contains("Stage2")) ? 40001
-                    : (sceneName.Contains("Stage 3") || sceneName.Contains("Stage3")) ? 40002
-                    : 40000;
-            GameManager.instance.currentStageID = stageID;
+            stageID = 40002;
         }
+        else if (sceneName.Equals("Stage 2") || sceneName.Contains("Stage 2") || sceneName.Contains("Stage2"))
+        {
+            stageID = 40001;
+        }
+        else
+        {
+            stageID = 40000;
+        }
+
+        GameManager.instance.currentStageID = stageID;
 
         myStageWaves = DataManager.instance.waveTable.FindAll(x => x.Stage_ID == stageID);
 
         if (myStageWaves == null || myStageWaves.Count == 0)
         {
-            Debug.LogError($"<color=red><b>[WaveManager]</b></color> 스테이지 ID ({stageID})에 해당하는 웨이브 데이터가 없습니다! 엑셀의 Stage_ID를 확인하세요.");
+            Debug.LogError($"<color=red><b>[WaveManager]</b></color> 스테이지 ID ({stageID})에 해당하는 웨이브 데이터가 없습니다!");
             return;
         }
 
@@ -94,14 +117,34 @@ public class WaveManager : MonoBehaviour
         ElapsedTime = 0f;
         isTimerRunning = true;
 
+        Debug.Log($"<color=cyan><b>[WaveManager]</b></color> 스테이지 ID {stageID} (씬: {sceneName}) 웨이브 데이터 로드 성공! 총 웨이브: {uniqueWaveIDs.Count}");
+
         if (uniqueWaveIDs.Count > 0)
-            StartCoroutine(WaveMasterLoop());
+            StartCoroutine(ReadyAndStartWaveLoop());
+    }
+
+    IEnumerator ReadyAndStartWaveLoop()
+    {
+        float prepTimer = 2.5f;
+
+        while (prepTimer > 0f)
+        {
+            if (GameManager.instance != null && GameManager.instance.isGameOver) yield break;
+
+            if (hpBarUI != null)
+                hpBarUI.SetTimer(prepTimer);
+
+            prepTimer -= Time.deltaTime;
+            yield return null;
+        }
+
+        if (hpBarUI != null) hpBarUI.SetTimer(0f);
+
+        StartCoroutine(WaveMasterLoop());
     }
 
     IEnumerator WaveMasterLoop()
     {
-        yield return new WaitForSeconds(1f);
-
         for (int w = 0; w < uniqueWaveIDs.Count; w++)
         {
             if (GameManager.instance.isGameOver) yield break;
@@ -210,53 +253,39 @@ public class WaveManager : MonoBehaviour
 
     IEnumerator SpawnSequence(WaveData wave)
     {
-        int stageID = (GameManager.instance != null) ? GameManager.instance.currentStageID : 40000;
         string sceneName = SceneManager.GetActiveScene().name;
+        float waitTime = 0f;
 
-        bool isStage2 = (stageID == 40001) || sceneName.Contains("Stage 2") || sceneName.Contains("Stage2");
-
-        // ── 1. 스테이지별 웨이포인트 시스템 안전 서치 및 바인딩 (스테이지 1, 3은 공용 Waypoints 사용) ──
-        if (isStage2)
+        // ── 1. 현재 씬에 가동 중인 웨이포인트 시스템 탐색 ──
+        while (Waypoints_Stage2.Instance == null && Waypoints.Instance == null &&
+               FindFirstObjectByType<Waypoints_Stage2>() == null && FindFirstObjectByType<Waypoints>() == null)
         {
-            while (Waypoints_Stage2.Instance == null)
+            waitTime += 0.05f;
+            if (waitTime > 3f)
             {
-                yield return new WaitForSeconds(0.05f);
+                Debug.LogError($"<color=red><b>[WaveManager 오류]</b></color> 씬({sceneName})에서 유효한 웨이포인트 스크립트를 찾지 못했습니다!");
+                yield break;
             }
-        }
-        else
-        {
-            while (Waypoints.Instance == null && FindFirstObjectByType<Waypoints>() == null)
-            {
-                yield return new WaitForSeconds(0.05f);
-            }
-
-            if (Waypoints.Instance == null)
-            {
-                Waypoints wpFallback = FindFirstObjectByType<Waypoints>();
-                if (wpFallback != null)
-                {
-                    wpFallback.ForceResetInstance();
-                    yield return null;
-                }
-            }
+            yield return new WaitForSeconds(0.05f);
         }
 
         int pathIndex = wave.ENM_SPP > 0 ? wave.ENM_SPP - 1 : wave.Wave_Type - 1;
 
-        // ── 2. 스테이지별 실제 스폰 함수 격발 ──
+        // ── 2. 스마트 자동 탐색 기반 스폰 (Waypoints_Stage2 1순위, 없으면 Waypoints 자동 전환) ──
         for (int i = 0; i < wave.Enemy_Count; i++)
         {
             if (GameManager.instance != null && GameManager.instance.isGameOver) yield break;
 
-            if (isStage2)
+            Waypoints_Stage2 wp2 = Waypoints_Stage2.Instance ?? FindFirstObjectByType<Waypoints_Stage2>();
+            Waypoints wp1 = Waypoints.Instance ?? FindFirstObjectByType<Waypoints>();
+
+            if (wp2 != null)
             {
-                if (Waypoints_Stage2.Instance != null)
-                    Waypoints_Stage2.Instance.SpawnEnemy(wave.Enemy_ID, pathIndex);
+                wp2.SpawnEnemy(wave.Enemy_ID, pathIndex);
             }
-            else
+            else if (wp1 != null)
             {
-                if (Waypoints.Instance != null)
-                    Waypoints.Instance.SpawnEnemy(wave.Enemy_ID, pathIndex);
+                wp1.SpawnEnemy(wave.Enemy_ID, pathIndex);
             }
 
             if (i < wave.Enemy_Count - 1)

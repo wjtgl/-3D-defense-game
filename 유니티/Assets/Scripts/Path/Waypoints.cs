@@ -20,6 +20,13 @@ public class Waypoints : MonoBehaviour
 
     void Awake()
     {
+        // 씬 전환 시 이전 씬에서 넘어온 구버전 잔존 인스턴스 자동 파괴 처리
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
         Instance = this;
         SetupPaths();
     }
@@ -81,10 +88,11 @@ public class Waypoints : MonoBehaviour
             return enemyComp != null && enemyComp.enemyID == enemyID;
         });
 
+        // ID 매칭 실패 시 0번 기본 프리팹으로 안전 대체 스폰
         if (targetPrefab == null)
         {
-            Debug.LogError($"<color=red><b>[Waypoints 에러]</b></color> 엑셀이 요구하는 enemyID ({enemyID})를 가진 적 프리팹을 카탈로그에서 찾지 못했습니다! 프리팹의 enemyID 값을 확인하세요.");
-            return;
+            Debug.LogWarning($"<color=orange><b>[Waypoints 경고]</b></color> 엑셀 요구 enemyID ({enemyID}) 프리팹이 카탈로그에 없어 0번 기본 프리팹으로 대체 스폰합니다.");
+            targetPrefab = enemyPrefabs[0];
         }
 
         int clampedPath = Mathf.Clamp(pathIdx, 0, 1);
@@ -96,17 +104,14 @@ public class Waypoints : MonoBehaviour
             return;
         }
 
-        // 기본값: 첫 번째 웨이포인트 위치
         Vector3 spawnPos = targetPath[0].position;
         string spawnSource = "첫 번째 웨이포인트 (targetPath[0])";
 
-        // 스폰 포인트가 명시되어 있고 유효한 경우 사용
         if (spawnPoints != null && spawnPoints.Length > clampedPath && spawnPoints[clampedPath] != null)
         {
-            // 실수로 웨이포인트 그룹(부모) 자체를 스폰 포인트로 넣었을 때의 예외 방어
             if (spawnPoints[clampedPath] == leftWayPoints || spawnPoints[clampedPath] == rightWayPoints)
             {
-                Debug.LogWarning($"<color=orange><b>[Waypoints 경고]</b></color> SpawnPoints[{clampedPath}]에 웨이포인트 그룹이 지정되어 있습니다! 대신 첫 번째 웨이포인트 위치를 사용합니다.");
+                Debug.LogWarning($"<color=orange><b>[Waypoints 경고]</b></color> SpawnPoints[{clampedPath}]에 웨이포인트 그룹이 지정되어 있어 첫 번째 웨이포인트 위치를 사용합니다.");
             }
             else
             {
@@ -115,14 +120,9 @@ public class Waypoints : MonoBehaviour
             }
         }
 
-        // NavMesh 샘플링으로 정확한 바닥 위치 보정
         if (NavMesh.SamplePosition(spawnPos, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
         {
             spawnPos = hit.position;
-        }
-        else
-        {
-            Debug.LogWarning($"<color=orange><b>[Waypoints 경고]</b></color> NavMesh.SamplePosition 실패! 지정된 스폰 위치 근처에 NavMesh가 없습니다.");
         }
 
         Debug.Log($"<color=cyan><b>[Waypoints 스폰]</b></color> ID: {enemyID} | 노선: {clampedPath} | 출처: {spawnSource} | 최종 좌표: {spawnPos}");

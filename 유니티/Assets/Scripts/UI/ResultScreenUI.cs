@@ -5,18 +5,15 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
 
-// 정의 : 승리/패배 결과 화면의 버튼 기능 및 기록 표시 스크립트
+// 정의 : 승리/패배 결과 화면의 버튼 기능(로딩 씬 연동 포함) 및 기록 표시 스크립트
 // VictoryScreen과 DefeatScreen 각각에 붙임
 public class ResultScreenUI : MonoBehaviour
 {
-    [Header("다음 스테이지 설정 (VictoryScreen 승리 화면 전용)")]
+    [Header("다음 스테이지 설정 (비워두면 씬 이름 기준으로 자동 이동)")]
     public string nextSceneName = "";
 
     [Header("스테이지 정보 텍스트")]
-    // Inspector에서 직접 텍스트를 설정 (예: SIGNAL GATE)
-    // 코드에서 덮어쓰지 않으므로 설정한 값이 그대로 유지됨
     public TextMeshProUGUI stageText;
-    // CSV Stage_Name 컬럼에서 가져온 스테이지 이름 표시용
     public TextMeshProUGUI stageTextInfo;
 
     [Header("기록 텍스트")]
@@ -32,9 +29,6 @@ public class ResultScreenUI : MonoBehaviour
         if (GameManager.instance == null) return;
 
         string sceneName = SceneManager.GetActiveScene().name;
-
-        // stageText는 Inspector에서 설정한 값 그대로 유지
-        // (씬 이름으로 덮어쓰지 않음)
 
         // CSV 테이블에서 현재 스테이지 이름 가져오기
         if (stageTextInfo != null && DataManager.instance != null)
@@ -56,7 +50,6 @@ public class ResultScreenUI : MonoBehaviour
         }
 
         // PlayerPrefs에서 최고 기록 불러오기
-        // 기록이 없으면 "--:--" 표시
         if (bestTimeText != null)
         {
             string key = $"BestTime_{sceneName}";
@@ -73,34 +66,66 @@ public class ResultScreenUI : MonoBehaviour
         return $"{m:00}:{s:00}";
     }
 
-    // ── 버튼 OnClick()에 연결 ──
+    // ── 버튼 OnClick()에 연결 (로딩 씬 연동 적용 완료) ──
 
-    // 다음 스테이지로 이동 (승리 화면 전용)
+    // 1. 다음 스테이지로 이동 (승리 화면 전용 - 자동 씬 이름 계산 탑재)
     public void OnClickNextStage()
     {
-        if (string.IsNullOrEmpty(nextSceneName)) return;
         Time.timeScale = 1f;
-        SceneManager.LoadScene(nextSceneName);
+
+        string targetScene = nextSceneName;
+
+        // ★ 인스펙터의 nextSceneName이 비어있을 경우 현재 씬 이름 기준으로 자동 판단
+        if (string.IsNullOrEmpty(targetScene))
+        {
+            string currentScene = SceneManager.GetActiveScene().name;
+
+            if (currentScene.Contains("Stage 1") || currentScene.Equals("Stage1"))
+            {
+                targetScene = "Stage 2";
+            }
+            else if (currentScene.Contains("Stage 2") || currentScene.Equals("Stage2"))
+            {
+                targetScene = "Stage 3";
+            }
+            else
+            {
+                targetScene = "Stage Select";
+            }
+        }
+
+        Debug.Log($"<color=cyan><b>[ResultScreenUI]</b></color> 다음 스테이지({targetScene})로 이동합니다.");
+        LoadSceneWithLoading(targetScene);
     }
 
-    // 현재 스테이지 다시하기
+    // 2. 현재 스테이지 다시하기
     public void OnClickRedo()
     {
         Debug.Log("<color=cyan><b>[다시하기 시작]</b></color>");
         Time.timeScale = 1f;
 
-        // GameManager 상태 초기화 후 씬 재로드
+        // GameManager 상태 초기화
         if (GameManager.instance != null) GameManager.instance.ResetGameManager();
         if (WaveManager.Instance != null) WaveManager.Instance.StopAllCoroutines();
 
         string currentSceneName = SceneManager.GetActiveScene().name;
-        SceneManager.LoadScene(currentSceneName);
+        LoadSceneWithLoading(currentSceneName);
     }
 
-    // Stage Select 화면으로 돌아가기
+    // 3. Stage Select 화면으로 돌아가기
     public void OnClickReturn()
     {
         Time.timeScale = 1f;
-        SceneManager.LoadScene("Stage Select");
+
+        LoadSceneWithLoading("Stage Select");
+    }
+
+    // 공통: 타겟 씬 이름을 PlayerPrefs에 저장한 뒤 로딩 씬("Loading scene")으로 진입
+    private void LoadSceneWithLoading(string targetSceneName)
+    {
+        PlayerPrefs.SetString("TargetScene", targetSceneName);
+        PlayerPrefs.Save();
+
+        SceneManager.LoadScene("Loading scene");
     }
 }

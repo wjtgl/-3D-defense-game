@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// 정의 : 게임의 핵심 라이프 상태, 스테이지 전역 변수 동기화 및 다시하기 씬 리로드 데이터 리셋 마스터 핸들러
+// 정의 : 게임의 핵심 라이프 상태, 스테이지 전역 변수 동기화 및 다시하기/씬 이동 시 데이터 리셋 마스터 핸들러
 public class GameManager : MonoBehaviour
 {
     public static GameManager instance;
@@ -46,20 +46,26 @@ public class GameManager : MonoBehaviour
 
     void OnDestroy()
     {
-        SceneManager.sceneLoaded -= OnSceneLoaded;
+        if (instance == this)
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+        }
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        // Stage 씬 진입 시 전역 상태 완전 초기화
         if (scene.name.StartsWith("Stage") || scene.name.Contains("Stage"))
         {
             isGameOver = false;
             Time.timeScale = 1f;
 
-            // 1. 결과 UI 선행 바인딩
+            // 1. 이전 씬 결과 UI 참조 초기화 후 새 씬 UI 바인딩
+            gameOverUI = null;
+            stageClearUI = null;
             FindResultScreensSecure();
 
-            // 2. 스테이지 데이터 및 ID 즉시 확정
+            // 2. 스테이지 데이터 및 ID 정밀 동기화
             InitializeStageDirect(scene.name);
         }
     }
@@ -98,11 +104,11 @@ public class GameManager : MonoBehaviour
         if (gameOverUI != null) gameOverUI.SetActive(false);
         if (stageClearUI != null) stageClearUI.SetActive(false);
 
-        // ★ [강화된 정밀 분기]: 씬 이름에 2나 3이 포함되어 있으면 공백/특수문자 무관하게 강제 매핑
-        if (loadedSceneName.Contains("2") || loadedSceneName.Contains("Stage2") || loadedSceneName.Contains("Stage 2"))
-            currentStageID = 40001;
-        else if (loadedSceneName.Contains("3") || loadedSceneName.Contains("Stage3") || loadedSceneName.Contains("Stage 3"))
+        // ★ [씬 이름 정밀 분기]: Stage 3, Stage 2, Stage 1 명확한 ID 부여
+        if (loadedSceneName.Equals("Stage 3") || loadedSceneName.Contains("Stage3") || loadedSceneName.Contains("Stage 3"))
             currentStageID = 40002;
+        else if (loadedSceneName.Equals("Stage 2") || loadedSceneName.Contains("Stage2") || loadedSceneName.Contains("Stage 2"))
+            currentStageID = 40001;
         else
             currentStageID = 40000;
 

@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 using System.Collections;
+using UnityEngine.SceneManagement;
 
 public class TowerInterface : MonoBehaviour
 {
@@ -45,6 +46,9 @@ public class TowerInterface : MonoBehaviour
     [Header("바깥 클릭 감지용 투명 버튼")]
     public Button backdropButton;
 
+    [Header("업그레이드 버튼 (UI 연동용)")]
+    public Button upgradeButton;
+
     private static readonly string[,] descTexts = new string[3, 3]
     {
         { "LVL 1 퍼지", "LVL 2 퍼지", "LVL 3 퍼지" },
@@ -56,18 +60,74 @@ public class TowerInterface : MonoBehaviour
 
     void Awake()
     {
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        if (gameObject.activeSelf)
+            gameObject.SetActive(false);
+    }
+
+    void OnEnable()
+    {
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        CloseUI();
+        // 씬이 바뀔 때 현재 씬에 새로 생성된 UI 컴포넌트 재바인딩
+        AutoRebind();
+    }
+
+    // 새 씬의 UI 컴포넌트 자동 탐색 및 연결
+    public void AutoRebind()
+    {
         Instance = this;
-        gameObject.SetActive(false);
+        currentTurret = null;
+
+        if (backdropButton == null)
+        {
+            GameObject btnObj = GameObject.Find("BackdropButton");
+            if (btnObj != null) backdropButton = btnObj.GetComponent<Button>();
+        }
+
+        if (backdropButton != null)
+        {
+            backdropButton.onClick.RemoveAllListeners();
+            backdropButton.onClick.AddListener(CloseUI);
+        }
+
+        if (upgradeButton == null)
+        {
+            GameObject upBtnObj = GameObject.Find("UpgradeButton");
+            if (upBtnObj != null) upgradeButton = upBtnObj.GetComponent<Button>();
+        }
+
+        if (upgradeButton != null)
+        {
+            upgradeButton.onClick.RemoveAllListeners();
+            upgradeButton.onClick.AddListener(OnClick_Upgrade);
+        }
+
+        if (gameObject.activeSelf)
+            gameObject.SetActive(false);
     }
 
     void Start()
     {
-        // 복사한 Backdrop 버튼에 CloseUI 연결
-        if (backdropButton != null)
-        {
-            backdropButton.interactable = false;
-            backdropButton.onClick.AddListener(CloseUI);
-        }
+        AutoRebind();
     }
 
     public void OpenUI(Turret turret)
@@ -80,7 +140,6 @@ public class TowerInterface : MonoBehaviour
         RefreshUI();
         gameObject.SetActive(true);
 
-        // 열자마자 닫히는 버그 방지 (TowerPlaceUI와 동일 방식)
         if (backdropButton != null)
         {
             backdropButton.interactable = false;
@@ -100,10 +159,31 @@ public class TowerInterface : MonoBehaviour
     {
         currentTurret?.Deselect();
         currentTurret = null;
-        gameObject.SetActive(false);
+        if (gameObject != null && gameObject.activeSelf)
+            gameObject.SetActive(false);
 
         if (backdropButton != null)
             backdropButton.interactable = false;
+    }
+
+    public void OnClick_Upgrade()
+    {
+        if (currentTurret == null) return;
+
+        if (TurretControlSystem.instance != null)
+        {
+            TurretControlSystem.instance.UpgradeStepByStep();
+        }
+
+        RefreshUI();
+    }
+
+    public void OnClick_Sell()
+    {
+        if (TurretControlSystem.instance != null)
+        {
+            TurretControlSystem.instance.SellSelected();
+        }
     }
 
     void RefreshUI()
@@ -111,11 +191,7 @@ public class TowerInterface : MonoBehaviour
         if (currentTurret == null || DataManager.instance == null) return;
 
         TowerData data = DataManager.instance.towerTable.Find(x => x.ID == currentTurret.towerID);
-        if (data == null)
-        {
-            Debug.LogWarning($"[TowerInterface] ID {currentTurret.towerID} 에 해당하는 타워 데이터 없음");
-            return;
-        }
+        if (data == null) return;
 
         if (damageText != null) damageText.text = data.Damage.ToString();
         if (attackSpeedText != null) attackSpeedText.text = data.Attack_Speed.ToString("F2");

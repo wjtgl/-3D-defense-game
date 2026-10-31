@@ -109,8 +109,6 @@ public class StageSelectManager : MonoBehaviour
     // ★ [버그 완전 해결] P키 치트 - 모든 스테이지 해제 및 흔들기 안전 종료
     void UnlockAllStages()
     {
-        // 오브젝트를 SetActive(false)로 끄기 전에, 활성화되어 도는 코루틴들을 강제 안전 정지시킵니다.
-        // 이 조치가 누락되면 비활성화된 오브젝트 참조 에러가 터집니다.
         if (shake2Coroutine != null)
         {
             StopCoroutine(shake2Coroutine);
@@ -127,7 +125,6 @@ public class StageSelectManager : MonoBehaviour
         stage2Unlocked = true;
         stage3Unlocked = true;
 
-        // 세이브 데이터에도 즉시 반영
         PlayerPrefs.SetInt("Stage2_Unlocked", 1);
         PlayerPrefs.SetInt("Stage3_Unlocked", 1);
         PlayerPrefs.Save();
@@ -136,7 +133,6 @@ public class StageSelectManager : MonoBehaviour
         Debug.Log("<color=yellow><b>[치트 마스터 가동]</b></color> 모든 스테이지가 안전하게 잠금 해제되었습니다.");
     }
 
-    // 스테이지 클리어 시스템 연동 대비 외부 인터페이스 함수
     public void OnStage1Cleared()
     {
         stage2Unlocked = true;
@@ -153,7 +149,6 @@ public class StageSelectManager : MonoBehaviour
         RefreshLockUI();
     }
 
-    // 스테이지 잠금 여부 반환
     public bool IsStageUnlocked(int stageIndex)
     {
         if (stageIndex == 1) return true;
@@ -184,7 +179,6 @@ public class StageSelectManager : MonoBehaviour
 
         if (!IsStageUnlocked(stageIndex))
         {
-            // 잠긴 카드 클릭 시 흔들기 이펙트 트리거
             ShakeLockIcon(stageIndex);
             return;
         }
@@ -224,9 +218,14 @@ public class StageSelectManager : MonoBehaviour
         // --- 4단계: 아래로 퇴장 ---
         yield return StartCoroutine(MoveToY(selectedPanel, exitBelowY, dropDuration, EaseType.EaseIn));
 
-        // --- 5단계: 씬 전환 (Waypoints.cs의 문자 파싱과 완벽 결합됨) ───
-        string sceneName = $"Stage {stageIndex}";
-        SceneManager.LoadScene(sceneName);
+        // --- 5단계: ★ [로딩 씬 연동 완료] 대상 씬 이름을 저장하고 로딩 씬 호출 ───
+        string targetSceneName = $"Stage {stageIndex}";
+
+        PlayerPrefs.SetString("TargetScene", targetSceneName);
+        PlayerPrefs.Save();
+
+        // 곧바로 스테이지로 안 가고 로딩 씬으로 이동하여 바 게이지 연출 실행
+        SceneManager.LoadScene("Loading scene");
     }
 
     enum EaseType { Linear, EaseIn, EaseOut }
@@ -286,7 +285,6 @@ public class StageSelectManager : MonoBehaviour
         }
     }
 
-    // 진짜 고유 원본 좌표(originPos)를 매개변수로 안전하게 받아서 흔들도록 안전 개조
     IEnumerator ShakeCoroutine(RectTransform icon, Vector2 originPos)
     {
         float elapsed = 0f;
@@ -319,7 +317,6 @@ public class StageSelectManager : MonoBehaviour
         return stage3Origin;
     }
 
-    // ★ [개발용 꿀기능] 테스트할 때 수동으로 잠금 상태 초기화하고 싶을 때 쓰는 치트용 함수
     [ContextMenu("Reset Save Data")]
     public void ResetSaveData()
     {

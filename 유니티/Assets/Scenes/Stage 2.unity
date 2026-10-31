@@ -1425,7 +1425,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 132577569}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1268374484}
+        m_TargetAssemblyTypeName: TowerInterface, Assembly-CSharp
+        m_MethodName: OnClick_Upgrade
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &132577569
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4562,7 +4574,6 @@ Transform:
   m_Children:
   - {fileID: 733484591}
   - {fileID: 216029370}
-  - {fileID: 1162904812}
   - {fileID: 821502410}
   - {fileID: 1773617502}
   - {fileID: 1622494752}
@@ -8518,7 +8529,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 939600907}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1268374484}
+        m_TargetAssemblyTypeName: TowerInterface, Assembly-CSharp
+        m_MethodName: OnClick_Sell
+        m_Mode: 1
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &939600907
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9259,6 +9282,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CheatManager
   goldAmount: 10000
+  hpChangeAmount: 10
+  attackMultiplier: 2
+  slowMultiplier: 0.5
 --- !u!4 &1003479213
 Transform:
   m_ObjectHideFlags: 0
@@ -10158,7 +10184,7 @@ Transform:
   m_Children:
   - {fileID: 445536035}
   - {fileID: 43371904}
-  m_Father: {fileID: 478148766}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!120 &1162904814
 LineRenderer:
@@ -11491,6 +11517,7 @@ MonoBehaviour:
   interruptLv2Desc: {fileID: 1905723215}
   interruptLv3Desc: {fileID: 1905723215}
   backdropButton: {fileID: 292439697}
+  upgradeButton: {fileID: 0}
 --- !u!1 &1271823808
 GameObject:
   m_ObjectHideFlags: 0
@@ -15049,7 +15076,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 058b58eadd471cd438f47ace0da913d0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResultScreenUI
-  nextSceneName: Stage 2
+  nextSceneName: Stage 3
   stageText: {fileID: 1950282892}
   stageTextInfo: {fileID: 339532066}
   clearTimeText: {fileID: 1583767309}
@@ -19196,7 +19223,7 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.6333333
+  m_VoxelSize: 0.16666667
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 88267c6737f997246aaf3fd6fe23fdbd, type: 2}
   m_BuildHeightMesh: 0
@@ -19940,7 +19967,7 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.6333333
+  m_VoxelSize: 0.16666667
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 5e672a447c54e0743a4f60c588627d24, type: 2}
   m_BuildHeightMesh: 0
@@ -20354,9 +20381,10 @@ SceneRoots:
   - {fileID: 1249179148}
   - {fileID: 774261982}
   - {fileID: 98258426}
+  - {fileID: 422007209}
+  - {fileID: 1162904812}
   - {fileID: 478148766}
   - {fileID: 5121865022135677040}
-  - {fileID: 422007209}
   - {fileID: 626561063}
   - {fileID: 1626601838}
   - {fileID: 10705765}

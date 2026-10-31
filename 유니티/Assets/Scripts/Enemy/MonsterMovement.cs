@@ -41,7 +41,7 @@ public class MonsterMovement : MonoBehaviour
 
     IEnumerator InitAndMoveRoutine()
     {
-        // ★ [스테이지 통합 경로 할당 시스템]: 스테이지 2만 전용 배열 쓰고, 1과 3은 공용 Waypoints 사용
+        // ★ [스테이지 통합 경로 할당 시스템]: 스테이지 1, 2 웨이포인트 자동 감지 (Stage 3 제거 완료)
         currentPath = GetCurrentPath();
 
         if (currentPath == null || currentPath.Length == 0)
@@ -70,6 +70,9 @@ public class MonsterMovement : MonoBehaviour
         MoveToNextWaypoint();
     }
 
+    /// <summary>
+    /// 현재 활성화된 스테이지 매니저를 감지하여 알맞은 노선 배열을 반환합니다.
+    /// </summary>
     Transform[] GetCurrentPath()
     {
         // 1. 스테이지 2인 경우 (4개 노선)
@@ -84,7 +87,7 @@ public class MonsterMovement : MonoBehaviour
                 default: return Waypoints_Stage2.path1Points;
             }
         }
-        // 2. 스테이지 1 및 스테이지 3인 경우 (기본 Waypoints 공유)
+        // 2. 스테이지 1인 경우 (기본 Waypoints)
         else
         {
             return (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;

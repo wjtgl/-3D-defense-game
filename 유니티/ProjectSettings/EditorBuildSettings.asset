@@ -12,6 +12,9 @@ EditorBuildSettings:
     path: Assets/Scenes/Stage Select.unity
     guid: 7f333af334d77374e9a8160d50111d94
   - enabled: 1
+    path: Assets/Scenes/Loading scene.unity
+    guid: 42bc547fd1d17c84692613ed9663e762
+  - enabled: 1
     path: Assets/Scenes/Stage 1.unity
     guid: cdbafde7438e43b4a9a67580b6a9c32f
   - enabled: 1

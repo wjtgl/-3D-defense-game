@@ -4,11 +4,11 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
-// 메인 화면 버튼 기능을 관리하는 스크립트
-// 빈 GameObject (예: UIManager)에 붙임
+// 메인 화면 및 스테이지 선택 버튼 기능을 관리하는 통합 스크립트
+// 빈 GameObject (예: UIManager)에 부착
 public class SceneLoader : MonoBehaviour
 {
-    // Start 버튼 → Stage Select 씬으로 이동
+    // Start 버튼 → Stage Select 씬으로 이동 (여기도 로딩 씬을 거치게 할 수도 있지만 바로 가려면 기존 유지)
     public void OnClickStart()
     {
         SceneManager.LoadScene("Stage Select");
@@ -49,7 +49,6 @@ public class SceneLoader : MonoBehaviour
         if (creditsPanel != null) creditsPanel.SetActive(false);
 
         // PlayerPrefs에서 저장된 볼륨 불러오기
-        // 저장된 값 없으면 기본값 1로 설정
         float savedBGM = PlayerPrefs.GetFloat("BGMVolume", 1f);
         float savedSFX = PlayerPrefs.GetFloat("SFXVolume", 1f);
 
@@ -61,7 +60,6 @@ public class SceneLoader : MonoBehaviour
     // 인덱스에 맞는 텍스트만 켜고 나머지는 끔
     private void SetStageText(int index)
     {
-        // 각각 null 체크 ? Stage Select 씬에서만 존재하는 오브젝트라 Main Menu에서 에러 방지
         if (stage1Text != null) stage1Text.SetActive(index == 0);
         if (stage2Text != null) stage2Text.SetActive(index == 1);
         if (stage3Text != null) stage3Text.SetActive(index == 2);
@@ -71,14 +69,23 @@ public class SceneLoader : MonoBehaviour
     public void OnHoverStage2() { SetStageText(1); }
     public void OnHoverStage3() { SetStageText(2); }
 
-    public void OnClickStage1() { SceneManager.LoadScene("Stage 1"); }
-    public void OnClickStage2() { SceneManager.LoadScene("Stage 2"); }
-    public void OnClickStage3() { SceneManager.LoadScene("Stage 3"); }
+    // ★ [수정]: 스테이지 클릭 시 곧바로 안 넘어가고, 로딩 씬("Loading scene")을 거쳐서 이동하도록 연동!
+    public void OnClickStage1() { LoadStageWithLoading("Stage 1"); }
+    public void OnClickStage2() { LoadStageWithLoading("Stage 2"); }
+    public void OnClickStage3() { LoadStageWithLoading("Stage 3"); }
+
+    // 공통: 로딩 씬 호출 전용 내부 함수
+    private void LoadStageWithLoading(string targetSceneName)
+    {
+        PlayerPrefs.SetString("TargetScene", targetSceneName);
+        PlayerPrefs.Save();
+        SceneManager.LoadScene("Loading scene");
+    }
 
     // 설정 패널 전용 (Main Menu -> Settings)
 
     [Header("설정 패널")]
-    public GameObject settingsPanel;        // Settings → Panel 오브젝트
+    public GameObject settingsPanel;         // Settings → Panel 오브젝트
 
     // 설정 아이콘 클릭 시 패널 열기/닫기 토글
     public void OnClickSettings()
