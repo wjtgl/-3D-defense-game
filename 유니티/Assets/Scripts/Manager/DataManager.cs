@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using UnityEngine;
 
 [System.Serializable]
@@ -79,23 +78,30 @@ public class DataManager : MonoBehaviour
 
     public void LoadAllTables()
     {
-        towerTable = ParseCSVFromAssetsFolder<TowerData>("타워");
-        enemyTable = ParseCSVFromAssetsFolder<EnemyData>("적");
-        skillTable = ParseCSVFromAssetsFolder<SkillData>("스킬");
-        waveTable = ParseCSVFromAssetsFolder<WaveData>("웨이브");
-        stageTable = ParseCSVFromAssetsFolder<StageData>("스테이지");
-        rewardTable = ParseCSVFromAssetsFolder<RewardData>("재화");
-        evolveTable = ParseCSVFromAssetsFolder<EvolveData>("진화");
-        Debug.Log("<color=lime><b>[DataManager] 7대 마스터 테이블 파싱 바인딩 완료!</b></color>");
+        // ★ [Resources 이식 완료]: 빌드 후에도 깨지지 않도록 Resources/csv 경로로 로드합니다.
+        towerTable = ParseCSVFromResources<TowerData>("csv/타워");
+        enemyTable = ParseCSVFromResources<EnemyData>("csv/적");
+        skillTable = ParseCSVFromResources<SkillData>("csv/스킬");
+        waveTable = ParseCSVFromResources<WaveData>("csv/웨이브");
+        stageTable = ParseCSVFromResources<StageData>("csv/스테이지");
+        rewardTable = ParseCSVFromResources<RewardData>("csv/재화");
+        evolveTable = ParseCSVFromResources<EvolveData>("csv/진화");
+        Debug.Log("<color=lime><b>[DataManager] 7대 마스터 테이블 파싱 바인딩 완료! (Resources 빌드 호환 모드)</b></color>");
     }
 
-    private List<T> ParseCSVFromAssetsFolder<T>(string fileName) where T : new()
+    private List<T> ParseCSVFromResources<T>(string resourcePath) where T : new()
     {
         List<T> resultList = new List<T>();
-        string filePath = Path.Combine(Application.dataPath, "csv", fileName + ".csv");
-        if (!File.Exists(filePath)) return resultList;
 
-        string[] lines = File.ReadAllText(filePath, System.Text.Encoding.UTF8).Replace("\r", "").Split('\n');
+        // 외부 파일 경로 방식(File.Exists) 대신 유니티 표준 TextAsset Resources.Load 방식을 사용하여 빌드 호환성 확보
+        TextAsset csvFile = Resources.Load<TextAsset>(resourcePath);
+        if (csvFile == null)
+        {
+            Debug.LogError($"<color=red>[DataManager 에러]</color> Resources 폴더에서 파일을 찾을 수 없습니다: Resources/{resourcePath}.csv");
+            return resultList;
+        }
+
+        string[] lines = csvFile.text.Replace("\r", "").Split('\n');
         if (lines.Length <= 4) return resultList;
 
         string[] headers = lines[2].Split(',');
@@ -129,7 +135,7 @@ public class DataManager : MonoBehaviour
                     else if (field.FieldType == typeof(string)) field.SetValue(dataObject, valueStr);
                     else if (field.FieldType == typeof(bool)) field.SetValue(dataObject, valueStr == "1" || valueStr.ToLower() == "true");
                 }
-                catch (Exception ex) { Debug.LogWarning($"[{fileName}.csv] 파싱 에러 ({i}행 '{headerName}'): {ex.Message}"); }
+                catch (Exception ex) { Debug.LogWarning($"[{resourcePath}.csv] 파싱 에러 ({i}행 '{headerName}'): {ex.Message}"); }
             }
             resultList.Add(dataObject);
         }

@@ -12,14 +12,17 @@ EditorBuildSettings:
     path: Assets/Scenes/Stage Select.unity
     guid: 7f333af334d77374e9a8160d50111d94
   - enabled: 1
+    path: Assets/Scenes/Loading scene.unity
+    guid: 42bc547fd1d17c84692613ed9663e762
+  - enabled: 1
     path: Assets/Scenes/Stage 1.unity
     guid: cdbafde7438e43b4a9a67580b6a9c32f
   - enabled: 1
     path: Assets/Scenes/Stage 2.unity
-    guid: b00d967afde3b9449833663b98383427
+    guid: d40ba36061b097144928852293360e2b
   - enabled: 1
     path: Assets/Scenes/Stage 3.unity
-    guid: d5a85163f22b68d4fb0d356223fdf493
+    guid: 24a1b06874cfa5f4da1ca458f9ce6ec7
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

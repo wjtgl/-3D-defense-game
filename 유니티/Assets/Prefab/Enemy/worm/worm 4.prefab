@@ -1035,6 +1035,7 @@ GameObject:
   - component: {fileID: -6892897880195287657}
   - component: {fileID: -416351810722537780}
   - component: {fileID: 6655969022683468901}
+  - component: {fileID: 5236037813424826215}
   m_Layer: 0
   m_Name: worm 4
   m_TagString: Enemy
@@ -1177,6 +1178,19 @@ NavMeshAgent:
   m_BaseOffset: 0
   m_WalkableMask: 1
   m_ObstacleAvoidanceType: 4
+--- !u!114 &5236037813424826215
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6028078359680698342}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0f1d601b7107ae4abfa18cb48c288fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement_Stage2
+  pathIndex: 0
 --- !u!1 &6175198900900138099
 GameObject:
   m_ObjectHideFlags: 0
