@@ -5846,15 +5846,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BuildManager
   upgradeEffect: {fileID: 3955724685212890380, guid: b4864a93a7d85e1458a270191067fb43, type: 3}
-  purgeLv1: {fileID: 5035386162377091790, guid: aabeef3f436c44648b1fe78cc0632e67, type: 3}
-  purgeLv2: {fileID: 5521268431003740560, guid: 085c45813186480429dde9deab34afad, type: 3}
-  purgeLv3: {fileID: 4645528234207206715, guid: 439d29a813101e84690ce83b8fd57bae, type: 3}
-  pillLv1: {fileID: 5416786026938495579, guid: d9d3efbfa5fa64d41b214ca052df7ea5, type: 3}
-  pillLv2: {fileID: 5416786026938495579, guid: d9d3efbfa5fa64d41b214ca052df7ea5, type: 3}
-  pillLv3: {fileID: 2799220427714839467, guid: 3b65d056106adf7428a9cb43d83e2807, type: 3}
-  interruptLv1: {fileID: 2635651207234616800, guid: 50c5203aa2d81944fb3c6dd29b5b77f8, type: 3}
-  interruptLv2: {fileID: 2635651207234616800, guid: 50c5203aa2d81944fb3c6dd29b5b77f8, type: 3}
-  interruptLv3: {fileID: 748636340966078993, guid: 6a88b67fba958dd498d2254ab57a11db, type: 3}
+  purgeLv1: {fileID: 2877913017719030111, guid: c9736e16a558c9b4b882b2104b59a030, type: 3}
+  purgeLv2: {fileID: 3077006243058291405, guid: 22ce39c15359b5b44a3c284c21cd780a, type: 3}
+  purgeLv3: {fileID: 4753261399702865401, guid: a0424a353ebab0a44ab81b625ed9cec9, type: 3}
+  pillLv1: {fileID: 8220960897374814751, guid: c3190aa25239bee418b4ca8789f8bfa8, type: 3}
+  pillLv2: {fileID: 8220960897374814751, guid: c3190aa25239bee418b4ca8789f8bfa8, type: 3}
+  pillLv3: {fileID: 8670901360521050369, guid: e550cee8e5032bd40b008a56da068630, type: 3}
+  interruptLv1: {fileID: 6832416825902742903, guid: 7b43d69a46a715248bd3fe585196890b, type: 3}
+  interruptLv2: {fileID: 6832416825902742903, guid: 7b43d69a46a715248bd3fe585196890b, type: 3}
+  interruptLv3: {fileID: 2972085480550273324, guid: 6d00775ff96028f4eb81f3fe533e3446, type: 3}
   upgradeKey: 102
   mainCamera: {fileID: 0}
 --- !u!1 &738610386
@@ -11206,7 +11206,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &1268374481
 RectTransform:
   m_ObjectHideFlags: 0
