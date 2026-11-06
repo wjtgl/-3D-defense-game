@@ -58,13 +58,15 @@ public class Turret : MonoBehaviour
         // Quantum_pill 계열 (10005 ~ 10007)은 5개 애니메이션 보유
         hasFiveAnimations = (towerID >= 10005 && towerID <= 10007);
 
-        // ★ 최초 소환 시 애니메이션 트리거/불형 설정
+        // ★ 최초 소환 시 애니메이션 초기화 (Spawn -> Idle 상태 진입)
         if (anim != null)
         {
             anim.SetBool("Spawn", true);
             if (hasFiveAnimations)
             {
-                anim.SetBool("Activate", true);
+                anim.SetBool("Activate", false);
+                anim.SetBool("Deactivate", false);
+                anim.SetBool("Attack", false);
             }
         }
 
@@ -82,8 +84,15 @@ public class Turret : MonoBehaviour
 
         yield return new WaitForSeconds(spawnDuration);
 
-        // 스폰 완료 후 Spawn 꺼주기
-        if (anim != null) anim.SetBool("Spawn", false);
+        // 스폰 완료 후 Spawn 꺼주기 (Idle 진입)
+        if (anim != null)
+        {
+            anim.SetBool("Spawn", false);
+            if (hasFiveAnimations)
+            {
+                anim.SetBool("Activate", true); // 스폰 끝나면 Activate 상태로 전환
+            }
+        }
 
         isSpawning = false; // 정상 가동 시작
     }
@@ -200,7 +209,7 @@ public class Turret : MonoBehaviour
 
         if (isSpawning) return;
 
-        // 보스 제어권 락 (스턴 또는 영구 봉쇄)
+        // 보스 제어권 락 (스턴 또는 영구 봉쇄) -> Deactivate 실행
         if (isLockedDown || isTowerStunned)
         {
             if (anim != null)
@@ -209,8 +218,8 @@ public class Turret : MonoBehaviour
                 {
                     anim.SetBool("Deactivate", true);
                     anim.SetBool("Activate", false);
+                    anim.SetBool("Attack", false);
                 }
-                anim.SetBool("Attack", false);
             }
 
             if (isTowerStunned)
@@ -232,7 +241,7 @@ public class Turret : MonoBehaviour
         }
         else
         {
-            if (anim != null && hasFiveAnimations)
+            if (anim != null && hasFiveAnimations && !anim.GetBool("Attack"))
             {
                 anim.SetBool("Deactivate", false);
                 anim.SetBool("Activate", true);
@@ -266,6 +275,8 @@ public class Turret : MonoBehaviour
         if (anim != null)
         {
             anim.SetBool("Attack", true);
+            // Attack 중복 발동 방지를 위해 코루틴으로 잠시 후 해제하거나 트리거 대용 처리
+            StartCoroutine(ResetAttackBool());
         }
 
         GameObject bulletObj = Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
@@ -289,6 +300,16 @@ public class Turret : MonoBehaviour
             SFXManager.Instance.PlayAttackSFX(GetTowerTypeIndex());
     }
 
+    private IEnumerator ResetAttackBool()
+    {
+        // 공격 애니메이션이 재생될 짧은 시간 대기 후 Attack 해제 (필요시 조절)
+        yield return new WaitForSeconds(0.1f);
+        if (anim != null)
+        {
+            anim.SetBool("Attack", false);
+        }
+    }
+
     void RotateTowardsTarget()
     {
         if (partToRotate == null) return;
@@ -297,15 +318,7 @@ public class Turret : MonoBehaviour
         if (dir == Vector3.zero) return;
 
         Quaternion lookRot = Quaternion.LookRotation(dir);
-
-        // ★ 모델 X축 -90도 기본 틀어짐 오프셋 보정 적용
-        Quaternion correctedRot = lookRot * Quaternion.Euler(-90f, 0f, 0f);
-
-        Quaternion targetRot = Quaternion.Slerp(partToRotate.rotation, correctedRot, Time.deltaTime * 10f);
-        Vector3 euler = targetRot.eulerAngles;
-
-        // X축은 -90도로 고정 유지하면서 Y축 회전만 적용
-        partToRotate.rotation = Quaternion.Euler(-90f, euler.y, euler.z);
+        partToRotate.rotation = Quaternion.Slerp(partToRotate.rotation, lookRot, Time.deltaTime * 10f);
     }
 
     void OnMouseDown()
@@ -315,7 +328,6 @@ public class Turret : MonoBehaviour
 
         isSelected = true;
 
-        // ★ [수정] 첫 클릭 시 UI가 누락되지 않도록 안전하게 인스턴스 체크 및 OpenUI 호출
         if (TowerInterface.Instance != null)
         {
             TowerInterface.Instance.OpenUI(this);
@@ -365,13 +377,10 @@ public class Turret : MonoBehaviour
         stunTimer = duration;
         target = null;
 
-        if (anim != null)
+        if (anim != null && hasFiveAnimations)
         {
-            if (hasFiveAnimations)
-            {
-                anim.SetBool("Deactivate", true);
-                anim.SetBool("Activate", false);
-            }
+            anim.SetBool("Deactivate", true);
+            anim.SetBool("Activate", false);
             anim.SetBool("Attack", false);
         }
 
@@ -383,13 +392,10 @@ public class Turret : MonoBehaviour
         isLockedDown = true;
         target = null;
 
-        if (anim != null)
+        if (anim != null && hasFiveAnimations)
         {
-            if (hasFiveAnimations)
-            {
-                anim.SetBool("Deactivate", true);
-                anim.SetBool("Activate", false);
-            }
+            anim.SetBool("Deactivate", true);
+            anim.SetBool("Activate", false);
             anim.SetBool("Attack", false);
         }
 
