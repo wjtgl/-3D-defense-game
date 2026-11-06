@@ -1543,6 +1543,8 @@ GameObject:
   m_Component:
   - component: {fileID: 5344485383621650312}
   - component: {fileID: 1809138184981108574}
+  - component: {fileID: 663602776432868825}
+  - component: {fileID: 4449515059808915586}
   m_Layer: 0
   m_Name: Quantum_pill_lv1
   m_TagString: Untagged
@@ -1559,7 +1561,7 @@ Transform:
   m_GameObject: {fileID: 8220960897374814751}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalPosition: {x: -1.49, y: 0, z: 0}
   m_LocalScale: {x: 20, y: 20, z: 20}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1573,6 +1575,7 @@ Transform:
   - {fileID: 4847044326004999231}
   - {fileID: 495011974346529244}
   - {fileID: 4785575912940948037}
+  - {fileID: 6202907418197615676}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!95 &1809138184981108574
@@ -1597,6 +1600,87 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!65 &663602776432868825
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8220960897374814751}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.18034431, y: 0.1797354, z: 0.16985229}
+  m_Center: {x: 0.012115902, y: 0.02180046, z: 0.054927193}
+--- !u!114 &4449515059808915586
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8220960897374814751}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1ac217f54efd124dbd80872800d3888, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Turret
+  towerID: 10005
+  towerName: 
+  currentLevel: 0
+  damage: 0
+  range: 0
+  fireRate: 0
+  twrSkillID: 0
+  canAttackStealth: 0
+  canAttackAir: 0
+  isArcAttack: 0
+  bulletPrefab: {fileID: 7771679134901302820, guid: b6e35d150b67b4b4e831b1adb28588e5, type: 3}
+  firePoint: {fileID: 6202907418197615676}
+  partToRotate: {fileID: 5344485383621650312}
+  target: {fileID: 0}
+  parentNode: {fileID: 0}
+  anim: {fileID: 1809138184981108574}
+  isLockedDown: 0
+--- !u!1 &8340973619843595550
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6202907418197615676}
+  m_Layer: 0
+  m_Name: GameObject
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6202907418197615676
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8340973619843595550}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.7071068, y: -0, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 0.015, y: 0.1044, z: 0}
+  m_LocalScale: {x: 0.05, y: 0.04999999, z: 0.04999999}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 5344485383621650312}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8342119445414540553
 GameObject:
   m_ObjectHideFlags: 0
@@ -1916,7 +2000,7 @@ MeshFilter:
   m_Mesh: {fileID: 3909233067320746374, guid: e8df2dcb3ec621147968595afc859bc3, type: 3}
 --- !u!23 &4418744404778554516
 MeshRenderer:
-  m_ObjectHideFlags: 0
+  m_ObjectHideFlags:0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}

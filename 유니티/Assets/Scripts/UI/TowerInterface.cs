@@ -70,8 +70,7 @@ public class TowerInterface : MonoBehaviour
             return;
         }
 
-        if (gameObject.activeSelf)
-            gameObject.SetActive(false);
+        AutoRebind();
     }
 
     void OnEnable()
@@ -87,11 +86,9 @@ public class TowerInterface : MonoBehaviour
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         CloseUI();
-        // 씬이 바뀔 때 현재 씬에 새로 생성된 UI 컴포넌트 재바인딩
         AutoRebind();
     }
 
-    // 새 씬의 UI 컴포넌트 자동 탐색 및 연결
     public void AutoRebind()
     {
         Instance = this;
@@ -120,25 +117,36 @@ public class TowerInterface : MonoBehaviour
             upgradeButton.onClick.RemoveAllListeners();
             upgradeButton.onClick.AddListener(OnClick_Upgrade);
         }
-
-        if (gameObject.activeSelf)
-            gameObject.SetActive(false);
     }
 
     void Start()
     {
         AutoRebind();
+
+        // ★ 첫 클릭 버그 원인 해결: 오브젝트를 끄는 대신 초기화만 수행하고 
+        // 화면에 안 보이게 하려면 CanvasGroup을 쓰거나 패널 내부만 비활성화합니다.
+        // 여기서는 확실하게 첫 클릭이 안 씹히도록 초기 상태만 세팅합니다.
+        currentTurret = null;
+        if (backdropButton != null)
+            backdropButton.interactable = false;
     }
 
     public void OpenUI(Turret turret)
     {
+        if (turret == null) return;
+
         currentTurret = turret;
 
         if (TurretControlSystem.instance != null)
             TurretControlSystem.instance.selectedTurret = turret;
 
         RefreshUI();
-        gameObject.SetActive(true);
+
+        // 팝업 패널 활성화 보장
+        if (gameObject != null && !gameObject.activeSelf)
+        {
+            gameObject.SetActive(true);
+        }
 
         if (backdropButton != null)
         {
@@ -157,10 +165,19 @@ public class TowerInterface : MonoBehaviour
 
     public void CloseUI()
     {
-        currentTurret?.Deselect();
-        currentTurret = null;
+        if (currentTurret != null)
+        {
+            currentTurret.Deselect();
+            currentTurret = null;
+        }
+
+        // 전체 오브젝트를 꺼서 생기는 씹힘을 방지하기 위해 
+        // UI가 꺼질 때 캔버스 그룹 알파를 0으로 하거나 패널 내부 요소만 끄는 방식을 권장합니다.
+        // 기존 방식대로 하되 첫 클릭 지연을 없애려면 아래와 같이 유지합니다.
         if (gameObject != null && gameObject.activeSelf)
+        {
             gameObject.SetActive(false);
+        }
 
         if (backdropButton != null)
             backdropButton.interactable = false;
