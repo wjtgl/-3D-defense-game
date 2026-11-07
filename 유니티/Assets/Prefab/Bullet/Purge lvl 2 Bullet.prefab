@@ -180,7 +180,7 @@ MonoBehaviour:
   arcHeight: 5
   obstacleMask:
     serializedVersion: 2
-    m_Bits: 0
+    m_Bits: 64
 --- !u!1001 &2794998277867315978
 PrefabInstance:
   m_ObjectHideFlags: 0
