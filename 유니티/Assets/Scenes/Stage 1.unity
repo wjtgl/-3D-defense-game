@@ -8223,6 +8223,22 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 198748979371217952, guid: d51a05179b8238743a82b42fe59ebe07, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.a
+      value: 0.27450982
+      objectReference: {fileID: 0}
+    - target: {fileID: 198748979371217952, guid: d51a05179b8238743a82b42fe59ebe07, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.b
+      value: 0.2924528
+      objectReference: {fileID: 0}
+    - target: {fileID: 198748979371217952, guid: d51a05179b8238743a82b42fe59ebe07, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.g
+      value: 0.05242079
+      objectReference: {fileID: 0}
+    - target: {fileID: 198748979371217952, guid: d51a05179b8238743a82b42fe59ebe07, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.r
+      value: 0.069206245
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
