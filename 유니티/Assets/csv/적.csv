@@ -1,20 +1,20 @@
-ï»¿ì  í…Œì´ë¸”,,,,,,,,,,,,,,
-ë²ˆí˜¸,ID ì´ë¦„,ì  ì´ë¦„,ìœ í˜•,ì´ë™ ì†ë„,ì²´ë ¥,ë°©ì–´ë§‰,ì²˜ì¹˜ ë³´ìƒ,ê³µì¤‘ ì—¬ë¶€,ì€ì‹  ì—¬ë¶€,ì  ìŠ¤í‚¬,ë””ë²„í”„ ë‚´ì„±,ì§„í™”ê°€ëŠ¥ì—¬ë¶€,ì  ì§„í™”,ê¸°ì§€ í”¼í•´
-ID,ID_Name,Enemy_Name,Type,Move_Speed,HP,Shield,Kill_Reward,Is_Air,Is_Stealth,ENM_Skill_ID,Debuff_Immune,Is_Evolvable,ENM_EVO,ENM_DMG
-int,string,string,int,float,int,int,int,bool,bool,int,bool,bool,int,int
-20011,ENM_WRM_1,Worm_1,1,10,3,-1,100,0,0,-1,0,1,2001,10
-20012,ENM_WRM_2,Worm_2,1,14,6,-1,100,0,0,-1,0,0,-1,10
-20013,ENM_WRM_3,Worm_3,1,16,9,-1,100,0,0,-1,0,0,-1,10
-20014,ENM_WRM_DIV,Worm_DIV,1,12,-1,-1,-1,0,0,-1,0,0,-1,10
-20015,ENM_WRM_CLN,Worm_CLN,1,12,6,-1,-1,0,0,-1,0,0,-1,10
-20021,ENM_RNS_1,Ransomware_1,2,10,70,20,200,0,0,-1,0,0,-1,10
-20022,ENM_RNS_2,Ransomware_2,2,10,80,25,200,0,0,-1,0,1,2002,10
-20023,ENM_RNS_3,Ransomware_3,2,10,90,30,200,0,0,-1,0,0,-1,10
-20031,ENM_TRJ_1,Trojan_1,3,18,60,-1,400,0,0,6005,0,0,-1,10
-20032,ENM_TRJ_2,Trojan_2,3,18,70,-1,400,0,0,6006,0,0,-1,10
-20033,ENM_TRJ_3,Trojan_3,3,18,80,-1,400,0,0,6007,0,1,2003,10
-20041,ENM_SPY_1,Spyware_1,4,24,35,-1,600,1,1,-1,0,0,-1,10
-20042,ENM_SPY_2,Spyware_2,4,24,40,-1,600,1,1,-1,0,0,-1,10
-20043,ENM_SPY_3,Spyware_3,4,24,45,-1,600,1,1,-1,0,0,-1,10
-20051,ENM_MLX,Mallox,1,10,3000,-1,10000,0,0,6008,0,0,-1,50
-20052,ENM_LCK,Lockbit,2,5,8000,-1,-1,0,0,6009,1,0,-1,-1
+Àû Å×ÀÌºí														
+¹øÈ£	ID ÀÌ¸§	Àû ÀÌ¸§	À¯Çü	ÀÌµ¿ ¼Óµµ	Ã¼·Â	¹æ¾î¸·	Ã³Ä¡ º¸»ó	°øÁß ¿©ºÎ	Àº½Å ¿©ºÎ	Àû ½ºÅ³	µğ¹öÇÁ ³»¼º	ÁøÈ­°¡´É¿©ºÎ	Àû ÁøÈ­	±âÁö ÇÇÇØ
+ID	ID_Name	Enemy_Name	Type	Move_Speed	HP	Shield	Kill_Reward	Is_Air	Is_Stealth	ENM_Skill_ID	Debuff_Immune	Is_Evolvable	ENM_EVO	ENM_DMG
+int	string	string	int	float	int	int	int	bool	bool	int	bool	bool	int	int
+20011	ENM_WRM_1	Worm_1	1	10	3	-1	100	0	0	-1	0	1	2001	10
+20012	ENM_WRM_2	Worm_2	1	14	4	-1	240	0	0	-1	0	0	-1	10
+20013	ENM_WRM_3	Worm_3	1	16	5	-1	360	0	0	-1	0	0	-1	10
+20014	ENM_WRM_DIV	Worm_DIV	1	12	-1	-1	-1	0	0	-1	0	0	-1	10
+20015	ENM_WRM_CLN	Worm_CLN	1	12	8	-1	-1	0	0	-1	0	0	-1	10
+20021	ENM_RNS_1	Ransomware_1	2	10	15	10	500	0	0	-1	0	0	-1	10
+20022	ENM_RNS_2	Ransomware_2	2	10	20	49	1200	0	0	-1	0	1	2002	10
+20023	ENM_RNS_3	Ransomware_3	2	10	25	135	1800	0	0	-1	0	0	-1	10
+20031	ENM_TRJ_1	Trojan_1	3	18	30	-1	300	0	0	6005	0	0	-1	10
+20032	ENM_TRJ_2	Trojan_2	3	18	38	-1	730	0	0	6006	0	0	-1	10
+20033	ENM_TRJ_3	Trojan_3	3	18	100	-1	1050	0	0	6007	0	1	2003	10
+20041	ENM_SPY_1	Spyware_1	4	24	35	-1	800	1	1	-1	0	0	-1	10
+20042	ENM_SPY_2	Spyware_2	4	24	40	-1	930	1	1	-1	0	0	-1	10
+20043	ENM_SPY_3	Spyware_3	4	24	55	-1	1050	1	1	-1	0	0	-1	10
+20051	ENM_MLX	Mallox	1	10	2200	-1	12150	0	0	6008	0	0	-1	50
+20052	ENM_LCK	Lockbit	2	5	17900	-1	-1	0	0	6009	1	0	-1	-1
