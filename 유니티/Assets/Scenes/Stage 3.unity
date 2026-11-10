@@ -15088,16 +15088,20 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 198748979371217952, guid: 17b4c8eb19e189a49961404482043ae9, type: 3}
+      propertyPath: InitialModule.startColor.maxColor.a
+      value: 0.9098039
+      objectReference: {fileID: 0}
+    - target: {fileID: 198748979371217952, guid: 17b4c8eb19e189a49961404482043ae9, type: 3}
       propertyPath: InitialModule.startColor.maxColor.b
-      value: 0.1556087
+      value: 0.038885
       objectReference: {fileID: 0}
     - target: {fileID: 198748979371217952, guid: 17b4c8eb19e189a49961404482043ae9, type: 3}
       propertyPath: InitialModule.startColor.maxColor.g
-      value: 0.12941176
+      value: 0.015426537
       objectReference: {fileID: 0}
     - target: {fileID: 198748979371217952, guid: 17b4c8eb19e189a49961404482043ae9, type: 3}
       propertyPath: InitialModule.startColor.maxColor.r
-      value: 0.5529412
+      value: 0.3773585
       objectReference: {fileID: 0}
     - target: {fileID: 199183317042074402, guid: 17b4c8eb19e189a49961404482043ae9, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
