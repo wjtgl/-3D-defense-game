@@ -34,7 +34,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
       propertyPath: m_LocalRotation.x
@@ -42,7 +42,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: -0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
       propertyPath: m_LocalRotation.z
@@ -54,7 +54,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
+      value: -90
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
@@ -91,6 +91,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
       insertIndex: -1
       addedObject: {fileID: 4904986586762952013}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8717045181612769719}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7489331580898514445}
   m_SourcePrefab: {fileID: 100100000, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
 --- !u!1 &7284252828710444279 stripped
 GameObject:
@@ -132,6 +138,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   enemyID: 20011
+  targetVisualTransform: {fileID: 7952527868290647629}
+  modelCenterOffset: {x: 0, y: 0, z: 0}
   enemyName: Worm
   health: 0
   maxHealth: 0
@@ -200,3 +208,56 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement_Stage2
   pathIndex: 0
+--- !u!65 &8717045181612769719
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7284252828710444279}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1.1308037, y: 0.66176873, z: 0.4934913}
+  m_Center: {x: 0.065400705, y: 0.02177241, z: 0.18515632}
+--- !u!54 &7489331580898514445
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7284252828710444279}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 126
+  m_CollisionDetection: 0
+--- !u!4 &7952527868290647629 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
+  m_PrefabInstance: {fileID: 7626763004165923238}
+  m_PrefabAsset: {fileID: 0}

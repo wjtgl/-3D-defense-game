@@ -227,7 +227,10 @@ public class BuildManager : MonoBehaviour
         GameObject prefab = GetTurretPrefab(towerID);
         if (prefab == null) return null;
 
-        GameObject turret = Instantiate(prefab, new Vector3(pos.x, targetNode.transform.position.y, pos.z), Quaternion.identity);
+        Vector3 spawnCenterPos = targetNode.GetSpawnPosition();
+        Vector3 finalSpawnPos = new Vector3(spawnCenterPos.x, targetNode.transform.position.y, spawnCenterPos.z);
+
+        GameObject turret = Instantiate(prefab, finalSpawnPos, Quaternion.identity);
         targetNode.currentTurret = turret;
 
         Turret ts = turret.GetComponent<Turret>();
@@ -235,8 +238,6 @@ public class BuildManager : MonoBehaviour
         {
             ts.UpdateTowerStats(towerID);
             ts.parentNode = targetNode;
-
-            // ★ 설치 직후 자동으로 선택되지 않도록 Deselect 처리 (UI 팝업 방지)
             ts.Deselect();
         }
 

@@ -53,11 +53,14 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         if (currentPath == null || currentPath.Length == 0) yield break;
 
         Vector3 spawnPos = currentPath[0].position;
-        transform.position = new Vector3(spawnPos.x, transform.position.y, spawnPos.z);
 
-        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
+        if (NavMesh.SamplePosition(spawnPos, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
         {
             transform.position = hit.position;
+        }
+        else
+        {
+            transform.position = spawnPos;
         }
 
         agent.enabled = true;
@@ -88,7 +91,7 @@ public class MonsterMovement_Stage2 : MonoBehaviour
 
         float baseSpeed = enemyStats != null ? enemyStats.GetCurrentSpeed() : 3.5f;
 
-        // ★ [오타 수정 완료]: 누락되었던 곱하기(*) 연산자 정상 복원
+        // ★ [수정 완료]: 깨져 있던 곱하기 연산 정상 복구
         agent.speed = isDashing ? (baseSpeed * dashMultiplier) : baseSpeed;
 
         agent.acceleration = 50f;
@@ -111,10 +114,16 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         {
             Vector3 vel = agent.desiredVelocity;
             if (vel.sqrMagnitude > 0.1f)
+            {
+                // ★ [회전 보정 추가]: 모델이 옆으로 눕는 현상을 잡기 위해 이동 방향에 -90도 오프셋 반영
+                Quaternion targetRot = Quaternion.LookRotation(new Vector3(vel.x, 0, vel.z));
+                targetRot *= Quaternion.Euler(0, -90f, 0);
+
                 transform.rotation = Quaternion.Slerp(
                     transform.rotation,
-                    Quaternion.LookRotation(new Vector3(vel.x, 0, vel.z)),
+                    targetRot,
                     Time.deltaTime * 12f);
+            }
         }
     }
 

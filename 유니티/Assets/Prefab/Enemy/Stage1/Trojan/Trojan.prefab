@@ -159,6 +159,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   enemyID: 20031
+  targetVisualTransform: {fileID: 3977642398697002817}
+  modelCenterOffset: {x: 0, y: 0, z: 0}
   enemyName: Trojan
   health: 0
   maxHealth: 0
@@ -270,7 +272,7 @@ Transform:
   m_GameObject: {fileID: 4279494917145797591}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: -0, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: 0.024065174, y: -0.012499999, z: -0.0033593758}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0.0037538998, y: 0.0037539, z: 0.0037539}
   m_ConstrainProportionsScale: 0
   m_Children: []
