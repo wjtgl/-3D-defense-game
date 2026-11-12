@@ -163,7 +163,6 @@ public class BuildManager : MonoBehaviour
         {
             currentTurret.UpdateTowerStats(nextData.ID);
 
-            // 인디케이터 및 TowerInterface 갱신
             currentTurret.Select();
             if (TowerInterface.Instance != null)
                 TowerInterface.Instance.OpenUI(currentTurret);
@@ -194,12 +193,10 @@ public class BuildManager : MonoBehaviour
         TowerRotator rotator = FindFirstObjectByType<TowerRotator>();
         if (rotator != null) rotator.RegisterTower(nextObj.transform);
 
-        // ★ Select와 UI 갱신을 Destroy보다 먼저 호출
         if (ts != null) ts.Select();
         if (TowerInterface.Instance != null && ts != null)
             TowerInterface.Instance.OpenUI(ts);
 
-        // Destroy를 마지막으로 이동
         Destroy(oldObj);
 
         Debug.Log($"<color=green>{tName} Lv.{nextLevel}</color> 모델 교체형 프리팹 업그레이드 최종 완료!");
@@ -219,16 +216,16 @@ public class BuildManager : MonoBehaviour
         }
     }
 
-    public void SpawnSingleTurret(Node targetNode, Vector3 pos, int towerID)
+    public GameObject SpawnSingleTurret(Node targetNode, Vector3 pos, int towerID)
     {
-        if (targetNode == null) return;
+        if (targetNode == null) return null;
         TowerData data = DataManager.instance.towerTable.Find(x => x.ID == towerID);
-        if (data == null) return;
-        if (!MoneyManager.instance.CanAfford(data.Place_Cost)) return;
+        if (data == null) return null;
+        if (!MoneyManager.instance.CanAfford(data.Place_Cost)) return null;
 
         MoneyManager.instance.SpendMoney(data.Place_Cost);
         GameObject prefab = GetTurretPrefab(towerID);
-        if (prefab == null) return;
+        if (prefab == null) return null;
 
         GameObject turret = Instantiate(prefab, new Vector3(pos.x, targetNode.transform.position.y, pos.z), Quaternion.identity);
         targetNode.currentTurret = turret;
@@ -238,6 +235,9 @@ public class BuildManager : MonoBehaviour
         {
             ts.UpdateTowerStats(towerID);
             ts.parentNode = targetNode;
+
+            // ★ 설치 직후 자동으로 선택되지 않도록 Deselect 처리 (UI 팝업 방지)
+            ts.Deselect();
         }
 
         TowerRotator rotator = FindFirstObjectByType<TowerRotator>();
@@ -245,6 +245,8 @@ public class BuildManager : MonoBehaviour
 
         SFXManager sfx = SFXManager.Instance;
         if (sfx != null) sfx.PlayPlaceSFX(GetTowerTypeIndex(towerID));
+
+        return turret;
     }
 
     public void SellTurret(Node node, Turret currentTurret)

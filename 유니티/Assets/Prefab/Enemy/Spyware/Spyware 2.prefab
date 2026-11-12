@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 6760823664433737879}
   - component: {fileID: -1688390961484293031}
   - component: {fileID: 3894479628087678427}
+  - component: {fileID: 7139463749594470658}
   m_Layer: 0
   m_Name: Spyware 2
   m_TagString: Enemy
@@ -211,3 +212,16 @@ NavMeshAgent:
   m_BaseOffset: 0
   m_WalkableMask: 1
   m_ObstacleAvoidanceType: 4
+--- !u!114 &7139463749594470658
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8684840960731231599}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0f1d601b7107ae4abfa18cb48c288fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement_Stage2
+  pathIndex: 0

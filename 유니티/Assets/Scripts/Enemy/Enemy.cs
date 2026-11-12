@@ -219,14 +219,15 @@ public class Enemy : MonoBehaviour
         if (isDead) return;
         isDead = true;
 
-        // ★ [버그 해결]: 죽는 순간 이동 엔진을 즉시 꺼서 골인 로직이 작동하지 않게 함
+        // ★ [버그 해결]: 스테이지 1과 스테이지 2 이동 엔진 모두 안전하게 정지
         MonsterMovement move = GetComponent<MonsterMovement>();
-        if (move != null)
-        {
-            move.enabled = false;
-            NavMeshAgent agent = GetComponent<NavMeshAgent>();
-            if (agent != null) agent.enabled = false;
-        }
+        if (move != null) move.enabled = false;
+
+        MonsterMovement_Stage2 moveStage2 = GetComponent<MonsterMovement_Stage2>();
+        if (moveStage2 != null) moveStage2.enabled = false;
+
+        NavMeshAgent agent = GetComponent<NavMeshAgent>();
+        if (agent != null) agent.enabled = false;
 
         if (MoneyManager.instance != null) MoneyManager.instance.AddMoney(moneyValue);
 

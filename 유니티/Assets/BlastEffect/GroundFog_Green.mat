@@ -148,11 +148,11 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 0.040138844, g: 0.38679248, b: 0.072302565, a: 1}
+    - _BaseColor: {r: 0.035322938, g: 0.23899364, b: 0.053630415, a: 1}
     - _BaseColorAddSubDiff: {r: 0, g: 0, b: 0, a: 0}
     - _CameraFadeParams: {r: 0, g: Infinity, b: 0, a: 0}
-    - _Color: {r: 0.040138844, g: 0.38679245, b: 0.07230253, a: 1}
-    - _EmissionColor: {r: 0, g: 0.21226418, b: 0.03995561, a: 1}
+    - _Color: {r: 0.035322938, g: 0.23899361, b: 0.053630404, a: 1}
+    - _EmissionColor: {r: 0, g: 0.09803922, b: 0.03995561, a: 1}
     - _SoftParticleFadeParams: {r: 0, g: 0, b: 0, a: 0}
     - _SpecColor: {r: 0.19999996, g: 0.19999996, b: 0.19999996, a: 1}
   m_BuildTextureStacks: []

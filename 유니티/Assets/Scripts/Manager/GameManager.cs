@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using System.Text.RegularExpressions;
 
 // 정의 : 게임의 핵심 라이프 상태, 스테이지 전역 변수 동기화 및 다시하기/씬 이동 시 데이터 리셋 마스터 핸들러
 public class GameManager : MonoBehaviour
@@ -31,11 +32,11 @@ public class GameManager : MonoBehaviour
 
     void Awake()
     {
+        // ★ 싱글톤 중복 생성 방지 강화
         if (instance == null)
         {
             instance = this;
             DontDestroyOnLoad(gameObject);
-            SceneManager.sceneLoaded += OnSceneLoaded;
         }
         else
         {
@@ -44,12 +45,14 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    void OnDestroy()
+    void OnEnable()
     {
-        if (instance == this)
-        {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
-        }
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -72,16 +75,13 @@ public class GameManager : MonoBehaviour
 
     void FindResultScreensSecure()
     {
-        gameOverUI = GameObject.Find("DefeatScreen");
-        stageClearUI = GameObject.Find("VictoryScreen");
-
-        if (gameOverUI == null || stageClearUI == null)
+        // 씬 내에서 활성/비활성 상태와 상관없이 결과 UI 컴포넌트 안전하게 탐색
+        Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+        foreach (Canvas canvas in canvases)
         {
-            Transform[] allObjects = Resources.FindObjectsOfTypeAll<Transform>();
-            foreach (Transform t in allObjects)
+            Transform[] transforms = canvas.GetComponentsInChildren<Transform>(true);
+            foreach (Transform t in transforms)
             {
-                if (t.gameObject.scene.name == null) continue;
-
                 if (gameOverUI == null && t.name == "DefeatScreen")
                 {
                     gameOverUI = t.gameObject;
@@ -90,9 +90,19 @@ public class GameManager : MonoBehaviour
                 {
                     stageClearUI = t.gameObject;
                 }
-
-                if (gameOverUI != null && stageClearUI != null) break;
             }
+        }
+
+        // 만약 못 찾았을 경우 대비한 백업 로직
+        if (gameOverUI == null)
+        {
+            GameObject go = GameObject.Find("DefeatScreen");
+            if (go != null) gameOverUI = go;
+        }
+        if (stageClearUI == null)
+        {
+            GameObject go = GameObject.Find("VictoryScreen");
+            if (go != null) stageClearUI = go;
         }
     }
 
@@ -104,13 +114,16 @@ public class GameManager : MonoBehaviour
         if (gameOverUI != null) gameOverUI.SetActive(false);
         if (stageClearUI != null) stageClearUI.SetActive(false);
 
-        // ★ [씬 이름 정밀 분기]: Stage 3, Stage 2, Stage 1 명확한 ID 부여
-        if (loadedSceneName.Equals("Stage 3") || loadedSceneName.Contains("Stage3") || loadedSceneName.Contains("Stage 3"))
-            currentStageID = 40002;
-        else if (loadedSceneName.Equals("Stage 2") || loadedSceneName.Contains("Stage2") || loadedSceneName.Contains("Stage 2"))
-            currentStageID = 40001;
-        else
-            currentStageID = 40000;
+        // ★ [스마트 스테이지 번호 추출]: 씬 이름에 포함된 숫자(예: "Stage 3" -> 3)를 정규식으로 자동 추출
+        int stageNumber = 1;
+        Match match = Regex.Match(loadedSceneName, @"\d+");
+        if (match.Success)
+        {
+            int.TryParse(match.Value, out stageNumber);
+        }
+
+        // 스테이지 번호에 맞춰 ID 동적 매핑 (1->40000, 2->40001, 3->40002 등)
+        currentStageID = 40000 + Mathf.Max(0, stageNumber - 1);
 
         if (DataManager.instance != null && DataManager.instance.stageTable != null)
         {
@@ -123,7 +136,7 @@ public class GameManager : MonoBehaviour
                 currentWaveIndex = 0;
                 currentWaveID = 0;
 
-                Debug.Log($"<color=lime><b>[GameManager]</b></color> 스테이지 로드 완료! ID: {currentStageID} | HP: {currentBaseHP} | 총 웨이브: {totalWaves}");
+                Debug.Log($"<color=lime><b>[GameManager]</b></color> 스테이지 로드 완료! 씬: {loadedSceneName} | ID: {currentStageID} | HP: {currentBaseHP} | 총 웨이브: {totalWaves}");
             }
             else
             {

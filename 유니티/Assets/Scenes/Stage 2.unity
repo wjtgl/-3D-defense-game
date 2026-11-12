@@ -5055,19 +5055,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 198748979371217952, guid: c0fd98a3a980b1248988212053f5ddb8, type: 3}
       propertyPath: InitialModule.startColor.maxColor.a
-      value: 0.52156866
+      value: 0.7490196
       objectReference: {fileID: 0}
     - target: {fileID: 198748979371217952, guid: c0fd98a3a980b1248988212053f5ddb8, type: 3}
       propertyPath: InitialModule.startColor.maxColor.b
-      value: 0.05965144
+      value: 0.023455912
       objectReference: {fileID: 0}
     - target: {fileID: 198748979371217952, guid: c0fd98a3a980b1248988212053f5ddb8, type: 3}
       propertyPath: InitialModule.startColor.maxColor.g
-      value: 0.41037738
+      value: 0.14465404
       objectReference: {fileID: 0}
     - target: {fileID: 198748979371217952, guid: c0fd98a3a980b1248988212053f5ddb8, type: 3}
       propertyPath: InitialModule.startColor.maxColor.r
-      value: 0.0154859265
+      value: 0.0086428225
       objectReference: {fileID: 0}
     - target: {fileID: 199183317042074402, guid: c0fd98a3a980b1248988212053f5ddb8, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
@@ -5104,7 +5104,7 @@ Transform:
   m_GameObject: {fileID: 535424297}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -17.7, y: 1.254, z: -42.3}
+  m_LocalPosition: {x: -18.5, y: 1.254, z: -42.3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -11927,6 +11927,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1246821407}
+  - component: {fileID: 1246821408}
   m_Layer: 0
   m_Name: Build
   m_TagString: Untagged
@@ -11965,6 +11966,38 @@ Transform:
   - {fileID: 344117454}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1246821408
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1246821406}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
+  m_SerializedVersion: 0
+  m_AgentTypeID: 0
+  m_CollectObjects: 0
+  m_Size: {x: 10, y: 10, z: 10}
+  m_Center: {x: 0, y: 2, z: 0}
+  m_LayerMask:
+    serializedVersion: 2
+    m_Bits: 64
+  m_UseGeometry: 0
+  m_DefaultArea: 0
+  m_GenerateLinks: 0
+  m_IgnoreNavMeshAgent: 1
+  m_IgnoreNavMeshObstacle: 1
+  m_OverrideTileSize: 0
+  m_TileSize: 256
+  m_OverrideVoxelSize: 0
+  m_VoxelSize: 0.71000004
+  m_MinRegionArea: 2
+  m_NavMeshData: {fileID: 23800000, guid: 89522701d4c2be248994c998551f2fc9, type: 2}
+  m_BuildHeightMesh: 0
 --- !u!1 &1249179145
 GameObject:
   m_ObjectHideFlags: 0
@@ -13822,7 +13855,7 @@ Transform:
   m_GameObject: {fileID: 1436140133}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -17.69, y: 0, z: 47.12}
+  m_LocalPosition: {x: -13.91, y: 0, z: 63.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -16307,7 +16340,7 @@ Transform:
   m_GameObject: {fileID: 1690678367}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 22.03, y: -0.099999964, z: -49.12}
+  m_LocalPosition: {x: 26.3, y: -0.099999964, z: -29.8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -18986,9 +19019,17 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -4620282718447106903, guid: 8e8e797f318ee5a4eb123da524f613c6, type: 3}
+      propertyPath: m_Layer
+      value: 6
+      objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 8e8e797f318ee5a4eb123da524f613c6, type: 3}
       propertyPath: m_Name
       value: road2
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 8e8e797f318ee5a4eb123da524f613c6, type: 3}
+      propertyPath: m_Layer
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -20343,7 +20384,7 @@ Transform:
   m_GameObject: {fileID: 2144576225}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.271, y: 1.69, z: 17.21}
+  m_LocalPosition: {x: -2.87, y: 1.69, z: 17.21}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -20580,7 +20621,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 916888130429664242}
-  - component: {fileID: 916888130429664243}
   m_Layer: 0
   m_Name: Road2
   m_TagString: Untagged
@@ -20656,38 +20696,6 @@ Transform:
   - {fileID: 7684470108485870242}
   m_Father: {fileID: 1246821407}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &916888130429664243
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 572696338219163976}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
-  m_SerializedVersion: 0
-  m_AgentTypeID: 0
-  m_CollectObjects: 0
-  m_Size: {x: 10, y: 10, z: 10}
-  m_Center: {x: 0, y: 2, z: 0}
-  m_LayerMask:
-    serializedVersion: 2
-    m_Bits: 128
-  m_UseGeometry: 0
-  m_DefaultArea: 0
-  m_GenerateLinks: 0
-  m_IgnoreNavMeshAgent: 1
-  m_IgnoreNavMeshObstacle: 1
-  m_OverrideTileSize: 0
-  m_TileSize: 256
-  m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
-  m_MinRegionArea: 2
-  m_NavMeshData: {fileID: 23800000, guid: 88267c6737f997246aaf3fd6fe23fdbd, type: 2}
-  m_BuildHeightMesh: 0
 --- !u!1 &919132148987772655
 GameObject:
   m_ObjectHideFlags: 0
@@ -20849,7 +20857,7 @@ GameObject:
   - component: {fileID: 5635255997351314006}
   - component: {fileID: 7939145395823331691}
   - component: {fileID: 113758321871431293}
-  m_Layer: 7
+  m_Layer: 0
   m_Name: Box047
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -21392,7 +21400,7 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
+  m_VoxelSize: 0.71000004
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 5e672a447c54e0743a4f60c588627d24, type: 2}
   m_BuildHeightMesh: 0
@@ -21578,6 +21586,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 916888130429664242}
     m_Modifications:
+    - target: {fileID: 2169636760470599419, guid: 28c4d0b348f4cee4abd79770be80e11a, type: 3}
+      propertyPath: m_Layer
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 5884766115114782233, guid: 28c4d0b348f4cee4abd79770be80e11a, type: 3}
       propertyPath: m_LocalPosition.x
       value: -3.7
@@ -21623,7 +21635,15 @@ PrefabInstance:
       value: road
       objectReference: {fileID: 0}
     - target: {fileID: 6548571643669402787, guid: 28c4d0b348f4cee4abd79770be80e11a, type: 3}
+      propertyPath: m_Layer
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6548571643669402787, guid: 28c4d0b348f4cee4abd79770be80e11a, type: 3}
       propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7620424545731931483, guid: 28c4d0b348f4cee4abd79770be80e11a, type: 3}
+      propertyPath: m_Layer
       value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []

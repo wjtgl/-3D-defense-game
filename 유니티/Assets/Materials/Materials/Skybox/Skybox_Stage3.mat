@@ -38,7 +38,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BackTex:
-        m_Texture: {fileID: 2800000, guid: c14baefe3365ec74da69ba051cd791c7, type: 3}
+        m_Texture: {fileID: 2800000, guid: c0e6480d4ce481e4f8bb70ac7b54d81b, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _BaseMap:
@@ -62,7 +62,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DownTex:
-        m_Texture: {fileID: 2800000, guid: accb9ce262feea9499c8a40f37352178, type: 3}
+        m_Texture: {fileID: 2800000, guid: 131942da43a23f2469675e2c717ef56a, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmissionMap:
@@ -70,11 +70,11 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _FrontTex:
-        m_Texture: {fileID: 2800000, guid: f5aaf97055a9310499b7046ed301102f, type: 3}
+        m_Texture: {fileID: 2800000, guid: afface61bd0c17540917d0cec2e10532, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _LeftTex:
-        m_Texture: {fileID: 2800000, guid: 3eb387f4c278aa44598e0e4318a12bdc, type: 3}
+        m_Texture: {fileID: 2800000, guid: 49bee953acd7a7f43bb5290bdc1f2c94, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _MainTex:
@@ -94,7 +94,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _RightTex:
-        m_Texture: {fileID: 2800000, guid: 3c4b77ab4b4837a4dafdee2ecba56655, type: 3}
+        m_Texture: {fileID: 2800000, guid: d0680b30af8974b4980f26c4db42a72f, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _SpecGlossMap:
@@ -102,7 +102,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _UpTex:
-        m_Texture: {fileID: 2800000, guid: 42d3be72370a0934880d9098bf7cb608, type: 3}
+        m_Texture: {fileID: 2800000, guid: ff05d37a033dd3949836f18c5e7c19f3, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - unity_Lightmaps:
