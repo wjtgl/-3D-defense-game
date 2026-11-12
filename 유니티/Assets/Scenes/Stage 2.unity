@@ -11994,7 +11994,7 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
+  m_VoxelSize: 0.71000004
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 89522701d4c2be248994c998551f2fc9, type: 2}
   m_BuildHeightMesh: 0
@@ -21400,7 +21400,7 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
+  m_VoxelSize: 0.71000004
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 5e672a447c54e0743a4f60c588627d24, type: 2}
   m_BuildHeightMesh: 0

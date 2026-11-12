@@ -5,8 +5,8 @@ using UnityEngine.AI;
 [RequireComponent(typeof(NavMeshAgent))]
 public class MonsterMovement : MonoBehaviour
 {
-    [Header("경로 설정 (노선 분리용)")]
-    public int pathIndex = 0;
+    [Header("경로 설정 (스테이지별 노선 분리용)")]
+    public int pathIndex = 0; // 스테이지 1 (0, 1) / 스테이지 2 (0~3)
 
     private NavMeshAgent agent;
     private Enemy enemyStats;
@@ -41,7 +41,7 @@ public class MonsterMovement : MonoBehaviour
 
     IEnumerator InitAndMoveRoutine()
     {
-        // ★ [스테이지 통합 경로 할당 시스템]: 스테이지 1, 2 웨이포인트 자동 감지 (Stage 3 제거 완료)
+        // 현재 활성화된 씬/스테이지에 맞는 경로 자동 할당
         currentPath = GetCurrentPath();
 
         if (currentPath == null || currentPath.Length == 0)
@@ -66,12 +66,18 @@ public class MonsterMovement : MonoBehaviour
             agent.Warp(transform.position);
         }
 
+        // CSV 스펙 초기화 타이밍 보정
+        yield return null;
+
+        // 초기 속도 적용
+        ApplyMonsterSpeed();
+
         currentIndex = 1;
         MoveToNextWaypoint();
     }
 
     /// <summary>
-    /// 현재 활성화된 스테이지 매니저를 감지하여 알맞은 노선 배열을 반환합니다.
+    /// 스테이지 매니저 존재 여부에 따라 알맞은 경로 배열을 반환합니다.
     /// </summary>
     Transform[] GetCurrentPath()
     {
@@ -94,6 +100,25 @@ public class MonsterMovement : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// CSV 스펙(Enemy)을 참조하여 기본 속도 및 대시 배율을 안전하게 반영합니다.
+    /// </summary>
+    void ApplyMonsterSpeed()
+    {
+        if (agent == null) return;
+
+        float baseSpeed = 3.5f;
+        if (enemyStats != null)
+        {
+            baseSpeed = enemyStats.GetCurrentSpeed();
+        }
+
+        // ★ [오타/연산자 누락 완전 해결]: 정상적인 곱하기 연산 적용
+        agent.speed = isDashing ? (baseSpeed * dashMultiplier) : baseSpeed;
+        agent.acceleration = 50f;
+        agent.angularSpeed = 360f;
+    }
+
     void MoveToNextWaypoint()
     {
         if (currentPath == null || currentIndex >= currentPath.Length) return;
@@ -108,10 +133,8 @@ public class MonsterMovement : MonoBehaviour
     {
         if (hasFinished || agent == null || !agent.enabled || !agent.isOnNavMesh) return;
 
-        float baseSpeed = enemyStats != null ? enemyStats.GetCurrentSpeed() : 3.5f;
-        agent.speed = isDashing ? baseSpeed * dashMultiplier : baseSpeed;
-        agent.acceleration = 50f;
-        agent.angularSpeed = 360f;
+        // 매 프레임 속도 실시간 갱신 (탱커형/스피드형 및 둔화 디버프 대응)
+        ApplyMonsterSpeed();
 
         if (!agent.pathPending && agent.remainingDistance <= 0.5f)
         {

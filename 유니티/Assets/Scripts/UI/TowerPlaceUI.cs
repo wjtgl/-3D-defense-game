@@ -4,7 +4,9 @@ using UnityEngine.UI;
 using TMPro;
 using UnityEngine.SceneManagement;
 
+/// <summary>
 /// 타워 설치 UI 팝업을 관리하는 스크립트
+/// </summary>
 public class TowerPlaceUI : MonoBehaviour
 {
     public static TowerPlaceUI Instance;
@@ -207,7 +209,24 @@ public class TowerPlaceUI : MonoBehaviour
 
         Vector3 spawnPos = new Vector3(tileClickPosition.x, selectedNode.transform.position.y, tileClickPosition.z);
 
-        BuildManager.instance.SpawnSingleTurret(selectedNode, spawnPos, data.ID);
+        // 1. 타워 스폰
+        GameObject spawnedTurretObj = BuildManager.instance.SpawnSingleTurret(selectedNode, spawnPos, data.ID);
+
+        // 2. 설치 UI 먼저 닫기 (팝업 꼬임 방지)
         CloseUI();
+
+        // ★ 3. 첫 소환(설치) 직후 곧바로 해당 타워의 상세 정보창(TowerInterface)을 띄움
+        if (spawnedTurretObj != null)
+        {
+            Turret spawnedTurret = spawnedTurretObj.GetComponent<Turret>();
+            if (spawnedTurret != null)
+            {
+                spawnedTurret.Select(); // 타워 선택 상태 활성화
+                if (TowerInterface.Instance != null)
+                {
+                    TowerInterface.Instance.OpenUI(spawnedTurret); // 정보창 오픈
+                }
+            }
+        }
     }
 }

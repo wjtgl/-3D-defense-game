@@ -1812,50 +1812,6 @@ Transform:
   - {fileID: 342218620}
   m_Father: {fileID: 5121865022135677040}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &216029368
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 216029370}
-  - component: {fileID: 216029371}
-  m_Layer: 0
-  m_Name: NodeManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &216029370
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 216029368}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 478148766}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &216029371
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 216029368}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b93df6e26b194ce44916a595b56ff453, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::NodeManager
 --- !u!1 &217939609
 GameObject:
   m_ObjectHideFlags: 0
@@ -5088,7 +5044,6 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 733484591}
-  - {fileID: 216029370}
   - {fileID: 821502410}
   - {fileID: 1773617502}
   - {fileID: 1622494752}
@@ -10962,8 +10917,8 @@ MonoBehaviour:
   leftWayPoints: {fileID: 445536035}
   rightWayPoints: {fileID: 43371904}
   spawnPoints:
-  - {fileID: 535424298}
-  - {fileID: 2144576226}
+  - {fileID: 445536035}
+  - {fileID: 43371904}
   enemyPrefabs:
   - {fileID: 5022143382020224990, guid: 122cfeb1fcdad694b9d4f3c91662dfc5, type: 3}
   - {fileID: 8684840960731231599, guid: 1dde47cf0d6fb7746a6137f99dbf8e81, type: 3}
@@ -20245,7 +20200,7 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.16666667
+  m_VoxelSize: 0.6033333
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: ba0c4abd16d669f42bbbe05f54409f22, type: 2}
   m_BuildHeightMesh: 0

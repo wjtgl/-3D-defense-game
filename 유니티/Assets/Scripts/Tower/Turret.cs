@@ -31,12 +31,12 @@ public class Turret : MonoBehaviour
     [Header("애니메이션 설정")]
     public Animator anim;
     private bool isSpawning = true;
-    public float spawnDuration = 1.0f; // 스폰 애니메이션 길이에 맞춰 조절
+    public float spawnDuration = 1.0f;
 
     // ── ★ [보스 시스템 및 상태이상용 변수 슬롯] ──
     [Header("보스 스킬 및 상태이상 제어")]
-    public bool isLockedDown = false;      // LOCKBIT 보스에 의해 영구 봉쇄되었는가?
-    private bool isTowerStunned = false;   // MALLOX 보스에 의해 일시 EMP 정지되었는가?
+    public bool isLockedDown = false;
+    private bool isTowerStunned = false;
     private float stunTimer = 0f;
 
     [Header("사거리 인디케이터")]
@@ -45,7 +45,6 @@ public class Turret : MonoBehaviour
     private bool isSelected = false;
     private LayerMask obstacleMask;
 
-    // 타워 타입별 애니메이션 모드 판별용 (true: 5개 애니메이션, false: 3개 애니메이션)
     private bool hasFiveAnimations = false;
 
     void Start()
@@ -54,11 +53,8 @@ public class Turret : MonoBehaviour
 
         if (anim == null) anim = GetComponent<Animator>();
 
-        // 타워 ID에 따른 애니메이션 타입 설정
-        // Quantum_pill 계열 (10005 ~ 10007)은 5개 애니메이션 보유
         hasFiveAnimations = (towerID >= 10005 && towerID <= 10007);
 
-        // ★ 최초 소환 시 애니메이션 초기화 (Spawn -> Idle 상태 진입)
         if (anim != null)
         {
             anim.SetBool("Spawn", true);
@@ -76,7 +72,6 @@ public class Turret : MonoBehaviour
         CreateRangeIndicator();
     }
 
-    // 소환 연출 동안 공격을 대기하는 코루틴
     private IEnumerator SpawnRoutine()
     {
         isSpawning = true;
@@ -84,17 +79,16 @@ public class Turret : MonoBehaviour
 
         yield return new WaitForSeconds(spawnDuration);
 
-        // 스폰 완료 후 Spawn 꺼주기 (Idle 진입)
         if (anim != null)
         {
             anim.SetBool("Spawn", false);
             if (hasFiveAnimations)
             {
-                anim.SetBool("Activate", true); // 스폰 끝나면 Activate 상태로 전환
+                anim.SetBool("Activate", true);
             }
         }
 
-        isSpawning = false; // 정상 가동 시작
+        isSpawning = false;
     }
 
     void CreateRangeIndicator()
@@ -113,8 +107,6 @@ public class Turret : MonoBehaviour
     public void UpdateTowerStats(int id)
     {
         this.towerID = id;
-
-        // ID 변경에 따라 애니메이션 모드 재확인
         hasFiveAnimations = (towerID >= 10005 && towerID <= 10007);
 
         if (DataManager.instance == null) return;
@@ -209,7 +201,6 @@ public class Turret : MonoBehaviour
 
         if (isSpawning) return;
 
-        // 보스 제어권 락 (스턴 또는 영구 봉쇄) -> Deactivate 실행
         if (isLockedDown || isTowerStunned)
         {
             if (anim != null)
@@ -234,7 +225,6 @@ public class Turret : MonoBehaviour
                         anim.SetBool("Deactivate", false);
                         anim.SetBool("Activate", true);
                     }
-                    Debug.Log($"<color=green>[타워 회로 복구]</color> {gameObject.name}의 스턴이 해제되었습니다.");
                 }
             }
             return;
@@ -257,10 +247,10 @@ public class Turret : MonoBehaviour
             return;
         }
 
-        RotateTowardsTarget();
-
+        // ★ 평소에는 회전하지 않고, 공격 타이밍(fireCountdown <= 0)에만 회전 및 발사 수행
         if (fireCountdown <= 0f)
         {
+            RotateTowardsTarget(); // 공격 순간에만 타겟 방향으로 조준
             Shoot();
             fireCountdown = 1f / fireRate;
         }
@@ -275,7 +265,6 @@ public class Turret : MonoBehaviour
         if (anim != null)
         {
             anim.SetBool("Attack", true);
-            // Attack 중복 발동 방지를 위해 코루틴으로 잠시 후 해제하거나 트리거 대용 처리
             StartCoroutine(ResetAttackBool());
         }
 
@@ -302,7 +291,6 @@ public class Turret : MonoBehaviour
 
     private IEnumerator ResetAttackBool()
     {
-        // 공격 애니메이션이 재생될 짧은 시간 대기 후 Attack 해제 (필요시 조절)
         yield return new WaitForSeconds(0.1f);
         if (anim != null)
         {
@@ -312,13 +300,14 @@ public class Turret : MonoBehaviour
 
     void RotateTowardsTarget()
     {
-        if (partToRotate == null) return;
+        if (partToRotate == null || target == null) return;
 
         Vector3 dir = target.position - transform.position;
+        dir.y = 0f; // 수평 회전만 고정하여 위아래 쏠림/떨림 방지
         if (dir == Vector3.zero) return;
 
         Quaternion lookRot = Quaternion.LookRotation(dir);
-        partToRotate.rotation = Quaternion.Slerp(partToRotate.rotation, lookRot, Time.deltaTime * 10f);
+        partToRotate.rotation = lookRot; // 부드러운 Slerp 대신 즉시 고정하여 떨림 원천 차단
     }
 
     void OnMouseDown()
@@ -383,8 +372,6 @@ public class Turret : MonoBehaviour
             anim.SetBool("Activate", false);
             anim.SetBool("Attack", false);
         }
-
-        Debug.Log($"<color=yellow>[타워 회로 먹통]</color> {gameObject.name}이 {duration}초간 스턴 상태가 되었습니다.");
     }
 
     public void ApplyPermanentLockdown()
