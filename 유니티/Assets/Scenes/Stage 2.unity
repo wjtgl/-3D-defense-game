@@ -11314,10 +11314,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b40d8f5ebbb5fac498bcd03e6c1abd40, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Waypoints_Stage2
-  leftWayPointA: {fileID: 445536035}
-  rightWayPointsA: {fileID: 43371904}
-  leftWayPointsB: {fileID: 445536035}
-  rightWayPointsB: {fileID: 43371904}
+  wayPointA: {fileID: 445536035}
+  wayPointB: {fileID: 43371904}
   spawnPoints:
   - {fileID: 445536035}
   - {fileID: 43371904}
@@ -11994,7 +11992,7 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.71000004
+  m_VoxelSize: 0.6033333
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 89522701d4c2be248994c998551f2fc9, type: 2}
   m_BuildHeightMesh: 0
@@ -21400,7 +21398,7 @@ MonoBehaviour:
   m_OverrideTileSize: 0
   m_TileSize: 256
   m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.71000004
+  m_VoxelSize: 0.6033333
   m_MinRegionArea: 2
   m_NavMeshData: {fileID: 23800000, guid: 5e672a447c54e0743a4f60c588627d24, type: 2}
   m_BuildHeightMesh: 0

@@ -6,7 +6,7 @@ using UnityEngine.AI;
 public class MonsterMovement : MonoBehaviour
 {
     [Header("경로 설정 (스테이지별 노선 분리용)")]
-    public int pathIndex = 0; // 스테이지 1 (0, 1) / 스테이지 2 (0~3)
+    public int pathIndex = 0; // 스테이지 1 (0, 1) / 스테이지 2 (0, 1)
 
     private NavMeshAgent agent;
     private Enemy enemyStats;
@@ -41,7 +41,6 @@ public class MonsterMovement : MonoBehaviour
 
     IEnumerator InitAndMoveRoutine()
     {
-        // 현재 활성화된 씬/스테이지에 맞는 경로 자동 할당
         currentPath = GetCurrentPath();
 
         if (currentPath == null || currentPath.Length == 0)
@@ -51,11 +50,14 @@ public class MonsterMovement : MonoBehaviour
         }
 
         Vector3 spawnPos = currentPath[0].position;
-        transform.position = new Vector3(spawnPos.x, transform.position.y, spawnPos.z);
 
-        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
+        if (NavMesh.SamplePosition(spawnPos, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
         {
             transform.position = hit.position;
+        }
+        else
+        {
+            transform.position = spawnPos;
         }
 
         agent.enabled = true;
@@ -66,43 +68,33 @@ public class MonsterMovement : MonoBehaviour
             agent.Warp(transform.position);
         }
 
-        // CSV 스펙 초기화 타이밍 보정
         yield return null;
 
-        // 초기 속도 적용
         ApplyMonsterSpeed();
 
         currentIndex = 1;
         MoveToNextWaypoint();
     }
 
-    /// <summary>
-    /// 스테이지 매니저 존재 여부에 따라 알맞은 경로 배열을 반환합니다.
-    /// </summary>
     Transform[] GetCurrentPath()
     {
-        // 1. 스테이지 2인 경우 (4개 노선)
         if (Waypoints_Stage2.Instance != null)
         {
+            // 스테이지 2의 2개 경로(0, 1) 대응
             switch (pathIndex)
             {
                 case 0: return Waypoints_Stage2.path1Points;
                 case 1: return Waypoints_Stage2.path2Points;
-                case 2: return Waypoints_Stage2.path3Points;
-                case 3: return Waypoints_Stage2.path4Points;
                 default: return Waypoints_Stage2.path1Points;
             }
         }
-        // 2. 스테이지 1인 경우 (기본 Waypoints)
         else
         {
+            // 스테이지 1 대응
             return (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
         }
     }
 
-    /// <summary>
-    /// CSV 스펙(Enemy)을 참조하여 기본 속도 및 대시 배율을 안전하게 반영합니다.
-    /// </summary>
     void ApplyMonsterSpeed()
     {
         if (agent == null) return;
@@ -113,7 +105,7 @@ public class MonsterMovement : MonoBehaviour
             baseSpeed = enemyStats.GetCurrentSpeed();
         }
 
-        // ★ [오타/연산자 누락 완전 해결]: 정상적인 곱하기 연산 적용
+        // ★ [오류 수정 완료]: 깨져 있던 연산식을 정상적인 곱하기 연산으로 수정
         agent.speed = isDashing ? (baseSpeed * dashMultiplier) : baseSpeed;
         agent.acceleration = 50f;
         agent.angularSpeed = 360f;
@@ -133,7 +125,6 @@ public class MonsterMovement : MonoBehaviour
     {
         if (hasFinished || agent == null || !agent.enabled || !agent.isOnNavMesh) return;
 
-        // 매 프레임 속도 실시간 갱신 (탱커형/스피드형 및 둔화 디버프 대응)
         ApplyMonsterSpeed();
 
         if (!agent.pathPending && agent.remainingDistance <= 0.5f)
@@ -153,10 +144,16 @@ public class MonsterMovement : MonoBehaviour
         {
             Vector3 vel = agent.desiredVelocity;
             if (vel.sqrMagnitude > 0.1f)
+            {
+                // 모델 회전 방향 오프셋 보정 (-90도)
+                Quaternion targetRot = Quaternion.LookRotation(new Vector3(vel.x, 0, vel.z));
+                targetRot *= Quaternion.Euler(0, -90f, 0);
+
                 transform.rotation = Quaternion.Slerp(
                     transform.rotation,
-                    Quaternion.LookRotation(new Vector3(vel.x, 0, vel.z)),
+                    targetRot,
                     Time.deltaTime * 12f);
+            }
         }
     }
 

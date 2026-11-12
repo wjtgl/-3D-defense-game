@@ -5741,6 +5741,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   enemyID: 20012
+  targetVisualTransform: {fileID: 1004040048511479169}
+  modelCenterOffset: {x: 0, y: 0, z: 0}
   enemyName: 
   health: 0
   maxHealth: 0
@@ -5923,7 +5925,7 @@ Transform:
   m_GameObject: {fileID: 5639933368084776341}
   serializedVersion: 2
   m_LocalRotation: {x: -0.7071068, y: 0, z: 0, w: 0.7071067}
-  m_LocalPosition: {x: -0, y: 0.001885578, z: 0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 100, y: 100, z: 100}
   m_ConstrainProportionsScale: 0
   m_Children: []
