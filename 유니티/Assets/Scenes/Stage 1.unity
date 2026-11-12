@@ -11552,11 +11552,11 @@ MonoBehaviour:
   - {fileID: 535424298}
   - {fileID: 2144576226}
   enemyPrefabs:
-  - {fileID: 5022143382020224990, guid: 78f496d9a3383c34a8e259e8139d5276, type: 3}
-  - {fileID: 8222746300921632755, guid: 5735fe9fccfe0f34fa6d9b33f37c845e, type: 3}
+  - {fileID: 7284252828710444279, guid: 9578d3ced78172e4f9df0dda80646275, type: 3}
+  - {fileID: 7284252828710444279, guid: 9578d3ced78172e4f9df0dda80646275, type: 3}
   - {fileID: 4155708907717760915, guid: 3bcd014a44eddde45be41e42a58b6d42, type: 3}
-  - {fileID: 8222746300921632755, guid: c1d4f61bee0e29b4388e846d247b7542, type: 3}
-  - {fileID: 6028078359680698342, guid: 23a13d3b360e8fc4b9f8a62e41e5a2a4, type: 3}
+  - {fileID: 7284252828710444279, guid: 9578d3ced78172e4f9df0dda80646275, type: 3}
+  - {fileID: 7284252828710444279, guid: 9578d3ced78172e4f9df0dda80646275, type: 3}
   - {fileID: 6028078359680698342, guid: 5aa306b67d2c19546ae79cffba4ce6fb, type: 3}
 --- !u!4 &1164836723 stripped
 Transform:
