@@ -5,8 +5,8 @@ using UnityEngine.AI;
 [RequireComponent(typeof(NavMeshAgent))]
 public class MonsterMovement_Stage2 : MonoBehaviour
 {
-    [Header("경로 설정 (4개 노선 분리용)")]
-    public int pathIndex = 0; // 0: LeftA, 1: RightA, 2: LeftB, 3: RightB
+    [Header("경로 설정 (2개 노선 분리용)")]
+    public int pathIndex = 0; // 0: 경로 A, 1: 경로 B
 
     private NavMeshAgent agent;
     private Enemy enemyStats;
@@ -41,12 +41,11 @@ public class MonsterMovement_Stage2 : MonoBehaviour
 
     IEnumerator InitAndMoveRoutine()
     {
+        // 2개 경로(0, 1)에 맞게 분기 처리
         switch (pathIndex)
         {
             case 0: currentPath = Waypoints_Stage2.path1Points; break;
             case 1: currentPath = Waypoints_Stage2.path2Points; break;
-            case 2: currentPath = Waypoints_Stage2.path3Points; break;
-            case 3: currentPath = Waypoints_Stage2.path4Points; break;
             default: currentPath = Waypoints_Stage2.path1Points; break;
         }
 
@@ -91,9 +90,7 @@ public class MonsterMovement_Stage2 : MonoBehaviour
 
         float baseSpeed = enemyStats != null ? enemyStats.GetCurrentSpeed() : 3.5f;
 
-        // ★ [수정 완료]: 깨져 있던 곱하기 연산 정상 복구
         agent.speed = isDashing ? (baseSpeed * dashMultiplier) : baseSpeed;
-
         agent.acceleration = 50f;
         agent.angularSpeed = 360f;
 
@@ -115,7 +112,7 @@ public class MonsterMovement_Stage2 : MonoBehaviour
             Vector3 vel = agent.desiredVelocity;
             if (vel.sqrMagnitude > 0.1f)
             {
-                // ★ [회전 보정 추가]: 모델이 옆으로 눕는 현상을 잡기 위해 이동 방향에 -90도 오프셋 반영
+                // 모델 회전 방향 오프셋 보정 (-90도)
                 Quaternion targetRot = Quaternion.LookRotation(new Vector3(vel.x, 0, vel.z));
                 targetRot *= Quaternion.Euler(0, -90f, 0);
 

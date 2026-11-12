@@ -6,7 +6,7 @@ using UnityEngine.AI;
 public class MonsterMovement : MonoBehaviour
 {
     [Header("경로 설정 (스테이지별 노선 분리용)")]
-    public int pathIndex = 0; // 스테이지 1 (0, 1) / 스테이지 2 (0~3)
+    public int pathIndex = 0; // 스테이지 1 (0, 1) / 스테이지 2 (0, 1)
 
     private NavMeshAgent agent;
     private Enemy enemyStats;
@@ -80,17 +80,17 @@ public class MonsterMovement : MonoBehaviour
     {
         if (Waypoints_Stage2.Instance != null)
         {
+            // 스테이지 2의 2개 경로(0, 1) 대응
             switch (pathIndex)
             {
                 case 0: return Waypoints_Stage2.path1Points;
                 case 1: return Waypoints_Stage2.path2Points;
-                case 2: return Waypoints_Stage2.path3Points;
-                case 3: return Waypoints_Stage2.path4Points;
                 default: return Waypoints_Stage2.path1Points;
             }
         }
         else
         {
+            // 스테이지 1 대응
             return (pathIndex == 0) ? Waypoints.path1Points : Waypoints.path2Points;
         }
     }
@@ -105,7 +105,7 @@ public class MonsterMovement : MonoBehaviour
             baseSpeed = enemyStats.GetCurrentSpeed();
         }
 
-        // ★ [수정 완료]: 깨져 있던 곱하기 연산 정상 복구
+        // ★ [오류 수정 완료]: 깨져 있던 연산식을 정상적인 곱하기 연산으로 수정
         agent.speed = isDashing ? (baseSpeed * dashMultiplier) : baseSpeed;
         agent.acceleration = 50f;
         agent.angularSpeed = 360f;
@@ -145,7 +145,7 @@ public class MonsterMovement : MonoBehaviour
             Vector3 vel = agent.desiredVelocity;
             if (vel.sqrMagnitude > 0.1f)
             {
-                // ★ [회전 보정 추가]: 모델이 옆으로 눕는 현상을 잡기 위해 이동 방향에 -90도 오프셋 반영
+                // 모델 회전 방향 오프셋 보정 (-90도)
                 Quaternion targetRot = Quaternion.LookRotation(new Vector3(vel.x, 0, vel.z));
                 targetRot *= Quaternion.Euler(0, -90f, 0);
 
