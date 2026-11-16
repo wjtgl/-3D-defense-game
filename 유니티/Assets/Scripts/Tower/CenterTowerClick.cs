@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 public class CenterTowerClick : MonoBehaviour
 {
-    [Header("º¸ÀÌ°í ¼û±æ Å¸ÀÏ ±×·ì (TowerTiles ¿ÀºêÁ§Æ® ¿¬°á)")]
+    [Header("ï¿½ï¿½ï¿½Ì°ï¿½ ï¿½ï¿½ï¿½ï¿½ Å¸ï¿½ï¿½ ï¿½×·ï¿½ (TowerTiles ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½)")]
     public GameObject towerTiles;
 
     private bool isOpen = false;
@@ -15,18 +15,18 @@ public class CenterTowerClick : MonoBehaviour
 
     void OnMouseDown()
     {
-        // 1. UI À§¸¦ Å¬¸¯ÇÑ °æ¿ì Â÷´Ü (´Ü, ¿¡µðÅÍ È¯°æ ¹× Åõ¸í ÆÐ³Î ¿¹¿Ü Ã³¸® º¸¿Ï)
+        // 1. UI ï¿½ï¿½ï¿½ï¿½ Å¬ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ (ï¿½ï¿½, ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ È¯ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ð³ï¿½ ï¿½ï¿½ï¿½ï¿½ Ã³ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½)
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
         {
-            // ¸ð¹ÙÀÏ ÅÍÄ¡³ª Æ¯Á¤ UI ·¹ÀÌ¾î¿¡¼­ ¸·È÷´Â °Í ¹æÁö¿ë ·Î±× (ÇÊ¿ä½Ã ÁÖ¼® ÇØÁ¦)
+            // ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ï¿½ï¿½ Æ¯ï¿½ï¿½ UI ï¿½ï¿½ï¿½Ì¾î¿¡ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Î±ï¿½ (ï¿½Ê¿ï¿½ï¿½ ï¿½Ö¼ï¿½ ï¿½ï¿½ï¿½ï¿½)
             // return;
         }
 
-        // 2. ÀÌ¹Ì Å¸¿ö ¼³Ä¡ UI°¡ ¿­·ÁÀÖ´Â »óÅÂ¶ó¸é Áß½É Å¸¿ö Å¬¸¯ ¹«½Ã (¼±ÅÃ»çÇ×)
+        // 2. ï¿½Ì¹ï¿½ Å¸ï¿½ï¿½ ï¿½ï¿½Ä¡ UIï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½Â¶ï¿½ï¿½ ï¿½ß½ï¿½ Å¸ï¿½ï¿½ Å¬ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ (ï¿½ï¿½ï¿½Ã»ï¿½ï¿½ï¿½)
         if (TowerPlaceUI.Instance != null && TowerPlaceUI.Instance.IsUIOpen)
             return;
 
-        // 3. Åä±Û »óÅÂ ÀüÈ¯
+        // 3. ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½È¯
         isOpen = !isOpen;
         SetTilesVisible(isOpen);
     }
@@ -35,12 +35,12 @@ public class CenterTowerClick : MonoBehaviour
     {
         if (towerTiles == null) return;
 
-        // Å¸ÀÏ ±×·ì ÀüÃ¼¸¦ ÄÑ°í, ÀÚ½Ä ³ëµåº°·Î Å¸¿ö ¼³Ä¡ ¿©ºÎ¿¡ µû¶ó °³º° Á¦¾î
+        // Å¸ï¿½ï¿½ ï¿½×·ï¿½ ï¿½ï¿½Ã¼ï¿½ï¿½ ï¿½Ñ°ï¿½, ï¿½Ú½ï¿½ ï¿½ï¿½åº°ï¿½ï¿½ Å¸ï¿½ï¿½ ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½Î¿ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
         if (visible)
         {
             towerTiles.SetActive(true);
 
-            // ÀÚ½Ä Node Áß ÀÌ¹Ì Å¸¿ö°¡ ¼³Ä¡µÈ Å¸ÀÏÀº ¼û±â°í, ºó Å¸ÀÏ¸¸ È°¼ºÈ­
+            // ï¿½Ú½ï¿½ Node ï¿½ï¿½ ï¿½Ì¹ï¿½ Å¸ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ï¿½ï¿½ Å¸ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½, ï¿½ï¿½ Å¸ï¿½Ï¸ï¿½ È°ï¿½ï¿½È­
             foreach (Node node in towerTiles.GetComponentsInChildren<Node>(true))
             {
                 if (node != null)

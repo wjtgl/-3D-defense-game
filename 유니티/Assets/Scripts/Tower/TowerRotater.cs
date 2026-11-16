@@ -1,98 +1,241 @@
+
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
+using System;
 
 public class TowerRotator : MonoBehaviour
 {
-    [Header("È¸Àü ¼³Á¤")]
-    public float rotationAngle = 90f;  // ÇÑ ¹ø¿¡ È¸ÀüÇÒ °¢µµ (90µµ °íÁ¤)
-    public float rotationSpeed = 5f;   // È¸Àü ¼Óµµ (Å¬¼ö·Ï ºü¸§)
+    [Header("íšŒì „ ì„¤ì •")]
+    public float rotationAngle = 90f;
+    public float rotationSpeed = 5f;
 
-    [Header("UI ¹öÆ° ¿¬°á")]
-    public Button leftRotateButton;    // Left Rotate ¹öÆ° µå·¡±×&µå·Ó
-    public Button rightRotateButton;   // Right Rotate ¹öÆ° µå·¡±×&µå·Ó
+    [Header("UI ë²„íŠ¼ ì„¤ì •")]
+    public Button leftRotateButton;
+    public Button rightRotateButton;
 
-    private float targetAngle;   // ¸ñÇ¥ YÃà ·ÎÄÃ È¸Àü °¢µµ
-    private bool isRotating;     // ÇöÀç È¸Àü Áß ¿©ºÎ
+    [Header("ë””ë²„ê·¸ ì„¤ì •")]
+    public bool showDebugLog = true;
+    public bool showCallStack = true;
 
-    // ¿ÀºêÁ§Æ® ¿ø·¡ X, Z ·ÎÄÃ È¸Àü°ª °íÁ¤¿ë
+    private float targetAngle;
+    private bool isRotating = false;
+
+    // ì´ˆê¸° íšŒì „ê°’
     private float fixedX;
     private float fixedZ;
 
-    void Start()
-    {
-        // ·ÎÄÃ ±âÁØÀ¸·Î ÃÊ±â °¢µµ ÀúÀå
-        // ¡æ ºÎ¸ğ ¿ÀºêÁ§Æ®ÀÇ Scale/Rotation ¿µÇâÀ» ¹ŞÁö ¾ÊÀ½
-        targetAngle = transform.localEulerAngles.y;
-        fixedX = transform.localEulerAngles.x;
-        fixedZ = transform.localEulerAngles.z;
+    // ì´ˆê¸° ìœ„ì¹˜ ê¸°ë¡ (ê¸°ì¡´ ë°°ì¹˜ ìœ ì§€)
+    private Vector3 initialLocalPosition;
 
-        if (leftRotateButton != null)
-            leftRotateButton.onClick.AddListener(RotateLeft);
-        if (rightRotateButton != null)
-            rightRotateButton.onClick.AddListener(RotateRight);
+    private void Awake()
+    {
+        Vector3 currentRotation = transform.localEulerAngles;
+
+        targetAngle = currentRotation.y;
+        fixedX = currentRotation.x;
+        fixedZ = currentRotation.z;
+
+        initialLocalPosition = transform.localPosition;
+
+        if (showDebugLog)
+        {
+            Debug.Log(
+                $"[TowerRotator] ì´ˆê¸°í™”\n" +
+                $"Scene: {gameObject.scene.name}\n" +
+                $"Object: {gameObject.name}\n" +
+                $"Position: {initialLocalPosition}\n" +
+                $"Rotation: {currentRotation}",
+                this
+            );
+        }
     }
 
-    void Update()
+    private void OnEnable()
     {
-        // TowerPlaceUI°¡ ´İÇô ÀÖÀ» ¶§¸¸ EventSystem Æ÷Ä¿½º ÇØÁ¦
-        // ¡æ UI ÆË¾÷ ¿­¸° »óÅÂ¿¡¼­ Buy ¹öÆ° Å¬¸¯ÀÌ ¸·È÷´Â ¹®Á¦ ¹æÁö
-        if (TowerPlaceUI.Instance != null && !TowerPlaceUI.Instance.IsUIOpen)
+        if (leftRotateButton != null)
         {
-            if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null)
-                EventSystem.current.SetSelectedGameObject(null);
+            leftRotateButton.onClick.RemoveListener(RotateLeft);
+            leftRotateButton.onClick.AddListener(RotateLeft);
         }
 
-        // Q/E Å°·Î È¸Àü ÀÔ·Â
-        if (Input.GetKeyDown(KeyCode.Q))
-            RotateLeft();
-        if (Input.GetKeyDown(KeyCode.E))
-            RotateRight();
+        if (rightRotateButton != null)
+        {
+            rightRotateButton.onClick.RemoveListener(RotateRight);
+            rightRotateButton.onClick.AddListener(RotateRight);
+        }
+    }
 
-        // ºÎµå·¯¿î È¸Àü Ã³¸®
+    private void OnDisable()
+    {
+        if (leftRotateButton != null)
+            leftRotateButton.onClick.RemoveListener(RotateLeft);
+
+        if (rightRotateButton != null)
+            rightRotateButton.onClick.RemoveListener(RotateRight);
+    }
+
+    private void Update()
+    {
+        ClearUISelection();
+
+        // Q / E í‚¤ íšŒì „
+        if (Input.GetKeyDown(KeyCode.Q))
+        {
+            RotateLeft();
+        }
+
+        if (Input.GetKeyDown(KeyCode.E))
+        {
+            RotateRight();
+        }
+
         if (isRotating)
         {
-            // ·ÎÄÃ ±âÁØ ¸ñÇ¥ Quaternion °è»ê
-            // ¡æ ºÎ¸ğÀÇ ScaleÀÌ °³ÀÔÇØµµ À§Ä¡°¡ Æ²¾îÁöÁö ¾ÊÀ½
-            Quaternion target = Quaternion.Euler(fixedX, targetAngle, fixedZ);
-            transform.localRotation = Quaternion.Lerp(transform.localRotation, target, Time.deltaTime * rotationSpeed);
+            UpdateRotation();
+        }
+    }
 
-            // ¸ñÇ¥ °¢µµ¿¡ ÃæºĞÈ÷ °¡±î¿öÁö¸é µü °íÁ¤ ÈÄ Á¾·á
-            if (Quaternion.Angle(transform.localRotation, target) < 0.5f)
+    private void ClearUISelection()
+    {
+        if (TowerPlaceUI.Instance == null)
+            return;
+
+        if (TowerPlaceUI.Instance.IsUIOpen)
+            return;
+
+        if (EventSystem.current == null)
+            return;
+
+        if (EventSystem.current.currentSelectedGameObject != null)
+        {
+            EventSystem.current.SetSelectedGameObject(null);
+        }
+    }
+
+    private void UpdateRotation()
+    {
+        Quaternion targetRotation = Quaternion.Euler(
+            fixedX,
+            targetAngle,
+            fixedZ
+        );
+
+        // ê¸°ì¡´ ìœ„ì¹˜ëŠ” ë³€ê²½í•˜ì§€ ì•Šê³  íšŒì „ë§Œ ì²˜ë¦¬
+        transform.localRotation = Quaternion.RotateTowards(
+            transform.localRotation,
+            targetRotation,
+            Mathf.Max(0f, rotationSpeed) * 90f * Time.deltaTime
+        );
+
+        if (Quaternion.Angle(
+            transform.localRotation,
+            targetRotation) <= 0.1f)
+        {
+            transform.localRotation = targetRotation;
+            isRotating = false;
+
+            if (showDebugLog)
             {
-                transform.localRotation = target;
-                isRotating = false;
+                Debug.Log(
+                    $"[TowerRotator] íšŒì „ ì™„ë£Œ\n" +
+                    $"Scene: {gameObject.scene.name}\n" +
+                    $"Object: {gameObject.name}\n" +
+                    $"Target Y: {targetAngle}\n" +
+                    $"Position: {transform.localPosition}",
+                    this
+                );
             }
         }
     }
 
-    // ¿ŞÂÊ 90µµ È¸Àü
     public void RotateLeft()
     {
-        if (isRotating) return;
+        if (!isActiveAndEnabled || isRotating)
+            return;
+
+        LogRotationRequest("ì™¼ìª½", KeyCode.Q);
+
         targetAngle -= rotationAngle;
         isRotating = true;
     }
 
-    // ¿À¸¥ÂÊ 90µµ È¸Àü
     public void RotateRight()
     {
-        if (isRotating) return;
+        if (!isActiveAndEnabled || isRotating)
+            return;
+
+        LogRotationRequest("ì˜¤ë¥¸ìª½", KeyCode.E);
+
         targetAngle += rotationAngle;
         isRotating = true;
     }
 
-    // Å¸¿ö ¼³Ä¡ ½Ã È£Ãâ ¡æ CenterTower ÀÚ½ÄÀ¸·Î µî·ÏÇØ ÇÔ²² È¸Àü
-    public void RegisterTower(Transform tower)
+    private void LogRotationRequest(
+        string direction,
+        KeyCode key)
     {
-        tower.SetParent(this.transform);
-        Debug.Log($"{tower.name} µî·Ï ¿Ï·á ¡æ Center Tower¿Í ÇÔ²² È¸Àü");
+        if (!showDebugLog)
+            return;
+
+        string callStack = "";
+
+        if (showCallStack)
+        {
+            callStack =
+                "\ní˜¸ì¶œ ê²½ë¡œ:\n" +
+                Environment.StackTrace;
+        }
+
+        Debug.Log(
+            $"[TowerRotator] {direction} íšŒì „ ìš”ì²­\n" +
+            $"Scene: {gameObject.scene.name}\n" +
+            $"Object: {gameObject.name}\n" +
+            $"Frame: {Time.frameCount}\n" +
+            $"Key: {key}\n" +
+            $"Key Pressed: {Input.GetKey(key)}\n" +
+            $"Current Position: {transform.localPosition}\n" +
+            $"Current Rotation: {transform.localEulerAngles}" +
+            callStack,
+            this
+        );
     }
 
-    // Å¸¿ö Á¦°Å ½Ã È£Ãâ ¡æ CenterTower ÀÚ½Ä¿¡¼­ ÇØÁ¦
+    // íƒ€ì›Œë¥¼ ì¤‘ì•™ íƒ€ì›Œ ìì‹ìœ¼ë¡œ ë“±ë¡
+    public void RegisterTower(Transform tower)
+    {
+        if (tower == null)
+            return;
+
+        // ê¸°ì¡´ ì›”ë“œ ìœ„ì¹˜ì™€ íšŒì „ ìœ ì§€
+        tower.SetParent(transform, true);
+
+        if (showDebugLog)
+        {
+            Debug.Log(
+                $"[TowerRotator] íƒ€ì›Œ ë“±ë¡ ì™„ë£Œ\n" +
+                $"Tower: {tower.name}\n" +
+                $"Parent: {gameObject.name}",
+                this
+            );
+        }
+    }
+
+    // íƒ€ì›Œë¥¼ ì¤‘ì•™ íƒ€ì›Œì—ì„œ í•´ì œ
     public void UnregisterTower(Transform tower)
     {
-        tower.SetParent(null);
-        Debug.Log($"{tower.name} ÇØÁ¦ ¿Ï·á");
+        if (tower == null)
+            return;
+
+        tower.SetParent(null, true);
+
+        if (showDebugLog)
+        {
+            Debug.Log(
+                $"[TowerRotator] íƒ€ì›Œ ë“±ë¡ í•´ì œ\n" +
+                $"Tower: {tower.name}",
+                this
+            );
+        }
     }
 }

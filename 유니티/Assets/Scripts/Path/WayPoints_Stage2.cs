@@ -1,26 +1,32 @@
-using System.Collections;
+
 using UnityEngine;
 using UnityEngine.AI;
 
 public class Waypoints_Stage2 : MonoBehaviour
 {
-    public static Waypoints_Stage2 Instance { get; private set; }
+    public static Waypoints_Stage2 Instance
+    {
+        get;
+        private set;
+    }
 
-    [Header("°æ·Î ¼³Á¤ (ÃÑ 2°³ ³ë¼±)")]
-    public Transform wayPointA; // Ã¹ ¹øÂ° °æ·Î ºÎ¸ğ
-    public Transform wayPointB; // µÎ ¹øÂ° °æ·Î ºÎ¸ğ
+    [Header("ìŠ¤í…Œì´ì§€ 2 ì´ë™ ê²½ë¡œ")]
+    public Transform wayPointA;
+    public Transform wayPointB;
 
-    [Header("½ºÆù Æ÷ÀÎÆ® (°æ·Îº° ½ÃÀÛ À§Ä¡ - 2°³)")]
-    public Transform[] spawnPoints; // 0: °æ·Î A ½ÃÀÛÁ¡, 1: °æ·Î B ½ÃÀÛÁ¡
+    [Header("ëª¬ìŠ¤í„° ì†Œí™˜ ìœ„ì¹˜")]
+    public Transform[] spawnPoints;
 
-    [Header("Àû À¯´Ö ÇÁ¸®ÆÕ Ä«Å»·Î±×")]
+    [Header("ëª¬ìŠ¤í„° í”„ë¦¬íŒ¹")]
     public GameObject[] enemyPrefabs;
 
-    // 2°³ °æ·Î ¹è¿­ (MonsterMovement_Stage2¿¡¼­ Á¢±Ù)
+    [Header("NavMesh ì„¤ì •")]
+    public float navMeshSearchRadius = 5f;
+
     public static Transform[] path1Points;
     public static Transform[] path2Points;
 
-    void Awake()
+    private void Awake()
     {
         if (Instance != null && Instance != this)
         {
@@ -32,88 +38,186 @@ public class Waypoints_Stage2 : MonoBehaviour
         SetupPaths();
     }
 
+    private void OnDestroy()
+    {
+        if (Instance == this)
+        {
+            Instance = null;
+            path1Points = null;
+            path2Points = null;
+        }
+    }
+
     public void ForceResetInstance()
     {
         Instance = this;
         SetupPaths();
     }
 
-    void SetupPaths()
+    private void SetupPaths()
     {
-        if (wayPointA != null)
-            path1Points = ExtractChildren(wayPointA);
+        path1Points = ExtractChildren(wayPointA);
+        path2Points = ExtractChildren(wayPointB);
 
-        if (wayPointB != null)
-            path2Points = ExtractChildren(wayPointB);
+        Debug.Log(
+            $"[Stage2] ê²½ë¡œ ë“±ë¡ ì™„ë£Œ / " +
+            $"A: {path1Points.Length}ê°œ / " +
+            $"B: {path2Points.Length}ê°œ"
+        );
     }
 
-    Transform[] ExtractChildren(Transform parent)
+    private Transform[] ExtractChildren(Transform parent)
     {
-        Transform[] children = new Transform[parent.childCount];
+        if (parent == null)
+            return new Transform[0];
+
+        Transform[] points =
+            new Transform[parent.childCount];
+
         for (int i = 0; i < parent.childCount; i++)
-            children[i] = parent.GetChild(i);
-        return children;
+        {
+            points[i] = parent.GetChild(i);
+        }
+
+        return points;
     }
 
     public void SpawnEnemy(int enemyID, int pathIdx)
     {
-        if (GameManager.instance != null && GameManager.instance.isGameOver) return;
+        if (GameManager.instance != null &&
+            GameManager.instance.isGameOver)
+            return;
 
-        if (enemyPrefabs == null || enemyPrefabs.Length == 0)
+        if (enemyPrefabs == null ||
+            enemyPrefabs.Length == 0)
         {
-            Debug.LogError("<color=red><b>[Waypoints_Stage2 ¿¡·¯]</b></color> Àû ÇÁ¸®ÆÕ Ä«Å»·Î±×°¡ ºñ¾îÀÖ½À´Ï´Ù!");
+            Debug.LogError(
+                "[Stage2] ëª¬ìŠ¤í„° í”„ë¦¬íŒ¹ì´ ì—†ìŠµë‹ˆë‹¤."
+            );
             return;
         }
 
-        // ¿¢¼¿ÀÇ Enemy_ID¿Í ÇÁ¸®ÆÕÀÇ Enemy.enemyID ¸ÅÄª Á¤¹Ğ °Ë»ç
-        GameObject targetPrefab = System.Array.Find(enemyPrefabs, prefab =>
+        int selectedPath = Mathf.Clamp(pathIdx, 0, 1);
+
+        Transform[] path = selectedPath == 0
+            ? path1Points
+            : path2Points;
+
+        if (path == null ||
+            path.Length < 2 ||
+            path[0] == null)
         {
-            if (prefab == null) return false;
-            Enemy enemyComp = prefab.GetComponent<Enemy>();
-            return enemyComp != null && enemyComp.enemyID == enemyID;
-        });
+            Debug.LogError(
+                $"[Stage2] ê²½ë¡œ {selectedPath}ê°€ " +
+                "ì •ìƒì ìœ¼ë¡œ ì„¤ì •ë˜ì§€ ì•Šì•˜ìŠµë‹ˆë‹¤."
+            );
+            return;
+        }
+
+        GameObject targetPrefab =
+            System.Array.Find(enemyPrefabs, prefab =>
+            {
+                if (prefab == null)
+                    return false;
+
+                Enemy enemy = prefab.GetComponent<Enemy>();
+
+                return enemy != null &&
+                       enemy.enemyID == enemyID;
+            });
 
         if (targetPrefab == null)
         {
-            Debug.LogWarning($"<color=orange><b>[Waypoints_Stage2 °æ°í]</b></color> ¿¢¼¿ ¿ä±¸ ID ({enemyID})¿¡ ÇØ´çÇÏ´Â Àû ÇÁ¸®ÆÕÀÌ ¾ø¾î 0¹ø ±âº» ÇÁ¸®ÆÕÀ¸·Î ´ëÃ¼ ½ºÆùÇÕ´Ï´Ù.");
+            Debug.LogWarning(
+                $"[Stage2] Enemy ID {enemyID}ë¥¼ " +
+                "ì°¾ì§€ ëª»í–ˆìŠµë‹ˆë‹¤. ê¸°ë³¸ í”„ë¦¬íŒ¹ ì‚¬ìš©."
+            );
+
             targetPrefab = enemyPrefabs[0];
         }
 
-        if (spawnPoints == null || spawnPoints.Length == 0)
+        if (targetPrefab == null)
         {
-            Debug.LogError("<color=red><b>[Waypoints_Stage2 ¿¡·¯]</b></color> spawnPoints ¹è¿­ÀÌ ºñ¾îÀÖ½À´Ï´Ù!");
+            Debug.LogError("[Stage2] ê¸°ë³¸ í”„ë¦¬íŒ¹ë„ ì—†ìŠµë‹ˆë‹¤.");
             return;
         }
 
-        // 2°³ °æ·Î(0¹ø, 1¹ø) ¹üÀ§ ³»·Î ¾ÈÀüÇÏ°Ô Å¬·¥ÇÁ º¸Á¤
-        int clampedPath = Mathf.Clamp(pathIdx, 0, spawnPoints.Length - 1);
+        Vector3 spawnPos = path[0].position;
 
-        if (spawnPoints[clampedPath] == null)
+        if (spawnPoints != null &&
+            spawnPoints.Length > selectedPath &&
+            spawnPoints[selectedPath] != null)
         {
-            clampedPath = 0;
+            spawnPos = spawnPoints[selectedPath].position;
         }
 
-        Vector3 spawnPos = spawnPoints[clampedPath].position;
+        NavMeshHit hit;
 
-        if (NavMesh.SamplePosition(spawnPos, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
+        if (!NavMesh.SamplePosition(
+            spawnPos,
+            out hit,
+            navMeshSearchRadius,
+            NavMesh.AllAreas))
         {
-            spawnPos = new Vector3(hit.position.x, hit.position.y, hit.position.z);
+            Debug.LogError(
+                $"[Stage2] NavMesh íƒìƒ‰ ì‹¤íŒ¨!\n" +
+                $"ê²½ë¡œ: {selectedPath}\n" +
+                $"ìœ„ì¹˜: {spawnPos}\n" +
+                "NavMeshSurface Bakeì™€ SpawnPointë¥¼ í™•ì¸í•˜ì„¸ìš”."
+            );
+            return;
         }
 
-        GameObject enemyObj = Instantiate(targetPrefab, spawnPos, Quaternion.identity);
+        spawnPos = hit.position;
 
-        MonsterMovement_Stage2 movementStage2 = enemyObj.GetComponent<MonsterMovement_Stage2>();
-        if (movementStage2 != null)
+        GameObject enemyObj = Instantiate(
+            targetPrefab,
+            spawnPos,
+            Quaternion.identity
+        );
+
+        MonsterMovement_Stage2 movement =
+            enemyObj.GetComponent<MonsterMovement_Stage2>();
+
+        MonsterMovement standard =
+            enemyObj.GetComponent<MonsterMovement>();
+
+        if (movement != null && standard != null)
         {
-            movementStage2.pathIndex = clampedPath; // 0 ¶Ç´Â 1 Àü´Ş
+            Debug.LogError(
+                "[Stage2] ëª¬ìŠ¤í„°ì— ì´ë™ ìŠ¤í¬ë¦½íŠ¸ê°€ " +
+                "ë‘ ê°œ ë¶™ì–´ ìˆìŠµë‹ˆë‹¤. í•˜ë‚˜ë§Œ ì‚¬ìš©í•˜ì„¸ìš”.",
+                enemyObj
+            );
+
+            Destroy(enemyObj);
+            return;
+        }
+
+        if (movement != null)
+        {
+            movement.pathIndex = selectedPath;
+        }
+        else if (standard != null)
+        {
+            standard.pathIndex = selectedPath;
         }
         else
         {
-            MonsterMovement movementStandard = enemyObj.GetComponent<MonsterMovement>();
-            if (movementStandard != null)
-            {
-                movementStandard.pathIndex = clampedPath;
-            }
+            Debug.LogError(
+                "[Stage2] ëª¬ìŠ¤í„° ì´ë™ ìŠ¤í¬ë¦½íŠ¸ê°€ ì—†ìŠµë‹ˆë‹¤.",
+                enemyObj
+            );
+
+            Destroy(enemyObj);
+            return;
         }
+
+        Debug.Log(
+            $"[Stage2] ëª¬ìŠ¤í„° ì†Œí™˜ ì™„ë£Œ / " +
+            $"ID: {enemyID} / " +
+            $"ê²½ë¡œ: {selectedPath} / " +
+            $"ìœ„ì¹˜: {spawnPos}"
+        );
     }
 }

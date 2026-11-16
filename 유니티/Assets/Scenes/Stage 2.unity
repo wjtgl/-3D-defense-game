@@ -5545,6 +5545,11 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 574111460}
   m_CullTransparentMesh: 1
+--- !u!1 &580740591 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5095989826178493744, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
+  m_PrefabInstance: {fileID: 2020899810}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &591315170
 GameObject:
   m_ObjectHideFlags: 0
@@ -6626,7 +6631,6 @@ GameObject:
   m_Component:
   - component: {fileID: 748347950}
   - component: {fileID: 748347953}
-  - component: {fileID: 748347951}
   m_Layer: 0
   m_Name: CenterTower
   m_TagString: Untagged
@@ -6652,24 +6656,9 @@ Transform:
   - {fileID: 8412392091775933242}
   - {fileID: 543450652659868757}
   - {fileID: 1524624720}
+  - {fileID: 1311174714}
   m_Father: {fileID: 5121865022135677040}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &748347951
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 748347949}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6938b464421bbd1429398a75c86a09a2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TowerRotator
-  rotationAngle: 90
-  rotationSpeed: 5
-  leftRotateButton: {fileID: 0}
-  rightRotateButton: {fileID: 0}
 --- !u!114 &748347953
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13159,6 +13148,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1303514972}
   m_CullTransparentMesh: 1
+--- !u!1 &1311174713
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1311174714}
+  m_Layer: 0
+  m_Name: GameObject
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1311174714
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1311174713}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 748347950}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1311912449
 GameObject:
   m_ObjectHideFlags: 0
@@ -18637,6 +18657,14 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 748347950}
     m_Modifications:
+    - target: {fileID: 1105851335292853337, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
+      propertyPath: towerTiles
+      value: 
+      objectReference: {fileID: 1524624719}
+    - target: {fileID: 3953545375593045889, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
+      propertyPath: m_RayTracingMode
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 3953545375593045889, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -18667,15 +18695,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7413278895939192293, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7413278895939192293, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7413278895939192293, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
+      value: -90
       objectReference: {fileID: 0}
     - target: {fileID: 7413278895939192293, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
@@ -18685,16 +18713,41 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7413278895939192293, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
+      propertyPath: m_ConstrainProportionsScale
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 5095989826178493744, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2020899816}
   m_SourcePrefab: {fileID: 100100000, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
 --- !u!4 &2020899811 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7413278895939192293, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
   m_PrefabInstance: {fileID: 2020899810}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &2020899816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 580740591}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6938b464421bbd1429398a75c86a09a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TowerRotator
+  rotationAngle: 90
+  rotationSpeed: 5
+  leftRotateButton: {fileID: 0}
+  rightRotateButton: {fileID: 0}
+  showDebugLog: 1
+  showCallStack: 1
 --- !u!1 &2021178863
 GameObject:
   m_ObjectHideFlags: 0
@@ -21362,7 +21415,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5121865022135677040}
-  - component: {fileID: 5503211506979138251}
   m_Layer: 0
   m_Name: Stage2
   m_TagString: Untagged
@@ -21370,38 +21422,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &5503211506979138251
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5503211506979138250}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7a5ac11cc976e418e8d13136b07e1f52, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Unity.AI.Navigation::Unity.AI.Navigation.NavMeshSurface
-  m_SerializedVersion: 0
-  m_AgentTypeID: 0
-  m_CollectObjects: 0
-  m_Size: {x: 10, y: 10, z: 10}
-  m_Center: {x: 0, y: 2, z: 0}
-  m_LayerMask:
-    serializedVersion: 2
-    m_Bits: 8
-  m_UseGeometry: 0
-  m_DefaultArea: 0
-  m_GenerateLinks: 0
-  m_IgnoreNavMeshAgent: 1
-  m_IgnoreNavMeshObstacle: 1
-  m_OverrideTileSize: 0
-  m_TileSize: 256
-  m_OverrideVoxelSize: 0
-  m_VoxelSize: 0.6033333
-  m_MinRegionArea: 2
-  m_NavMeshData: {fileID: 23800000, guid: 5e672a447c54e0743a4f60c588627d24, type: 2}
-  m_BuildHeightMesh: 0
 --- !u!4 &5635255997351314006
 Transform:
   m_ObjectHideFlags: 0
