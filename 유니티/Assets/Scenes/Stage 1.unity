@@ -1272,6 +1272,7 @@ MonoBehaviour:
   stageClearUI: {fileID: 1665981031}
   waveSkipButtonObject: {fileID: 1234520581}
   hpBarUI: {fileID: 846792564}
+  showSpawnDebug: 1
 --- !u!4 &98258426
 Transform:
   m_ObjectHideFlags: 0
@@ -10928,6 +10929,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Troy
       objectReference: {fileID: 0}
+    - target: {fileID: 8617625084777621450, guid: ba43f57d39dd5e1428d86063c1f2d50b, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8997106802530860400, guid: ba43f57d39dd5e1428d86063c1f2d50b, type: 3}
       propertyPath: m_LocalPosition.x
       value: -17.34
@@ -11626,12 +11631,15 @@ MonoBehaviour:
   - {fileID: 535424298}
   - {fileID: 2144576226}
   enemyPrefabs:
-  - {fileID: 7284252828710444279, guid: 9578d3ced78172e4f9df0dda80646275, type: 3}
-  - {fileID: 7284252828710444279, guid: 9578d3ced78172e4f9df0dda80646275, type: 3}
-  - {fileID: 4155708907717760915, guid: 3bcd014a44eddde45be41e42a58b6d42, type: 3}
-  - {fileID: 7284252828710444279, guid: 9578d3ced78172e4f9df0dda80646275, type: 3}
-  - {fileID: 7284252828710444279, guid: 9578d3ced78172e4f9df0dda80646275, type: 3}
-  - {fileID: 6028078359680698342, guid: 5aa306b67d2c19546ae79cffba4ce6fb, type: 3}
+  - {fileID: 7185771403049133820, guid: 803d90b5c24b5504ebc758f9f09e13e9, type: 3}
+  - {fileID: 8154047333051860974, guid: e66063c6da3022f4ca2b86ea670d32b5, type: 3}
+  - {fileID: 8617625084777621450, guid: 335784cca754f91439310d95e595a479, type: 3}
+  - {fileID: 7284252828710444279, guid: 333fa9d5aa0864b40ad0464b44a0cbf9, type: 3}
+  - {fileID: 7284252828710444279, guid: 321b711d6ebdd5546a6e93f336832b00, type: 3}
+  - {fileID: 7284252828710444279, guid: 51b52864ad03b4945916655baaed48ba, type: 3}
+  navMeshSearchRadius: 1
+  maxHeightDifference: 0.75
+  showDebugLog: 1
 --- !u!4 &1164836723 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2340823174846751873, guid: 043f4d46f5f606241ae1295802ddf374, type: 3}
@@ -20455,6 +20463,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Spyware
       objectReference: {fileID: 0}
+    - target: {fileID: 8154047333051860974, guid: acb8dc7a964ca9d4eae3c6d78748698c, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8818943572867243348, guid: acb8dc7a964ca9d4eae3c6d78748698c, type: 3}
       propertyPath: m_LocalPosition.x
       value: -14.66
@@ -21128,6 +21140,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Lansomeware_walk
       objectReference: {fileID: 0}
+    - target: {fileID: 7185771403049133820, guid: 8ce921d66fdc6ef4fa93d67dc280ac83, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7562438400764492870, guid: 8ce921d66fdc6ef4fa93d67dc280ac83, type: 3}
       propertyPath: m_LocalPosition.x
       value: -17.13
@@ -21689,6 +21705,10 @@ PrefabInstance:
     - target: {fileID: 2616419416627571295, guid: bda8d64eba7fa8b4296e0f42a6315958, type: 3}
       propertyPath: m_Name
       value: MiddleBoss
+      objectReference: {fileID: 0}
+    - target: {fileID: 2616419416627571295, guid: bda8d64eba7fa8b4296e0f42a6315958, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 3388029856904458469, guid: bda8d64eba7fa8b4296e0f42a6315958, type: 3}
       propertyPath: m_LocalPosition.x

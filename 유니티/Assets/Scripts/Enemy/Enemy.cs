@@ -34,12 +34,12 @@ public class Enemy : MonoBehaviour
     [Header("데이터 설정 (CSV ID)")]
     public int enemyID;
 
-    [Header("모델 위치 조정")]
+    [Header("모델 회전 보정")]
     [Tooltip("실제 몬스터 모델의 Transform (비워두면 첫 번째 자식이 자동으로 지정됩니다)")]
     [SerializeField]
     private Transform targetVisualTransform;
 
-    [Tooltip("마이너스(-) 값도 그대로 적용되는 미세 조정 보정값")]
+    [Tooltip("자식 모델의 로컬 회전 각도(X/Y/Z). 예: Y=-90이면 Y축 -90도 회전")]
     public Vector3 modelCenterOffset = Vector3.zero;
 
     [Header("실시간 상태 스탯")]
@@ -88,6 +88,13 @@ public class Enemy : MonoBehaviour
 
     private const string shaderColorName = "_Color";
 
+    [Header("사망 애니메이션")]
+    [Tooltip("EnemyAnimation의 Die 재생 후 사망 효과를 실행하기까지 기다리는 시간(초)")]
+    [Min(0f)] public float deathAnimationDuration = 1.5f;
+
+    private EnemyAnimation enemyAnimation;
+    private Coroutine deathCoroutine;
+
     private bool isDead = false;
     private bool isShieldBroken = false;
 
@@ -111,7 +118,7 @@ public class Enemy : MonoBehaviour
     public bool IsDeadCheck() => isDead;
 
     // =========================================================
-    // 초기화 및 오프셋 고정
+    // 초기화 및 모델 회전 보정
     // =========================================================
 
     private void Awake()
@@ -130,7 +137,7 @@ public class Enemy : MonoBehaviour
         // 전체 렌더러
         allRenderers = GetComponentsInChildren<Renderer>(true);
 
-        // 스폰 즉시 오프셋 적용
+        // 스폰 즉시 모델 회전 적용
         ApplyModelOffset();
 
         // 피격 위치 초기화
@@ -148,7 +155,7 @@ public class Enemy : MonoBehaviour
     }
 
     // =========================================================
-    // 모델 위치 보정 (마이너스 값 완벽 지원)
+    // 모델 회전 보정 (기존 modelCenterOffset 직렬화 값 유지)
     // =========================================================
 
     public void ApplyModelOffset()
@@ -160,11 +167,11 @@ public class Enemy : MonoBehaviour
 
         if (targetVisualTransform == null) return;
 
-        // 기존 좌표에 더하지 않고 입력한 modelCenterOffset 값을 그대로 대입하여 마이너스/플러스 입력 오류 원천 차단
-        targetVisualTransform.localPosition = modelCenterOffset;
+        // 모델의 위치는 변경하지 않고 회전값만 적용
+        targetVisualTransform.localRotation = Quaternion.Euler(modelCenterOffset);
     }
 
-    // 에디터에서 값이 실시간으로 바뀔 때 반영 (마이너스 값 지원)
+    // 에디터에서도 로컬 회전만 적용
     private void OnValidate()
     {
         if (targetVisualTransform == null && transform.childCount > 0)
@@ -174,7 +181,7 @@ public class Enemy : MonoBehaviour
 
         if (targetVisualTransform != null)
         {
-            targetVisualTransform.localPosition = modelCenterOffset;
+            targetVisualTransform.localRotation = Quaternion.Euler(modelCenterOffset);
         }
     }
 
@@ -603,38 +610,81 @@ public class Enemy : MonoBehaviour
 
     public void Die()
     {
+        // HP 0으로 죽은 몬스터에 대해서만 사망 및 골드 처리 (중복 방지)
         if (isDead)
             return;
 
         isDead = true;
+        health = Mathf.Min(health, 0f);
 
-        if (slowCoroutine != null) StopCoroutine(slowCoroutine);
-        if (stunCoroutine != null) StopCoroutine(stunCoroutine);
+        if (slowCoroutine != null)
+        {
+            StopCoroutine(slowCoroutine);
+            slowCoroutine = null;
+        }
+
+        if (stunCoroutine != null)
+        {
+            StopCoroutine(stunCoroutine);
+            stunCoroutine = null;
+        }
+
+        // 사망 중에는 새 진화/디버프 동작이 들어가지 않도록 상태 정리
+        isStunned = false;
 
         MonsterMovement move = GetComponent<MonsterMovement>();
-        if (move != null) move.enabled = false;
+        if (move != null)
+            move.enabled = false;
 
         MonsterMovement_Stage2 moveStage2 = GetComponent<MonsterMovement_Stage2>();
-        if (moveStage2 != null) moveStage2.enabled = false;
+        if (moveStage2 != null)
+            moveStage2.enabled = false;
 
+        // NavMesh 상에 있는 경우만 정지 명령 실행
         NavMeshAgent agent = GetComponent<NavMeshAgent>();
-        if (agent != null) agent.enabled = false;
+        if (agent != null && agent.enabled)
+        {
+            if (agent.isOnNavMesh)
+            {
+                agent.isStopped = true;
+                agent.ResetPath();
+            }
+            agent.enabled = false;
+        }
 
+        // 기존 처치 보상은 죽었을 때 딱 한 번 지급
         if (MoneyManager.instance != null)
             MoneyManager.instance.AddMoney(moneyValue);
 
+        // 공통 애니메이션 담당 컴포넌트에 Die 요청
+        enemyAnimation = GetComponent<EnemyAnimation>();
+        if (enemyAnimation != null)
+            enemyAnimation.PlayDie();
+
+        if (deathCoroutine == null)
+            deathCoroutine = StartCoroutine(DeathRoutine());
+    }
+
+    private IEnumerator DeathRoutine()
+    {
+        // EnemyAnimation이 있으면 Die 애니메이션이 보이도록 대기.
+        // 이 시간은 실제 Die 클립 재생 길이에 맞게 Inspector에서 설정.
+        if (enemyAnimation != null && deathAnimationDuration > 0f)
+            yield return new WaitForSeconds(deathAnimationDuration);
+
+        // 기존 사망 효과들은 자체 삭제를 수행하는 방식 그대로 유지
         DissolveScript dissolve = GetComponent<DissolveScript>();
-        if (dissolve != null)
+        if (dissolve != null && dissolve.enabled)
         {
             dissolve.StartDeath();
-            return;
+            yield break;
         }
 
         SimpleNeonDeath neonDeath = GetComponent<SimpleNeonDeath>();
-        if (neonDeath != null)
+        if (neonDeath != null && neonDeath.enabled)
         {
             neonDeath.OnDeath();
-            return;
+            yield break;
         }
 
         Destroy(gameObject);

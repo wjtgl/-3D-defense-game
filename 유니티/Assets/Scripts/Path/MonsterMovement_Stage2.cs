@@ -15,15 +15,23 @@ public class MonsterMovement_Stage2 : MonoBehaviour
     public float rotationSpeed = 12f;
     public float rotationOffset = -90f;
 
+    [Header("중앙 타워 공격")]
+    public float attackDuration = 1.5f;
+
+    [Header("디버그")]
+    public bool showDebugLog = true;
+
     private NavMeshAgent agent;
     private Enemy enemyStats;
+    private EnemyAnimation enemyAnimation;
 
     private Transform[] currentPath;
     private int currentIndex;
 
-    private bool hasFinished;
-    private bool isDashing;
-    private bool destinationAssigned;
+    private bool hasFinished = false;
+    private bool isAttacking = false;
+    private bool isDashing = false;
+    private bool destinationAssigned = false;
 
     private float dashMultiplier = 1f;
     private float spawnTime;
@@ -32,20 +40,19 @@ public class MonsterMovement_Stage2 : MonoBehaviour
     {
         agent = GetComponent<NavMeshAgent>();
         enemyStats = GetComponent<Enemy>();
+        enemyAnimation = GetComponent<EnemyAnimation>();
 
         agent.enabled = false;
-
-        // 3D NavMesh 기준
         agent.updateUpAxis = true;
         agent.updateRotation = false;
         agent.updatePosition = true;
 
-        agent.obstacleAvoidanceType =
-            ObstacleAvoidanceType.NoObstacleAvoidance;
-
         agent.autoRepath = true;
         agent.autoBraking = true;
         agent.stoppingDistance = 0.1f;
+
+        agent.obstacleAvoidanceType =
+            ObstacleAvoidanceType.NoObstacleAvoidance;
     }
 
     private void Start()
@@ -56,7 +63,6 @@ public class MonsterMovement_Stage2 : MonoBehaviour
 
     private IEnumerator InitializeMovement()
     {
-        // SpawnEnemy에서 pathIndex 설정 완료 대기
         yield return null;
 
         currentPath = pathIndex == 0
@@ -67,35 +73,28 @@ public class MonsterMovement_Stage2 : MonoBehaviour
             currentPath.Length < 2)
         {
             Debug.LogError(
-                $"[Stage2] 이동 경로가 없습니다. " +
-                $"pathIndex: {pathIndex}",
+                $"[Stage2] 이동 경로 부족: {name}",
                 this
             );
             yield break;
         }
 
-        // 실제 소환 위치를 기준으로 NavMesh 검색
-        Vector3 startPosition = transform.position;
-
         NavMeshHit hit;
 
         if (!NavMesh.SamplePosition(
-            startPosition,
+            transform.position,
             out hit,
             navMeshSearchRadius,
             NavMesh.AllAreas))
         {
             Debug.LogError(
-                $"[Stage2] NavMesh를 찾을 수 없습니다.\n" +
-                $"몬스터: {name}\n" +
-                $"위치: {startPosition}",
+                $"[Stage2] NavMesh 탐색 실패: {name}",
                 this
             );
             yield break;
         }
 
         transform.position = hit.position;
-
         agent.enabled = true;
 
         yield return null;
@@ -103,7 +102,7 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         if (!agent.isOnNavMesh)
         {
             Debug.LogError(
-                $"[Stage2] NavMeshAgent 연결 실패: {name}",
+                $"[Stage2] Agent 연결 실패: {name}",
                 this
             );
 
@@ -114,16 +113,10 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         agent.isStopped = false;
         agent.ResetPath();
 
-        // 현재 스폰 위치에서 첫 번째 이동 지점으로 출발
+        ApplyMonsterSpeed();
+
         currentIndex = 1;
         MoveToNextWaypoint();
-
-        Debug.Log(
-            $"[Stage2] 이동 시작 / " +
-            $"몬스터: {name} / " +
-            $"경로: {pathIndex}",
-            this
-        );
     }
 
     private void MoveToNextWaypoint()
@@ -132,23 +125,17 @@ public class MonsterMovement_Stage2 : MonoBehaviour
 
         if (currentPath == null ||
             currentIndex >= currentPath.Length)
-        {
             return;
-        }
 
-        if (agent == null ||
-            !agent.enabled ||
-            !agent.isOnNavMesh)
-        {
+        if (!agent.enabled || !agent.isOnNavMesh)
             return;
-        }
 
-        Transform target = currentPath[currentIndex];
+        Transform waypoint = currentPath[currentIndex];
 
-        if (target == null)
+        if (waypoint == null)
         {
             Debug.LogError(
-                $"[Stage2] Waypoint {currentIndex}가 없습니다.",
+                $"[Stage2] Waypoint 없음: {currentIndex}",
                 this
             );
             return;
@@ -157,31 +144,27 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         NavMeshHit hit;
 
         if (!NavMesh.SamplePosition(
-            target.position,
+            waypoint.position,
             out hit,
             navMeshSearchRadius,
             agent.areaMask))
         {
             Debug.LogError(
-                $"[Stage2] 목적지 NavMesh 탐색 실패!\n" +
-                $"몬스터: {name}\n" +
-                $"Waypoint: {currentIndex}\n" +
-                $"위치: {target.position}",
+                $"[Stage2] 목적지 NavMesh 탐색 실패: " +
+                $"{name} / {currentIndex}",
                 this
             );
             return;
         }
 
         agent.isStopped = false;
-
         destinationAssigned =
             agent.SetDestination(hit.position);
 
         if (!destinationAssigned)
         {
             Debug.LogError(
-                $"[Stage2] 목적지 설정 실패: " +
-                $"{name} / Waypoint {currentIndex}",
+                $"[Stage2] 목적지 설정 실패: {name}",
                 this
             );
         }
@@ -189,13 +172,17 @@ public class MonsterMovement_Stage2 : MonoBehaviour
 
     private void Update()
     {
-        if (hasFinished ||
-            agent == null ||
+        if (hasFinished || isAttacking)
+            return;
+
+        if (enemyStats != null &&
+            enemyStats.IsDeadCheck())
+            return;
+
+        if (agent == null ||
             !agent.enabled ||
             !agent.isOnNavMesh)
-        {
             return;
-        }
 
         ApplyMonsterSpeed();
 
@@ -205,45 +192,29 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         if (agent.pathPending)
             return;
 
-        if (agent.pathStatus == NavMeshPathStatus.PathInvalid)
+        if (agent.pathStatus !=
+            NavMeshPathStatus.PathComplete)
         {
-            Debug.LogWarning(
-                $"[Stage2] 경로가 유효하지 않습니다: {name}",
-                this
-            );
-
-            destinationAssigned = false;
-            return;
-        }
-
-        if (agent.pathStatus == NavMeshPathStatus.PathPartial)
-        {
-            Debug.LogWarning(
-                $"[Stage2] 목적지까지 연결되지 않은 경로: {name}",
-                this
-            );
-
-            destinationAssigned = false;
-            agent.ResetPath();
             return;
         }
 
         if (!float.IsInfinity(agent.remainingDistance) &&
+            !float.IsNaN(agent.remainingDistance) &&
             agent.remainingDistance <=
-                Mathf.Max(
-                    waypointReachDistance,
-                    agent.stoppingDistance))
+            Mathf.Max(
+                waypointReachDistance,
+                agent.stoppingDistance) &&
+            (!agent.hasPath ||
+             agent.velocity.sqrMagnitude < 0.01f ||
+             agent.remainingDistance <=
+                agent.stoppingDistance + 0.05f))
         {
             currentIndex++;
 
             if (currentIndex < currentPath.Length)
-            {
                 MoveToNextWaypoint();
-            }
             else
-            {
                 OnReachGoal();
-            }
 
             return;
         }
@@ -291,7 +262,7 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         float multiplier,
         float duration)
     {
-        if (isDashing || hasFinished)
+        if (isDashing || hasFinished || isAttacking)
             return;
 
         StartCoroutine(DashRoutine(multiplier, duration));
@@ -313,14 +284,12 @@ public class MonsterMovement_Stage2 : MonoBehaviour
     private void OnTriggerEnter(Collider other)
     {
         if (other.CompareTag("Goal"))
-        {
             OnReachGoal();
-        }
     }
 
     public void OnReachGoal()
     {
-        if (hasFinished)
+        if (hasFinished || isAttacking)
             return;
 
         if (Time.time - spawnTime < 1f)
@@ -329,6 +298,44 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         if (enemyStats != null &&
             enemyStats.IsDeadCheck())
             return;
+
+        StartCoroutine(AttackGoalRoutine());
+    }
+
+    private IEnumerator AttackGoalRoutine()
+    {
+        isAttacking = true;
+        destinationAssigned = false;
+
+        // 몬스터 이동 중단
+        if (agent != null &&
+            agent.enabled &&
+            agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+            agent.ResetPath();
+        }
+
+        // 중앙 타워 공격 애니메이션
+        if (enemyAnimation != null)
+            enemyAnimation.PlayAttack();
+
+        if (showDebugLog)
+        {
+            Debug.Log(
+                $"[Stage2] 공격 시작: {name}",
+                this
+            );
+        }
+
+        yield return new WaitForSeconds(
+            Mathf.Max(0f, attackDuration)
+        );
+
+        // 공격 중 사망했으면 기지 피해 취소
+        if (enemyStats != null &&
+            enemyStats.IsDeadCheck())
+            yield break;
 
         hasFinished = true;
 

@@ -68,6 +68,26 @@ PrefabInstance:
       propertyPath: m_Name
       value: Lansomeware_walk
       objectReference: {fileID: 0}
+    - target: {fileID: 9175852602199297250, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9175852602199297250, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 9175852602199297250, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.7071068
+      objectReference: {fileID: 0}
+    - target: {fileID: 9175852602199297250, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 9175852602199297250, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -75,7 +95,30 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
       insertIndex: -1
       addedObject: {fileID: 7463263312645726870}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 771984465195666520}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1391293873468739783}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 698458079026799494}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 7105857246190734274}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2511531529881272614}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2491179175833985498}
   m_SourcePrefab: {fileID: 100100000, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
+--- !u!4 &1166073340834912079 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 9175852602199297250, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
+  m_PrefabInstance: {fileID: 8032615053207952301}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &7185771403049133820 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: beb6e34ec5dc05a4f99b2a846686f56d, type: 3}
@@ -103,3 +146,138 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!65 &771984465195666520
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7185771403049133820}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.1745257, y: 5.9089675, z: 2.4377222}
+  m_Center: {x: 0.21585536, y: 2.4544837, z: 0.06088257}
+--- !u!114 &1391293873468739783
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7185771403049133820}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45c453f5811acc649af88fccd1349cf8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Enemy
+  enemyID: 0
+  targetVisualTransform: {fileID: 1166073340834912079}
+  modelCenterOffset: {x: -90, y: 0, z: 0}
+  enemyName: 
+  health: 0
+  maxHealth: 0
+  moveSpeed: 0
+  currentSpeed: 0
+  moneyValue: 0
+  baseDamage: 0
+  maxDefense: 0
+  currentDefense: 0
+  isAir: 0
+  isStealth: 0
+  isDetected: 0
+  debuffImmune: 0
+  isInvincible: 0
+  shieldGameObject: {fileID: 0}
+  shieldBreakEffect: {fileID: 0}
+  shieldShaderObject:
+    propertyName: 
+  isStunned: 0
+  hasEvolved: 0
+  deathAnimationDuration: 1.5
+--- !u!114 &698458079026799494
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7185771403049133820}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e8c23054ff1ec76439224593bcf99e77, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAnimation
+  animator: {fileID: 7463263312645726870}
+  walkThreshold: 0.1
+--- !u!195 &7105857246190734274
+NavMeshAgent:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7185771403049133820}
+  m_Enabled: 1
+  m_AgentTypeID: 0
+  m_Radius: 0.5
+  m_Speed: 3.5
+  m_Acceleration: 8
+  avoidancePriority: 50
+  m_AngularSpeed: 120
+  m_StoppingDistance: 0
+  m_AutoTraverseOffMeshLink: 1
+  m_AutoBraking: 1
+  m_AutoRepath: 1
+  m_Height: 2
+  m_BaseOffset: 0
+  m_WalkableMask: 4294967295
+  m_ObstacleAvoidanceType: 4
+--- !u!114 &2511531529881272614
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7185771403049133820}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e0bf6cff19b69540ac4e8a17ce3f268, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement
+  pathIndex: 0
+  navMeshSearchRadius: 5
+  maxHeightDifference: 0.75
+  waypointHorizontalTolerance: 1
+  waypointVerticalTolerance: 3
+  waypointReachDistance: 0.5
+  firstWaypointSkipDistance: 0.75
+  rotationSpeed: 12
+  rotationOffset: -90
+  attackDuration: 1.5
+  showDebugLog: 0
+--- !u!114 &2491179175833985498
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7185771403049133820}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0f1d601b7107ae4abfa18cb48c288fe, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement_Stage2
+  pathIndex: 0
+  waypointReachDistance: 0.5
+  navMeshSearchRadius: 5
+  rotationSpeed: 12
+  rotationOffset: -90
+  attackDuration: 1.5
+  showDebugLog: 1

@@ -1,5 +1,5 @@
-﻿using System.Collections;
-using System.Collections.Generic;
+﻿
+using System;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -7,20 +7,31 @@ public class Waypoints : MonoBehaviour
 {
     public static Waypoints Instance { get; private set; }
 
-    [Header("노선별 가이드라인 포인트 등록 (오브젝트 직접 연결 가능)")]
+    [Header("경로 설정")]
     public Transform leftWayPoints;
     public Transform rightWayPoints;
+
+    [Header("몬스터 소환 위치 (0=A, 1=B)")]
     public Transform[] spawnPoints;
+
+    [Header("몬스터 프리팹")]
+    public GameObject[] enemyPrefabs;
+
+    [Header("NavMesh 탐색 설정")]
+    [Min(0.05f)]
+    public float navMeshSearchRadius = 0.5f;
+
+    [Min(0f)]
+    public float maxHeightDifference = 0.5f;
+
+    [Header("디버그")]
+    public bool showDebugLog = true;
 
     public static Transform[] path1Points;
     public static Transform[] path2Points;
 
-    [Header("적 유닛 프리팹 카탈로그")]
-    public GameObject[] enemyPrefabs;
-
-    void Awake()
+    private void Awake()
     {
-        // 씬 전환 시 이전 씬에서 넘어온 구버전 잔존 인스턴스 자동 파괴 처리
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
@@ -31,108 +42,373 @@ public class Waypoints : MonoBehaviour
         SetupPaths();
     }
 
+    private void OnDestroy()
+    {
+        if (Instance != this)
+            return;
+
+        Instance = null;
+        path1Points = null;
+        path2Points = null;
+    }
+
     public void ForceResetInstance()
     {
         Instance = this;
         SetupPaths();
     }
 
-    void SetupPaths()
+    private void SetupPaths()
     {
         if (leftWayPoints == null)
         {
-            GameObject p1Obj = GameObject.Find("Left WayPoints");
-            if (p1Obj != null) leftWayPoints = p1Obj.transform;
+            GameObject obj =
+                GameObject.Find("Left WayPoints");
+
+            if (obj != null)
+                leftWayPoints = obj.transform;
         }
 
         if (rightWayPoints == null)
         {
-            GameObject p2Obj = GameObject.Find("Right WayPoints");
-            if (p2Obj != null) rightWayPoints = p2Obj.transform;
+            GameObject obj =
+                GameObject.Find("Right WayPoints");
+
+            if (obj != null)
+                rightWayPoints = obj.transform;
         }
 
-        if (leftWayPoints != null)
-        {
-            path1Points = new Transform[leftWayPoints.childCount];
-            for (int i = 0; i < leftWayPoints.childCount; i++)
-            {
-                path1Points[i] = leftWayPoints.GetChild(i);
-            }
-        }
+        path1Points = GetChildPoints(leftWayPoints);
+        path2Points = GetChildPoints(rightWayPoints);
 
-        if (rightWayPoints != null)
-        {
-            path2Points = new Transform[rightWayPoints.childCount];
-            for (int i = 0; i < rightWayPoints.childCount; i++)
-            {
-                path2Points[i] = rightWayPoints.GetChild(i);
-            }
-        }
+        Debug.Log(
+            $"[Waypoints] 초기화 완료\n" +
+            $"Scene: {gameObject.scene.name}\n" +
+            $"A 경로: {path1Points.Length}개\n" +
+            $"B 경로: {path2Points.Length}개",
+            this
+        );
     }
+
+    private Transform[] GetChildPoints(Transform parent)
+    {
+        if (parent == null)
+            return new Transform[0];
+
+        Transform[] result =
+            new Transform[parent.childCount];
+
+        for (int i = 0; i < parent.childCount; i++)
+        {
+            result[i] = parent.GetChild(i);
+        }
+
+        return result;
+    }
+
+    // ================================================
+    // 몬스터 생성
+    // ================================================
 
     public void SpawnEnemy(int enemyID, int pathIdx)
     {
-        if (GameManager.instance != null && GameManager.instance.isGameOver) return;
+        if (GameManager.instance != null &&
+            GameManager.instance.isGameOver)
+            return;
 
-        if (enemyPrefabs == null || enemyPrefabs.Length == 0)
+        if (pathIdx != 0 && pathIdx != 1)
         {
-            Debug.LogError($"<color=red><b>[Waypoints 에러]</b></color> {gameObject.scene.name} 씬의 Waypoints에 'Enemy Prefabs' 카탈로그가 비어있습니다! 적 프리팹을 등록해주세요.");
+            Debug.LogError(
+                $"[Waypoints] 경로 번호 오류: {pathIdx}\n" +
+                "0=A, 1=B만 허용합니다.",
+                this
+            );
             return;
         }
 
-        // 엑셀의 Enemy_ID와 프리팹의 Enemy.enemyID 매칭 정밀 검사
-        GameObject targetPrefab = System.Array.Find(enemyPrefabs, prefab =>
-        {
-            if (prefab == null) return false;
-            Enemy enemyComp = prefab.GetComponent<Enemy>();
-            return enemyComp != null && enemyComp.enemyID == enemyID;
-        });
+        Transform[] targetPath =
+            pathIdx == 0 ? path1Points : path2Points;
 
-        // ID 매칭 실패 시 0번 기본 프리팹으로 안전 대체 스폰
-        if (targetPrefab == null)
+        if (targetPath == null ||
+            targetPath.Length < 2 ||
+            targetPath[0] == null)
         {
-            Debug.LogWarning($"<color=orange><b>[Waypoints 경고]</b></color> 엑셀 요구 enemyID ({enemyID}) 프리팹이 카탈로그에 없어 0번 기본 프리팹으로 대체 스폰합니다.");
-            targetPrefab = enemyPrefabs[0];
-        }
-
-        int clampedPath = Mathf.Clamp(pathIdx, 0, 1);
-        Transform[] targetPath = (clampedPath == 0) ? path1Points : path2Points;
-
-        if (targetPath == null || targetPath.Length == 0)
-        {
-            Debug.LogError($"<color=red><b>[Waypoints 에러]</b></color> 경로 포인트(path1Points 또는 path2Points)가 세팅되지 않았습니다!");
+            Debug.LogError(
+                $"[Waypoints] {pathIdx}번 경로가 " +
+                "설정되지 않았습니다.",
+                this
+            );
             return;
         }
 
-        Vector3 spawnPos = targetPath[0].position;
-        string spawnSource = "첫 번째 웨이포인트 (targetPath[0])";
+        GameObject prefab = FindEnemyPrefab(enemyID);
 
-        if (spawnPoints != null && spawnPoints.Length > clampedPath && spawnPoints[clampedPath] != null)
+        if (prefab == null)
         {
-            if (spawnPoints[clampedPath] == leftWayPoints || spawnPoints[clampedPath] == rightWayPoints)
-            {
-                Debug.LogWarning($"<color=orange><b>[Waypoints 경고]</b></color> SpawnPoints[{clampedPath}]에 웨이포인트 그룹이 지정되어 있어 첫 번째 웨이포인트 위치를 사용합니다.");
-            }
-            else
-            {
-                spawnPos = spawnPoints[clampedPath].position;
-                spawnSource = $"지정된 스폰 오브젝트 [{spawnPoints[clampedPath].name}]";
-            }
+            Debug.LogError(
+                $"[Waypoints] Enemy ID {enemyID}의 " +
+                "프리팹을 찾지 못했습니다.",
+                this
+            );
+            return;
         }
 
-        if (NavMesh.SamplePosition(spawnPos, out NavMeshHit hit, 5.0f, NavMesh.AllAreas))
+        // 몬스터 생성 전에 이동 스크립트 확인
+        MonsterMovement movement =
+            prefab.GetComponent<MonsterMovement>();
+
+        MonsterMovement_Stage2 stage2Movement =
+            prefab.GetComponent<MonsterMovement_Stage2>();
+
+        if (movement != null &&
+            stage2Movement != null)
         {
-            spawnPos = hit.position;
+            Debug.LogError(
+                $"[Waypoints] 프리팹 이동 스크립트 중복!\n" +
+                $"Prefab: {prefab.name}\n" +
+                "MonsterMovement와 " +
+                "MonsterMovement_Stage2 중 " +
+                "하나만 남겨주세요.",
+                prefab
+            );
+            return;
         }
 
-        Debug.Log($"<color=cyan><b>[Waypoints 스폰]</b></color> ID: {enemyID} | 노선: {clampedPath} | 출처: {spawnSource} | 최종 좌표: {spawnPos}");
-
-        GameObject enemyObj = Instantiate(targetPrefab, spawnPos, Quaternion.identity);
-
-        MonsterMovement movement = enemyObj.GetComponent<MonsterMovement>();
-        if (movement != null)
+        if (movement == null)
         {
-            movement.pathIndex = clampedPath;
+            Debug.LogError(
+                $"[Waypoints] 일반 이동 스크립트 없음\n" +
+                $"Prefab: {prefab.name}\n" +
+                "Stage 1/3 프리팹에는 " +
+                "MonsterMovement가 필요합니다.",
+                prefab
+            );
+            return;
+        }
+
+        NavMeshAgent prefabAgent =
+            prefab.GetComponent<NavMeshAgent>();
+
+        if (prefabAgent == null)
+        {
+            Debug.LogError(
+                $"[Waypoints] NavMeshAgent 없음: " +
+                prefab.name,
+                prefab
+            );
+            return;
+        }
+
+        // SpawnPoint 좌표 가져오기
+        if (!TryGetSpawnPosition(
+            pathIdx,
+            targetPath,
+            out Vector3 requestedPosition))
+        {
+            return;
+        }
+
+        // 현재 몬스터와 같은 Agent Type 사용
+        NavMeshQueryFilter filter =
+            new NavMeshQueryFilter
+            {
+                agentTypeID = prefabAgent.agentTypeID,
+                areaMask = prefabAgent.areaMask
+            };
+
+        if (!NavMesh.SamplePosition(
+            requestedPosition,
+            out NavMeshHit hit,
+            navMeshSearchRadius,
+            filter))
+        {
+            Debug.LogError(
+                $"[Waypoints] 스폰 위치 NavMesh 없음!\n" +
+                $"Enemy ID: {enemyID}\n" +
+                $"경로: {(pathIdx == 0 ? "A" : "B")}\n" +
+                $"SpawnPoint: {requestedPosition}\n" +
+                $"검색 반경: {navMeshSearchRadius}\n" +
+                $"Agent Type: {prefabAgent.agentTypeID}",
+                this
+            );
+            return;
+        }
+
+        float heightDifference = Mathf.Abs(
+            requestedPosition.y - hit.position.y
+        );
+
+        if (heightDifference > maxHeightDifference)
+        {
+            Debug.LogError(
+                $"[Waypoints] 다른 높이의 NavMesh 감지!\n" +
+                $"SpawnPoint: {requestedPosition}\n" +
+                $"NavMesh: {hit.position}\n" +
+                $"높이 차이: {heightDifference}",
+                this
+            );
+            return;
+        }
+
+        // 실제 선택된 NavMesh 위치
+        Vector3 finalPosition = hit.position;
+
+        if (showDebugLog)
+        {
+            Debug.Log(
+                $"[Waypoints] 소환 위치 검사 성공\n" +
+                $"Enemy ID: {enemyID}\n" +
+                $"Path: {(pathIdx == 0 ? "A" : "B")}\n" +
+                $"요청 위치: {requestedPosition}\n" +
+                $"NavMesh 위치: {finalPosition}",
+                this
+            );
+        }
+
+        // 소환
+        GameObject enemyObject = Instantiate(
+            prefab,
+            finalPosition,
+            Quaternion.identity
+        );
+
+        // pathIndex 적용
+        MonsterMovement spawnedMovement =
+            enemyObject.GetComponent<MonsterMovement>();
+
+        if (spawnedMovement == null)
+        {
+            Debug.LogError(
+                $"[Waypoints] 생성된 몬스터에 " +
+                $"MonsterMovement 없음: {enemyObject.name}",
+                enemyObject
+            );
+
+            Destroy(enemyObject);
+            return;
+        }
+
+        spawnedMovement.pathIndex = pathIdx;
+
+        if (showDebugLog)
+        {
+            Debug.Log(
+                $"[Waypoints] 몬스터 소환 완료\n" +
+                $"Name: {enemyObject.name}\n" +
+                $"Enemy ID: {enemyID}\n" +
+                $"Path: {(pathIdx == 0 ? "A" : "B")}\n" +
+                $"실제 좌표: {enemyObject.transform.position}",
+                enemyObject
+            );
+        }
+    }
+
+    // ================================================
+    // 몬스터 프리팹 검색
+    // ================================================
+
+    private GameObject FindEnemyPrefab(int enemyID)
+    {
+        if (enemyPrefabs == null ||
+            enemyPrefabs.Length == 0)
+        {
+            Debug.LogError(
+                "[Waypoints] Enemy Prefabs가 비어 있습니다.",
+                this
+            );
+            return null;
+        }
+
+        return Array.Find(
+            enemyPrefabs,
+            prefab =>
+            {
+                if (prefab == null)
+                    return false;
+
+                Enemy enemy =
+                    prefab.GetComponent<Enemy>();
+
+                return enemy != null &&
+                       enemy.enemyID == enemyID;
+            }
+        );
+    }
+
+    // ================================================
+    // 소환 위치 가져오기
+    // ================================================
+
+    private bool TryGetSpawnPosition(
+        int pathIdx,
+        Transform[] targetPath,
+        out Vector3 spawnPosition)
+    {
+        spawnPosition = Vector3.zero;
+
+        if (spawnPoints != null &&
+            spawnPoints.Length > pathIdx &&
+            spawnPoints[pathIdx] != null)
+        {
+            Transform spawn = spawnPoints[pathIdx];
+
+            // 경로 그룹 자체를 등록한 경우
+            if (spawn == leftWayPoints ||
+                spawn == rightWayPoints)
+            {
+                Debug.LogError(
+                    $"[Waypoints] SpawnPoints[{pathIdx}]에 " +
+                    "경로 그룹 자체가 연결되어 있습니다.\n" +
+                    "실제 SpawnPoint 오브젝트를 연결하세요.",
+                    this
+                );
+                return false;
+            }
+
+            spawnPosition = spawn.position;
+            return true;
+        }
+
+        Debug.LogWarning(
+            $"[Waypoints] SpawnPoints[{pathIdx}]가 " +
+            "없어 첫 번째 웨이포인트를 사용합니다.",
+            this
+        );
+
+        if (targetPath == null ||
+            targetPath.Length == 0 ||
+            targetPath[0] == null)
+            return false;
+
+        spawnPosition = targetPath[0].position;
+        return true;
+    }
+
+    // ================================================
+    // Scene 디버그 표시
+    // ================================================
+
+    private void OnDrawGizmosSelected()
+    {
+        if (spawnPoints == null)
+            return;
+
+        for (int i = 0; i < spawnPoints.Length; i++)
+        {
+            if (spawnPoints[i] == null)
+                continue;
+
+            Vector3 pos = spawnPoints[i].position;
+
+            Gizmos.color =
+                i == 0 ? Color.green : Color.cyan;
+
+            Gizmos.DrawWireSphere(pos, 0.5f);
+
+            Gizmos.DrawLine(
+                pos,
+                pos + Vector3.up * 2f
+            );
         }
     }
 }

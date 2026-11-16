@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,121 +16,174 @@ public class WaveManager : MonoBehaviour
     [Header("HP바 UI 연결")]
     public BaseHPBarUI hpBarUI;
 
+    [Header("디버그")]
+    public bool showSpawnDebug = true;
+
     private List<int> uniqueWaveIDs = new List<int>();
     private List<WaveData> myStageWaves = new List<WaveData>();
+
     private bool isIntermissionActive = false;
     private bool skipRequested = false;
     private bool battleSkipRequested = false;
 
+    private int activeSpawnSequences = 0;
+    private int currentStageID = 40000;
+
     public float ElapsedTime { get; private set; } = 0f;
     private bool isTimerRunning = false;
 
-    void Awake()
+    private void Awake()
     {
-        if (Instance == null)
-        {
-            Instance = this;
-        }
-        else
+        if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
             return;
         }
+
+        Instance = this;
     }
 
-    void Start()
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
+
+    private void Start()
     {
         StopAllCoroutines();
+        CancelInvoke();
+
         isTimerRunning = false;
+        activeSpawnSequences = 0;
 
         if (stageClearUI == null)
         {
             stageClearUI = GameObject.Find("VictoryScreen");
         }
 
-        if (stageClearUI != null) stageClearUI.SetActive(false);
-        if (waveSkipButtonObject != null) waveSkipButtonObject.SetActive(false);
+        if (stageClearUI != null)
+            stageClearUI.SetActive(false);
+
+        if (waveSkipButtonObject != null)
+            waveSkipButtonObject.SetActive(false);
 
         Time.timeScale = 1f;
 
-        if (hpBarUI == null) hpBarUI = FindFirstObjectByType<BaseHPBarUI>();
+        if (hpBarUI == null)
+            hpBarUI = FindFirstObjectByType<BaseHPBarUI>();
 
         if (GameManager.instance != null)
-        {
             GameManager.instance.isGameOver = false;
-        }
 
-        Invoke("StartWaveSystem", 0.3f);
+        Invoke(nameof(StartWaveSystem), 0.3f);
     }
 
-    void Update()
+    private void Update()
     {
         if (isTimerRunning)
             ElapsedTime += Time.deltaTime;
     }
 
-    void StartWaveSystem()
+    // ===================================================
+    // 스테이지 확인
+    // ===================================================
+
+    private int GetCurrentStageID()
     {
-        if (DataManager.instance == null || GameManager.instance == null)
+        string sceneName =
+            SceneManager.GetActiveScene().name;
+
+        if (sceneName.Contains("Stage 3") ||
+            sceneName.Contains("Stage3"))
         {
-            Invoke("StartWaveSystem", 0.1f);
+            return 40002;
+        }
+
+        if (sceneName.Contains("Stage 2") ||
+            sceneName.Contains("Stage2"))
+        {
+            return 40001;
+        }
+
+        return 40000;
+    }
+
+    private void StartWaveSystem()
+    {
+        if (DataManager.instance == null ||
+            GameManager.instance == null)
+        {
+            Invoke(nameof(StartWaveSystem), 0.1f);
             return;
         }
 
-        if (waveSkipButtonObject != null) waveSkipButtonObject.SetActive(false);
-
-        string sceneName = SceneManager.GetActiveScene().name;
-        int stageID = 40000;
-
-        if (sceneName.Equals("Stage 3") || sceneName.Contains("Stage 3") || sceneName.Contains("Stage3"))
+        if (DataManager.instance.waveTable == null)
         {
-            stageID = 40002;
-        }
-        else if (sceneName.Equals("Stage 2") || sceneName.Contains("Stage 2") || sceneName.Contains("Stage2"))
-        {
-            stageID = 40001;
-        }
-        else
-        {
-            stageID = 40000;
+            Debug.LogError(
+                "[WaveManager] CSV 웨이브 데이터가 없습니다."
+            );
+            return;
         }
 
-        GameManager.instance.currentStageID = stageID;
+        currentStageID = GetCurrentStageID();
 
-        myStageWaves = DataManager.instance.waveTable.FindAll(x => x.Stage_ID == stageID);
+        GameManager.instance.currentStageID =
+            currentStageID;
 
-        if (myStageWaves == null || myStageWaves.Count == 0)
+        myStageWaves =
+            DataManager.instance.waveTable.FindAll(
+                x => x.Stage_ID == currentStageID
+            );
+
+        if (myStageWaves == null ||
+            myStageWaves.Count == 0)
         {
-            Debug.LogError($"<color=red><b>[WaveManager]</b></color> 스테이지 ID ({stageID})에 해당하는 웨이브 데이터가 없습니다!");
+            Debug.LogError(
+                $"[WaveManager] 스테이지 {currentStageID} " +
+                "웨이브 데이터 없음"
+            );
             return;
         }
 
         uniqueWaveIDs.Clear();
-        foreach (var wave in myStageWaves)
+
+        foreach (WaveData wave in myStageWaves)
         {
             if (!uniqueWaveIDs.Contains(wave.ID))
                 uniqueWaveIDs.Add(wave.ID);
         }
 
         uniqueWaveIDs.Sort();
-        GameManager.instance.totalWaves = uniqueWaveIDs.Count;
+
+        GameManager.instance.totalWaves =
+            uniqueWaveIDs.Count;
 
         ElapsedTime = 0f;
         isTimerRunning = true;
 
-        Debug.Log($"<color=cyan><b>[WaveManager]</b></color> 스테이지 ID {stageID} (씬: {sceneName}) 웨이브 데이터 로드 성공! 총 웨이브: {uniqueWaveIDs.Count}");
+        Debug.Log(
+            $"[WaveManager] 웨이브 로드 완료\n" +
+            $"Stage ID: {currentStageID}\n" +
+            $"Scene: {SceneManager.GetActiveScene().name}\n" +
+            $"Total Waves: {uniqueWaveIDs.Count}"
+        );
 
-        if (uniqueWaveIDs.Count > 0)
-            StartCoroutine(ReadyAndStartWaveLoop());
+        StartCoroutine(ReadyAndStartWaveLoop());
     }
 
-    IEnumerator ReadyAndStartWaveLoop()
+    // ===================================================
+    // 웨이브 준비
+    // ===================================================
+
+    private IEnumerator ReadyAndStartWaveLoop()
     {
         float prepTimer = 2.5f;
 
         while (prepTimer > 0f)
         {
-            if (GameManager.instance != null && GameManager.instance.isGameOver) yield break;
+            if (IsGameOver())
+                yield break;
 
             if (hpBarUI != null)
                 hpBarUI.SetTimer(prepTimer);
@@ -138,76 +192,146 @@ public class WaveManager : MonoBehaviour
             yield return null;
         }
 
-        if (hpBarUI != null) hpBarUI.SetTimer(0f);
+        if (hpBarUI != null)
+            hpBarUI.SetTimer(0f);
 
-        StartCoroutine(WaveMasterLoop());
+        yield return StartCoroutine(WaveMasterLoop());
     }
 
-    IEnumerator WaveMasterLoop()
+    // ===================================================
+    // 웨이브 메인
+    // ===================================================
+
+    private IEnumerator WaveMasterLoop()
     {
         for (int w = 0; w < uniqueWaveIDs.Count; w++)
         {
-            if (GameManager.instance.isGameOver) yield break;
-
-            int currentWaveID = uniqueWaveIDs[w];
-            GameManager.instance.currentWaveIndex = w + 1;
-            GameManager.instance.currentWaveID = currentWaveID;
-
-            List<WaveData> subSpawns = myStageWaves.FindAll(x => x.ID == currentWaveID);
-
-            foreach (var spawn in subSpawns)
+            if (IsGameOver())
             {
-                if (spawn.Enemy_Count > 0)
-                    StartCoroutine(SpawnSequence(spawn));
+                isTimerRunning = false;
+                yield break;
             }
 
-            battleSkipRequested = false;
-            float battleTimer = subSpawns[0].Wave_Time;
-            if (hpBarUI != null) hpBarUI.SetTimer(battleTimer);
+            int waveID = uniqueWaveIDs[w];
 
+            GameManager.instance.currentWaveIndex = w + 1;
+            GameManager.instance.currentWaveID = waveID;
+
+            List<WaveData> subSpawns =
+                myStageWaves.FindAll(
+                    x => x.ID == waveID
+                );
+
+            if (subSpawns.Count == 0)
+                continue;
+
+            battleSkipRequested = false;
+            activeSpawnSequences = 0;
+
+            // CSV의 같은 웨이브에 속한 몬스터 소환
+            foreach (WaveData spawn in subSpawns)
+            {
+                if (spawn.Enemy_Count <= 0)
+                    continue;
+
+                activeSpawnSequences++;
+
+                StartCoroutine(
+                    SpawnSequenceWrapper(spawn)
+                );
+            }
+
+            float battleTimer = subSpawns[0].Wave_Time;
+
+            if (hpBarUI != null)
+                hpBarUI.SetTimer(battleTimer);
+
+            // 웨이브 전투 시간
             while (battleTimer > 0f)
             {
-                if (GameManager.instance.isGameOver) { isTimerRunning = false; yield break; }
-                if (battleSkipRequested) break;
+                if (IsGameOver())
+                {
+                    isTimerRunning = false;
+                    yield break;
+                }
 
-                bool isLastWave = (w >= uniqueWaveIDs.Count - 1);
-
-                if (GameObject.FindGameObjectsWithTag("Enemy").Length == 0)
+                if (battleSkipRequested)
                     break;
 
-                if (!isLastWave && battleTimer <= 20f && waveSkipButtonObject != null && !waveSkipButtonObject.activeSelf)
-                    waveSkipButtonObject.SetActive(true);
+                bool isLastWave =
+                    w >= uniqueWaveIDs.Count - 1;
 
-                if (hpBarUI != null) hpBarUI.SetTimer(battleTimer);
+                // 몬스터 생성이 끝나고
+                // 필드에 몬스터가 없어야 종료
+                if (activeSpawnSequences == 0 &&
+                    CountActiveEnemies() == 0)
+                {
+                    break;
+                }
+
+                if (!isLastWave &&
+                    battleTimer <= 20f &&
+                    waveSkipButtonObject != null &&
+                    !waveSkipButtonObject.activeSelf)
+                {
+                    waveSkipButtonObject.SetActive(true);
+                }
+
+                if (hpBarUI != null)
+                    hpBarUI.SetTimer(battleTimer);
 
                 battleTimer -= Time.deltaTime;
                 yield return null;
             }
 
             battleSkipRequested = false;
-            if (hpBarUI != null) hpBarUI.SetTimer(0f);
-            if (waveSkipButtonObject != null) waveSkipButtonObject.SetActive(false);
 
-            if (w >= uniqueWaveIDs.Count - 1) break;
+            if (hpBarUI != null)
+                hpBarUI.SetTimer(0f);
 
+            if (waveSkipButtonObject != null)
+                waveSkipButtonObject.SetActive(false);
+
+            bool isLast =
+                w >= uniqueWaveIDs.Count - 1;
+
+            if (isLast)
+                break;
+
+            // 웨이브 사이 대기
             isIntermissionActive = true;
             skipRequested = false;
 
-            float intermissionTimer = subSpawns[0].Wave_Intermission;
+            float intermissionTimer =
+                subSpawns[0].Wave_Intermission;
+
             int lastDisplayedSecond = -1;
 
             while (intermissionTimer > 0f)
             {
-                if (GameManager.instance.isGameOver) { isTimerRunning = false; yield break; }
-                if (skipRequested) break;
+                if (IsGameOver())
+                {
+                    isTimerRunning = false;
+                    yield break;
+                }
 
-                if (hpBarUI != null) hpBarUI.SetTimer(intermissionTimer);
+                if (skipRequested)
+                    break;
 
-                int currentSecond = Mathf.CeilToInt(intermissionTimer);
-                if (currentSecond != lastDisplayedSecond && currentSecond <= (int)subSpawns[0].Wave_Intermission)
+                if (hpBarUI != null)
+                    hpBarUI.SetTimer(intermissionTimer);
+
+                int currentSecond =
+                    Mathf.CeilToInt(intermissionTimer);
+
+                if (currentSecond != lastDisplayedSecond &&
+                    currentSecond <=
+                    (int)subSpawns[0].Wave_Intermission)
                 {
                     lastDisplayedSecond = currentSecond;
-                    if (hpBarUI != null) hpBarUI.PlayTimerPunch();
+
+                    if (hpBarUI != null)
+                        hpBarUI.PlayTimerPunch();
                 }
 
                 intermissionTimer -= Time.deltaTime;
@@ -221,94 +345,287 @@ public class WaveManager : MonoBehaviour
             }
 
             yield return new WaitForSeconds(0.3f);
+
             isIntermissionActive = false;
         }
 
-        while (GameObject.FindGameObjectsWithTag("Enemy").Length > 0)
+        // 모든 소환과 몬스터 처리가 완료될 때까지 대기
+        while (activeSpawnSequences > 0 ||
+               CountActiveEnemies() > 0)
         {
-            if (GameManager.instance.isGameOver) { isTimerRunning = false; yield break; }
+            if (IsGameOver())
+            {
+                isTimerRunning = false;
+                yield break;
+            }
+
             yield return new WaitForSeconds(0.5f);
         }
 
         isTimerRunning = false;
 
-        string scene = SceneManager.GetActiveScene().name;
+        SaveBestTime();
+
+        if (stageClearUI != null)
+            stageClearUI.SetActive(true);
+
+        if (GameManager.instance != null)
+            GameManager.instance.TriggerStageClear();
+    }
+
+    // ===================================================
+    // CSV 경로 번호 변환
+    // ===================================================
+
+    private bool TryGetPathIndex(
+        WaveData wave,
+        out int pathIndex)
+    {
+        pathIndex = -1;
+
+        // CSV 1 = A, 2 = B
+        int csvPath = wave.ENM_SPP > 0
+            ? wave.ENM_SPP
+            : wave.Wave_Type;
+
+        if (csvPath == 1)
+        {
+            pathIndex = 0;
+            return true;
+        }
+
+        if (csvPath == 2)
+        {
+            pathIndex = 1;
+            return true;
+        }
+
+        Debug.LogError(
+            $"[WaveManager] CSV 경로 오류\n" +
+            $"Enemy ID: {wave.Enemy_ID}\n" +
+            $"ENM_SPP: {wave.ENM_SPP}\n" +
+            $"Wave_Type: {wave.Wave_Type}\n" +
+            "지원 경로는 1(A), 2(B)입니다."
+        );
+
+        return false;
+    }
+
+    // ===================================================
+    // 몬스터 소환
+    // ===================================================
+
+    private IEnumerator SpawnSequenceWrapper(WaveData wave)
+    {
+        // 중간에 소환 루틴이 종료되어도 개수 관리
+        yield return StartCoroutine(SpawnSequence(wave));
+
+        activeSpawnSequences =
+            Mathf.Max(0, activeSpawnSequences - 1);
+    }
+
+    private IEnumerator SpawnSequence(WaveData wave)
+    {
+        if (!TryGetPathIndex(wave, out int pathIndex))
+            yield break;
+
+        string sceneName =
+            SceneManager.GetActiveScene().name;
+
+        bool isStage2 =
+            currentStageID == 40001;
+
+        Waypoints normalWaypoints = null;
+        Waypoints_Stage2 stage2Waypoints = null;
+
+        float waitTime = 0f;
+
+        // 현재 스테이지에 맞는 시스템만 탐색
+        while (waitTime < 3f)
+        {
+            if (isStage2)
+            {
+                stage2Waypoints =
+                    Waypoints_Stage2.Instance;
+
+                if (stage2Waypoints == null)
+                {
+                    stage2Waypoints =
+                        FindFirstObjectByType<Waypoints_Stage2>();
+                }
+
+                if (stage2Waypoints != null &&
+                    stage2Waypoints.isActiveAndEnabled)
+                {
+                    break;
+                }
+            }
+            else
+            {
+                normalWaypoints =
+                    Waypoints.Instance;
+
+                if (normalWaypoints == null)
+                {
+                    normalWaypoints =
+                        FindFirstObjectByType<Waypoints>();
+                }
+
+                if (normalWaypoints != null &&
+                    normalWaypoints.isActiveAndEnabled)
+                {
+                    break;
+                }
+            }
+
+            waitTime += 0.05f;
+            yield return new WaitForSeconds(0.05f);
+        }
+
+        if (isStage2 && stage2Waypoints == null)
+        {
+            Debug.LogError(
+                "[WaveManager] 스테이지 2 웨이포인트 없음"
+            );
+            yield break;
+        }
+
+        if (!isStage2 && normalWaypoints == null)
+        {
+            Debug.LogError(
+                "[WaveManager] 일반 웨이포인트 없음"
+            );
+            yield break;
+        }
+
+        if (showSpawnDebug)
+        {
+            Debug.Log(
+                $"[WaveManager] 소환 시작\n" +
+                $"Scene: {sceneName}\n" +
+                $"Enemy ID: {wave.Enemy_ID}\n" +
+                $"Path: {(pathIndex == 0 ? "A" : "B")}\n" +
+                $"Count: {wave.Enemy_Count}"
+            );
+        }
+
+        for (int i = 0; i < wave.Enemy_Count; i++)
+        {
+            if (IsGameOver())
+                yield break;
+
+            if (isStage2)
+            {
+                if (stage2Waypoints == null ||
+                    !stage2Waypoints.isActiveAndEnabled)
+                    yield break;
+
+                stage2Waypoints.SpawnEnemy(
+                    wave.Enemy_ID,
+                    pathIndex
+                );
+            }
+            else
+            {
+                if (normalWaypoints == null ||
+                    !normalWaypoints.isActiveAndEnabled)
+                    yield break;
+
+                normalWaypoints.SpawnEnemy(
+                    wave.Enemy_ID,
+                    pathIndex
+                );
+            }
+
+            if (i < wave.Enemy_Count - 1)
+            {
+                yield return new WaitForSeconds(
+                    Mathf.Max(0f, wave.Spawn_Interval)
+                );
+            }
+        }
+
+        if (SFXManager.Instance != null)
+            SFXManager.Instance.PlaySpawnSFX(0);
+    }
+
+    // ===================================================
+    // 웨이브 스킵
+    // ===================================================
+
+    public void OnClick_SkipIntermission()
+    {
+        if (isIntermissionActive)
+        {
+            skipRequested = true;
+        }
+        else
+        {
+            battleSkipRequested = true;
+        }
+    }
+
+    // ===================================================
+    // 유틸리티
+    // ===================================================
+
+    private bool IsGameOver()
+    {
+        return GameManager.instance != null &&
+               GameManager.instance.isGameOver;
+    }
+
+    private int CountActiveEnemies()
+    {
+        return GameObject.FindGameObjectsWithTag("Enemy").Length;
+    }
+
+    private void SaveBestTime()
+    {
+        string scene =
+            SceneManager.GetActiveScene().name;
+
         string key = $"BestTime_{scene}";
-        float savedBest = PlayerPrefs.GetFloat(key, float.MaxValue);
+
+        float savedBest =
+            PlayerPrefs.GetFloat(key, float.MaxValue);
+
         if (ElapsedTime < savedBest)
         {
             PlayerPrefs.SetFloat(key, ElapsedTime);
             PlayerPrefs.Save();
         }
-
-        if (stageClearUI != null) stageClearUI.SetActive(true);
-        GameManager.instance.TriggerStageClear();
     }
 
-    public void OnClick_SkipIntermission()
-    {
-        if (isIntermissionActive) skipRequested = true;
-        else battleSkipRequested = true;
-    }
-
-    IEnumerator SpawnSequence(WaveData wave)
-    {
-        string sceneName = SceneManager.GetActiveScene().name;
-        float waitTime = 0f;
-
-        // ── 1. 현재 씬에 가동 중인 웨이포인트 시스템 탐색 ──
-        while (Waypoints_Stage2.Instance == null && Waypoints.Instance == null &&
-               FindFirstObjectByType<Waypoints_Stage2>() == null && FindFirstObjectByType<Waypoints>() == null)
-        {
-            waitTime += 0.05f;
-            if (waitTime > 3f)
-            {
-                Debug.LogError($"<color=red><b>[WaveManager 오류]</b></color> 씬({sceneName})에서 유효한 웨이포인트 스크립트를 찾지 못했습니다!");
-                yield break;
-            }
-            yield return new WaitForSeconds(0.05f);
-        }
-
-        int pathIndex = wave.ENM_SPP > 0 ? wave.ENM_SPP - 1 : wave.Wave_Type - 1;
-
-        // ── 2. 스마트 자동 탐색 기반 스폰 (Waypoints_Stage2 1순위, 없으면 Waypoints 자동 전환) ──
-        for (int i = 0; i < wave.Enemy_Count; i++)
-        {
-            if (GameManager.instance != null && GameManager.instance.isGameOver) yield break;
-
-            Waypoints_Stage2 wp2 = Waypoints_Stage2.Instance ?? FindFirstObjectByType<Waypoints_Stage2>();
-            Waypoints wp1 = Waypoints.Instance ?? FindFirstObjectByType<Waypoints>();
-
-            if (wp2 != null)
-            {
-                wp2.SpawnEnemy(wave.Enemy_ID, pathIndex);
-            }
-            else if (wp1 != null)
-            {
-                wp1.SpawnEnemy(wave.Enemy_ID, pathIndex);
-            }
-
-            if (i < wave.Enemy_Count - 1)
-                yield return new WaitForSeconds(wave.Spawn_Interval);
-        }
-
-        SFXManager.Instance?.PlaySpawnSFX(0);
-    }
+    // ===================================================
+    // 웨이브 초기화
+    // ===================================================
 
     public void ResetWaveManager()
     {
+        StopAllCoroutines();
+        CancelInvoke();
+
         ElapsedTime = 0f;
         isTimerRunning = false;
+
         isIntermissionActive = false;
         skipRequested = false;
         battleSkipRequested = false;
 
-        GameObject[] activeEnemies = GameObject.FindGameObjectsWithTag("Enemy");
+        activeSpawnSequences = 0;
+
+        GameObject[] activeEnemies =
+            GameObject.FindGameObjectsWithTag("Enemy");
+
         foreach (GameObject enemy in activeEnemies)
         {
-            if (enemy != null) Destroy(enemy);
+            if (enemy != null)
+                Destroy(enemy);
         }
 
-        Debug.Log("<color=cyan><b>[WaveManager 초기화 완료]</b></color> 이전 판 데이터 완전 소독 완료.");
+        Debug.Log(
+            "[WaveManager] 웨이브 상태 초기화 완료"
+        );
     }
 }
