@@ -80,7 +80,7 @@ MonoBehaviour:
   canAttackStealth: 0
   canAttackAir: 0
   isArcAttack: 0
-  bulletPrefab: {fileID: 7771679134901302820, guid: c82468c4ef55f3043b788ffed890238e, type: 3}
+  bulletPrefab: {fileID: 7771679134901302820, guid: e47b5f6f976ba5d4cb663e2308e98371, type: 3}
   firePoint: {fileID: 420998287261703102}
   partToRotate: {fileID: 400000}
   target: {fileID: 0}

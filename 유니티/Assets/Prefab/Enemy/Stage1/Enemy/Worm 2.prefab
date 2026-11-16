@@ -68,6 +68,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Worm 2
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
+      propertyPath: m_TagString
+      value: Enemy
+      objectReference: {fileID: 0}
     - target: {fileID: 6604979959599075678, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
@@ -224,6 +228,10 @@ MonoBehaviour:
   pathIndex: 0
   waypointReachDistance: 0.5
   navMeshSearchRadius: 5
+  maxHeightDifference: 0.75
+  waypointHorizontalTolerance: 1
+  waypointVerticalTolerance: 3
+  firstWaypointSkipDistance: 0.75
   rotationSpeed: 12
   rotationOffset: -90
   attackDuration: 1.5

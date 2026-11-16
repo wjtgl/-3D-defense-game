@@ -68,6 +68,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Worm
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
+      propertyPath: m_TagString
+      value: Enemy
+      objectReference: {fileID: 0}
     - target: {fileID: 6604979959599075678, guid: 338dc73aaa653cb4782de4de985415fc, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 

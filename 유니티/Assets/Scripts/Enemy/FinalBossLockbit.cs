@@ -1,120 +1,159 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.AI;
 
-// 정의 : 최종보스 LOCKBIT (ID: 20052)의 커널 해킹 락다운 공격 및 헬게이트 구역 오케스트레이터
 [RequireComponent(typeof(Enemy))]
-[RequireComponent(typeof(MonsterMovement))]
+[RequireComponent(typeof(BossDiamondMovement))]
 public class FinalBossLockbit : MonoBehaviour
 {
+    [Header("최종 보스 ID")]
+    [SerializeField] private int bossID = 20052;
+
+    [Header("중간 보스 차원문 소환 (HP 50%에서 한 번)")]
+    [SerializeField] private int malloxID = 20051;
+    [SerializeField] private float phase2HealthPercent = 50f;
+
+    [Header("최종 보스 제한시간 (초)")]
+    [SerializeField, Min(1f)] private float bossTimeLimit = 180f;
+    public float RemainingBossTime { get; private set; }
+
+    [Header("타워 영구 락다운 스킬")]
+    [SerializeField, Min(0f)] private float firstSkillDelay = 4f;
+    [SerializeField, Min(0.1f)] private float skillCooldown = 45f;
+    [SerializeField] private bool showDebugLog = true;
+
     private Enemy enemyStats;
-    private MonsterMovement movement;
+    private BossAnimation bossAnimation;
+    private bool phase2Triggered;
+    private bool battleStarted;
+    private bool resultHandled;
+    [Header("보스 사망 연출 대기")]
+    [SerializeField, Min(0f)] private float victoryDelay = 1.5f;
 
-    private bool phase2Triggered = false;
-
-    void Awake()
+    private void Awake()
     {
         enemyStats = GetComponent<Enemy>();
-        movement = GetComponent<MonsterMovement>();
-
-        if (enemyStats != null) enemyStats.enemyID = 20052;
+        bossAnimation = GetComponent<BossAnimation>();
+        if (enemyStats != null) enemyStats.enemyID = bossID;
     }
 
-    void Start()
+    private IEnumerator Start()
     {
-        Debug.LogError($"<color=red><b>[FINAL-BOSS APPEAR]</b></color> 최종 레이드 보스 LOCKBIT가 전장에 강림했습니다!");
+        // Enemy.Start에서 CSV 스탯을 로드한 다음 보스 타이머를 시작합니다.
+        yield return null;
+        if (enemyStats == null || enemyStats.maxHealth <= 0f)
+        {
+            Debug.LogError("[LOCKBIT] CSV 체력이 초기화되지 않았습니다.", this);
+            yield break;
+        }
+        RemainingBossTime = bossTimeLimit;
+        battleStarted = true;
+        if (bossAnimation != null) bossAnimation.PlayRoar();
+        if (showDebugLog) Debug.Log($"[LOCKBIT] 보스전 시작! 제한시간: {bossTimeLimit}초.", this);
         StartCoroutine(LockbitSkillLoop());
     }
 
-    void Update()
+    private void Update()
     {
-        if (enemyStats == null || enemyStats.health <= 0) return;
+        if (!battleStarted || resultHandled || enemyStats == null) return;
+        GameManager gm = GameManager.instance;
+        if (gm == null || gm.isGameOver) return;
 
-        float hpPercent = (enemyStats.health / enemyStats.maxHealth) * 100f;
-        if (hpPercent <= 50f && !phase2Triggered)
+        // 보스 사망과 시간 종료가 같은 프레임이면 보스 처치를 우선합니다.
+        if (enemyStats.IsDeadCheck() || enemyStats.health <= 0f)
         {
+            resultHandled = true;
+            StartCoroutine(CompleteBossBattle());
+            return;
+        }
+
+        if (!phase2Triggered && enemyStats.health <= enemyStats.maxHealth * phase2HealthPercent / 100f)
             TriggerPhase2();
+
+        RemainingBossTime = Mathf.Max(0f, RemainingBossTime - Time.deltaTime);
+        if (RemainingBossTime <= 0f)
+        {
+            resultHandled = true;
+            Debug.LogWarning("[LOCKBIT] 제한시간 초과! 게임 오버.", this);
+            gm.TriggerGameOver();
         }
     }
 
-    void TriggerPhase2()
+    private IEnumerator CompleteBossBattle()
+    {
+        // 사망 애니메이션이 재생된 뒤 승리 화면을 보여줍니다.
+        Debug.Log("[LOCKBIT] 제한시간 안에 처치 성공! 사망 연출 후 클리어", this);
+        yield return new WaitForSeconds(Mathf.Max(0f, victoryDelay));
+        if (GameManager.instance == null || GameManager.instance.isGameOver) yield break;
+        if (WaveManager.Instance != null)
+            WaveManager.Instance.OnFinalBossDefeated();
+        GameManager.instance.TriggerStageClear();
+    }
+
+    private void TriggerPhase2()
     {
         phase2Triggered = true;
-        Debug.LogError($"<color=red><b>[LOCKBIT PHASE 2]</b></color> 방화벽 파괴 완료! 중간 보스 <color=yellow>MALLOX</color>를 등 뒤로 실시간 복제 구원 스폰합니다!");
-        SpawnMalloxGuard();
+        if (bossAnimation != null) bossAnimation.PlayPhase2();
+        SpawnMalloxAtRandomPortal();
     }
 
-    void SpawnMalloxGuard()
+    private void SpawnMalloxAtRandomPortal()
     {
-        Waypoints waveSystem = FindFirstObjectByType<Waypoints>();
-        if (waveSystem == null || waveSystem.enemyPrefabs == null || movement == null) return;
-
-        GameObject malloxPrefab = null;
-        foreach (GameObject prefab in waveSystem.enemyPrefabs)
+        Waypoints waypointSystem = Waypoints.Instance;
+        if (waypointSystem == null) waypointSystem = FindFirstObjectByType<Waypoints>();
+        if (waypointSystem == null || waypointSystem.enemyPrefabs == null)
         {
-            Enemy e = prefab.GetComponent<Enemy>();
-            if (e != null && e.enemyID == 20051) { malloxPrefab = prefab; break; }
+            Debug.LogError("[LOCKBIT] 스테이지 3 Waypoints가 없습니다.", this);
+            return;
         }
 
-        if (malloxPrefab != null)
+        bool found = false;
+        foreach (GameObject prefab in waypointSystem.enemyPrefabs)
         {
-            // ★ [버그 수정 구역]: 보스 등 뒤 배치 시, 내비메쉬가 주행 경로를 상실하지 않도록 거리를 최적화합니다.
-            Vector3 spawnPos = transform.position - transform.forward * 1.0f;
-            GameObject subBoss = Instantiate(malloxPrefab, spawnPos, transform.rotation);
-
-            subBoss.GetComponent<Enemy>().enemyID = 20051;
-
-            // 소환된 중간 보스의 주행 엔진을 락온합니다.
-            MonsterMovement subBossMove = subBoss.GetComponent<MonsterMovement>();
-            NavMeshAgent subBossAgent = subBoss.GetComponent<NavMeshAgent>();
-
-            if (subBossMove != null)
-            {
-                // 보스가 달리고 있던 레일 노선 인덱스(0 또는 1)를 복사합니다.
-                subBossMove.pathIndex = movement.pathIndex;
-
-                // ★ [탈선 박멸]: 구식 웨이포인트 강제 동기화 뇌절을 싹 제거하고, 
-                // 수선된 안전 스타트 루틴을 탈 수 있도록 초기화 스파크를 튀겨줍니다.
-                subBoss.SetActive(false);
-                subBoss.SetActive(true);
-
-                // 파란색 선로 정중앙 바닥에 찰떡같이 고정 도킹(Warp) 시켜서 순간이동 및 속도 튀기 버그를 원천 봉쇄합니다.
-                if (subBossAgent != null && subBossAgent.isOnNavMesh)
-                {
-                    subBossAgent.Warp(spawnPos);
-                }
-            }
+            Enemy e = prefab != null ? prefab.GetComponent<Enemy>() : null;
+            if (e != null && e.enemyID == malloxID) { found = true; break; }
         }
+        if (!found)
+        {
+            Debug.LogError($"[LOCKBIT] MALLOX 프리팹 ID {malloxID}이 스테이지 3 Waypoints에 등록되지 않았습니다.", this);
+            return;
+        }
+        int path = Random.Range(0, 2);
+        Transform[] points = path == 0 ? Waypoints.path1Points : Waypoints.path2Points;
+        if (points == null || points.Length < 2 || points[0] == null)
+        {
+            Debug.LogError($"[LOCKBIT] 차원문 {(path == 0 ? "A" : "B")} 경로가 설정되지 않았습니다.", this);
+            return;
+        }
+        // 차원문 위치는 Waypoints.spawnPoints[0/1]을 사용합니다.
+        waypointSystem.SpawnEnemy(malloxID, path);
+        if (showDebugLog) Debug.Log($"[LOCKBIT] MALLOX 1마리 소환 요청. 차원문 {(path == 0 ? "A" : "B")}.", this);
     }
 
-    IEnumerator LockbitSkillLoop()
+    private IEnumerator LockbitSkillLoop()
     {
-        yield return new WaitForSeconds(4f);
-
-        while (enemyStats != null && enemyStats.health > 0)
+        yield return new WaitForSeconds(firstSkillDelay);
+        while (enemyStats != null && !enemyStats.IsDeadCheck() && !resultHandled)
         {
             CastPermanentLockdown();
-            yield return new WaitForSeconds(45f); // 스킬 60009 쿨타임 주기 적용
+            yield return new WaitForSeconds(skillCooldown);
         }
     }
 
-    void CastPermanentLockdown()
+    private void CastPermanentLockdown()
     {
+        if (resultHandled || enemyStats == null || enemyStats.IsDeadCheck()) return;
         Turret[] allTurrets = FindObjectsByType<Turret>(FindObjectsSortMode.None);
-        List<Turret> targetCandidates = new List<Turret>();
-
-        foreach (Turret t in allTurrets)
+        List<Turret> candidates = new List<Turret>();
+        foreach (Turret turret in allTurrets)
         {
-            if (t != null && !t.isLockedDown) targetCandidates.Add(t);
+            if (turret != null && turret.isActiveAndEnabled && !turret.isLockedDown)
+                candidates.Add(turret);
         }
-
-        if (targetCandidates.Count > 0)
-        {
-            Turret randomTarget = targetCandidates[UnityEngine.Random.Range(0, targetCandidates.Count)];
-            randomTarget.ApplyPermanentLockdown();
-            Debug.LogError($"<color=red><b>[LOCKBIT LOCKDOWN]</b></color> 영구 정지 타격 성공 ➡️ 대상 타워: {randomTarget.gameObject.name}");
-        }
+        if (candidates.Count == 0) return;
+        if (bossAnimation != null) bossAnimation.PlaySkill();
+        Turret target = candidates[Random.Range(0, candidates.Count)];
+        target.ApplyPermanentLockdown();
+        if (showDebugLog) Debug.Log($"[LOCKBIT] 영구 락다운 대상: {target.name}", this);
     }
 }

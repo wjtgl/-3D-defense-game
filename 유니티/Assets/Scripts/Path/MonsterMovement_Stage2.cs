@@ -1,4 +1,3 @@
-
 using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
@@ -6,17 +5,26 @@ using UnityEngine.AI;
 [RequireComponent(typeof(NavMeshAgent))]
 public class MonsterMovement_Stage2 : MonoBehaviour
 {
-    [Header("스테이지 2 경로")]
+    [Header("스테이지 2 경로 (0=A, 1=B)")]
     public int pathIndex = 0;
 
     [Header("이동 설정")]
-    public float waypointReachDistance = 0.5f;
-    public float navMeshSearchRadius = 5f;
+    [Min(0.1f)] public float waypointReachDistance = 0.5f;
+    [Min(0.05f)] public float navMeshSearchRadius = 1f;
+    [Min(0f)] public float maxHeightDifference = 0.75f;
+    [Tooltip("Waypoint와 NavMesh의 수평 위치 차이 허용치")]
+    [Min(0.05f)] public float waypointHorizontalTolerance = 1f;
+    [Tooltip("Waypoint가 NavMesh 표면보다 위/아래에 배치된 경우 탐색할 높이 범위")]
+    [Min(0f)] public float waypointVerticalTolerance = 3f;
+    [Tooltip("스폰이 첫 웨이포인트 근처면 첫 웨이포인트를 통과한 것으로 처리")]
+    [Min(0f)] public float firstWaypointSkipDistance = 0.75f;
+
+    [Header("회전")]
     public float rotationSpeed = 12f;
     public float rotationOffset = -90f;
 
     [Header("중앙 타워 공격")]
-    public float attackDuration = 1.5f;
+    [Min(0f)] public float attackDuration = 1.5f;
 
     [Header("디버그")]
     public bool showDebugLog = true;
@@ -24,15 +32,13 @@ public class MonsterMovement_Stage2 : MonoBehaviour
     private NavMeshAgent agent;
     private Enemy enemyStats;
     private EnemyAnimation enemyAnimation;
-
     private Transform[] currentPath;
     private int currentIndex;
-
-    private bool hasFinished = false;
-    private bool isAttacking = false;
-    private bool isDashing = false;
-    private bool destinationAssigned = false;
-
+    private bool initializationFailed;
+    private bool hasFinished;
+    private bool isAttacking;
+    private bool isDashing;
+    private bool destinationAssigned;
     private float dashMultiplier = 1f;
     private float spawnTime;
 
@@ -42,263 +48,280 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         enemyStats = GetComponent<Enemy>();
         enemyAnimation = GetComponent<EnemyAnimation>();
 
-        agent.enabled = false;
-        agent.updateUpAxis = true;
-        agent.updateRotation = false;
-        agent.updatePosition = true;
+        if (GetComponent<MonsterMovement>() != null)
+        {
+            initializationFailed = true;
+            Debug.LogError($"[Stage2 Move] {name}: MonsterMovement와 중복 부착. 프리팹에서 일반 이동 스크립트를 제거하세요.", this);
+            enabled = false;
+            return;
+        }
 
+        agent.enabled = false;
+        agent.updateRotation = false;
+        agent.updateUpAxis = true;
+        agent.updatePosition = true;
         agent.autoRepath = true;
         agent.autoBraking = true;
         agent.stoppingDistance = 0.1f;
-
-        agent.obstacleAvoidanceType =
-            ObstacleAvoidanceType.NoObstacleAvoidance;
+        agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
     }
 
     private void Start()
     {
+        if (initializationFailed) return;
         spawnTime = Time.time;
         StartCoroutine(InitializeMovement());
     }
 
     private IEnumerator InitializeMovement()
     {
+        // Instantiate 직후 Waypoints_Stage2가 pathIndex를 전달할 때까지 기다린다.
         yield return null;
+        if (initializationFailed || !isActiveAndEnabled) yield break;
 
-        currentPath = pathIndex == 0
-            ? Waypoints_Stage2.path1Points
-            : Waypoints_Stage2.path2Points;
-
-        if (currentPath == null ||
-            currentPath.Length < 2)
+        if (pathIndex != 0 && pathIndex != 1)
         {
-            Debug.LogError(
-                $"[Stage2] 이동 경로 부족: {name}",
-                this
-            );
+            Debug.LogError($"[Stage2 Move] 잘못된 pathIndex={pathIndex}, 몬스터={name}", this);
             yield break;
         }
 
-        NavMeshHit hit;
-
-        if (!NavMesh.SamplePosition(
-            transform.position,
-            out hit,
-            navMeshSearchRadius,
-            NavMesh.AllAreas))
+        currentPath = pathIndex == 0 ? Waypoints_Stage2.path1Points : Waypoints_Stage2.path2Points;
+        if (currentPath == null || currentPath.Length < 2 || currentPath[0] == null)
         {
-            Debug.LogError(
-                $"[Stage2] NavMesh 탐색 실패: {name}",
-                this
-            );
+            Debug.LogError($"[Stage2 Move] 이동 경로 부족: {name}, 경로={pathIndex}", this);
             yield break;
         }
 
-        transform.position = hit.position;
+        Vector3 requestedSpawn = transform.position;
+        if (!TrySampleSpawn(requestedSpawn, out Vector3 validSpawn))
+        {
+            Debug.LogError($"[Stage2 Move] 스폰 NavMesh 실패: {name}, 위치={requestedSpawn}, AgentType={agent.agentTypeID}", this);
+            yield break;
+        }
+
+        transform.position = validSpawn;
         agent.enabled = true;
-
         yield return null;
-
-        if (!agent.isOnNavMesh)
+        if (!agent.enabled || !agent.isOnNavMesh)
         {
-            Debug.LogError(
-                $"[Stage2] Agent 연결 실패: {name}",
-                this
-            );
-
+            Debug.LogError($"[Stage2 Move] NavMeshAgent 연결 실패: {name}, 위치={validSpawn}", this);
             agent.enabled = false;
             yield break;
         }
 
         agent.isStopped = false;
         agent.ResetPath();
-
         ApplyMonsterSpeed();
 
-        currentIndex = 1;
-        MoveToNextWaypoint();
+        currentIndex = 0;
+        if (TryFindWaypointDestination(currentPath[0].position, out Vector3 firstDestination))
+        {
+            float horizontal = HorizontalDistance(validSpawn, firstDestination);
+            float vertical = Mathf.Abs(validSpawn.y - firstDestination.y);
+            if (horizontal <= firstWaypointSkipDistance && vertical <= maxHeightDifference)
+                currentIndex = 1;
+        }
+
+        if (showDebugLog)
+            Debug.Log($"[Stage2 Move] 초기화: {name}, 경로={(pathIndex == 0 ? "A" : "B")}, " +
+                      $"스폰={validSpawn}, 다음 Waypoint[{currentIndex}], CSV속도={agent.speed}", this);
+
+        SetNextDestination();
     }
 
-    private void MoveToNextWaypoint()
+    private NavMeshQueryFilter BuildFilter()
+    {
+        return new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+    }
+
+    private bool TrySampleSpawn(Vector3 requested, out Vector3 result)
+    {
+        result = requested;
+        if (!NavMesh.SamplePosition(requested, out NavMeshHit hit, navMeshSearchRadius, BuildFilter()))
+            return false;
+        if (Mathf.Abs(requested.y - hit.position.y) > maxHeightDifference)
+            return false;
+        result = hit.position;
+        return true;
+    }
+
+    private float HorizontalDistance(Vector3 a, Vector3 b)
+    {
+        return Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+    }
+
+    // 웨이포인트 오브젝트가 공중에 떠 있어도 수평으로 가까운 NavMesh 표면을 검색한다.
+    // 연결되지 않은 NavMesh 섬은 CalculatePath로 배제한다.
+    private bool TryFindWaypointDestination(Vector3 requested, out Vector3 result)
+    {
+        result = requested;
+        NavMeshQueryFilter filter = BuildFilter();
+        NavMeshPath path = new NavMeshPath();
+        float bestDistance = float.PositiveInfinity;
+        bool found = false;
+        float yStep = Mathf.Max(0.25f, navMeshSearchRadius * 0.5f);
+        int steps = Mathf.CeilToInt(waypointVerticalTolerance / yStep);
+
+        // 원래 Y, 현재 NavMesh 높이, 그리고 위아래 후보를 확인한다.
+        for (int i = -steps; i <= steps; i++)
+        {
+            float offset = i * yStep;
+            Vector3 probe = new Vector3(requested.x, requested.y + offset, requested.z);
+            TryCandidate(probe, requested, filter, path, ref found, ref bestDistance, ref result);
+        }
+
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
+        {
+            Vector3 probeAtAgentHeight = new Vector3(requested.x, agent.nextPosition.y, requested.z);
+            TryCandidate(probeAtAgentHeight, requested, filter, path, ref found, ref bestDistance, ref result);
+        }
+
+        return found;
+    }
+
+    private void TryCandidate(
+        Vector3 probe,
+        Vector3 requested,
+        NavMeshQueryFilter filter,
+        NavMeshPath path,
+        ref bool found,
+        ref float bestDistance,
+        ref Vector3 bestResult)
+    {
+        if (!NavMesh.SamplePosition(probe, out NavMeshHit hit, navMeshSearchRadius, filter))
+            return;
+
+        if (HorizontalDistance(requested, hit.position) > waypointHorizontalTolerance)
+            return;
+        if (Mathf.Abs(requested.y - hit.position.y) > waypointVerticalTolerance)
+            return;
+
+        if (agent.enabled && agent.isOnNavMesh)
+        {
+            if (!agent.CalculatePath(hit.position, path) ||
+                path.status != NavMeshPathStatus.PathComplete)
+                return;
+        }
+
+        float score = HorizontalDistance(requested, hit.position) +
+                      Mathf.Abs(requested.y - hit.position.y) * 0.05f;
+        if (score >= bestDistance) return;
+
+        bestDistance = score;
+        bestResult = hit.position;
+        found = true;
+    }
+
+    private void SetNextDestination()
     {
         destinationAssigned = false;
-
-        if (currentPath == null ||
-            currentIndex >= currentPath.Length)
-            return;
-
-        if (!agent.enabled || !agent.isOnNavMesh)
-            return;
+        if (currentPath == null || currentIndex >= currentPath.Length) return;
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
 
         Transform waypoint = currentPath[currentIndex];
-
         if (waypoint == null)
         {
-            Debug.LogError(
-                $"[Stage2] Waypoint 없음: {currentIndex}",
-                this
-            );
+            Debug.LogError($"[Stage2 Move] {name}: Waypoint[{currentIndex}]가 비어 있습니다.", this);
             return;
         }
 
-        NavMeshHit hit;
-
-        if (!NavMesh.SamplePosition(
-            waypoint.position,
-            out hit,
-            navMeshSearchRadius,
-            agent.areaMask))
+        if (!TryFindWaypointDestination(waypoint.position, out Vector3 destination))
         {
-            Debug.LogError(
-                $"[Stage2] 목적지 NavMesh 탐색 실패: " +
-                $"{name} / {currentIndex}",
-                this
-            );
+            Debug.LogError($"[Stage2 Move] {name}: Waypoint[{currentIndex}]에 연결된 NavMesh 목적지 없음. " +
+                           $"원본={waypoint.position}, 수평허용={waypointHorizontalTolerance}, " +
+                           $"높이허용={waypointVerticalTolerance}, AgentType={agent.agentTypeID}", this);
             return;
         }
 
         agent.isStopped = false;
-        destinationAssigned =
-            agent.SetDestination(hit.position);
-
+        destinationAssigned = agent.SetDestination(destination);
         if (!destinationAssigned)
         {
-            Debug.LogError(
-                $"[Stage2] 목적지 설정 실패: {name}",
-                this
-            );
+            Debug.LogError($"[Stage2 Move] {name}: SetDestination 실패, 목적지={destination}", this);
+        }
+        else if (showDebugLog)
+        {
+            Debug.Log($"[Stage2 Move] {name}: Waypoint[{currentIndex}] " +
+                      $"원본={waypoint.position} → NavMesh={destination}", this);
         }
     }
 
     private void Update()
     {
-        if (hasFinished || isAttacking)
-            return;
-
-        if (enemyStats != null &&
-            enemyStats.IsDeadCheck())
-            return;
-
-        if (agent == null ||
-            !agent.enabled ||
-            !agent.isOnNavMesh)
-            return;
+        if (initializationFailed || hasFinished || isAttacking) return;
+        if (enemyStats != null && enemyStats.IsDeadCheck()) return;
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
 
         ApplyMonsterSpeed();
+        if (!destinationAssigned || agent.pathPending) return;
 
-        if (!destinationAssigned)
-            return;
-
-        if (agent.pathPending)
-            return;
-
-        if (agent.pathStatus !=
-            NavMeshPathStatus.PathComplete)
+        if (agent.pathStatus != NavMeshPathStatus.PathComplete)
         {
+            Debug.LogError($"[Stage2 Move] {name}: 이동 경로 오류={agent.pathStatus}, Waypoint[{currentIndex}]", this);
+            destinationAssigned = false;
+            agent.ResetPath();
             return;
         }
 
+        float reachDistance = Mathf.Max(waypointReachDistance, agent.stoppingDistance);
         if (!float.IsInfinity(agent.remainingDistance) &&
             !float.IsNaN(agent.remainingDistance) &&
-            agent.remainingDistance <=
-            Mathf.Max(
-                waypointReachDistance,
-                agent.stoppingDistance) &&
-            (!agent.hasPath ||
-             agent.velocity.sqrMagnitude < 0.01f ||
-             agent.remainingDistance <=
-                agent.stoppingDistance + 0.05f))
+            agent.remainingDistance <= reachDistance &&
+            (!agent.hasPath || agent.velocity.sqrMagnitude < 0.01f ||
+             agent.remainingDistance <= agent.stoppingDistance + 0.05f))
         {
             currentIndex++;
-
             if (currentIndex < currentPath.Length)
-                MoveToNextWaypoint();
+                SetNextDestination();
             else
                 OnReachGoal();
-
             return;
         }
-
         UpdateMonsterRotation();
     }
 
     private void ApplyMonsterSpeed()
     {
-        float baseSpeed = enemyStats != null
-            ? enemyStats.GetCurrentSpeed()
-            : 3.5f;
-
-        agent.speed = Mathf.Max(
-            0f,
-            isDashing
-                ? baseSpeed * dashMultiplier
-                : baseSpeed
-        );
-
+        float baseSpeed = enemyStats != null ? enemyStats.GetCurrentSpeed() : 3.5f;
+        agent.speed = Mathf.Max(0f, (isDashing ? baseSpeed * dashMultiplier : baseSpeed) * CheatManager.MonsterSpeedMultiplier);
         agent.acceleration = 50f;
         agent.angularSpeed = 360f;
     }
 
     private void UpdateMonsterRotation()
     {
-        Vector3 velocity = agent.desiredVelocity;
-        velocity.y = 0f;
-
-        if (velocity.sqrMagnitude <= 0.01f)
-            return;
-
-        Quaternion targetRotation =
-            Quaternion.LookRotation(velocity) *
-            Quaternion.Euler(0f, rotationOffset, 0f);
-
-        transform.rotation = Quaternion.Slerp(
-            transform.rotation,
-            targetRotation,
-            Time.deltaTime * rotationSpeed
-        );
+        Vector3 direction = agent.desiredVelocity;
+        direction.y = 0f;
+        if (direction.sqrMagnitude <= 0.01f) return;
+        Quaternion target = Quaternion.LookRotation(direction) * Quaternion.Euler(0f, rotationOffset, 0f);
+        transform.rotation = Quaternion.Slerp(transform.rotation, target, Time.deltaTime * rotationSpeed);
     }
 
-    public void TriggerDash(
-        float multiplier,
-        float duration)
+    public void TriggerDash(float multiplier, float duration)
     {
-        if (isDashing || hasFinished || isAttacking)
-            return;
-
+        if (initializationFailed || isDashing || hasFinished || isAttacking) return;
         StartCoroutine(DashRoutine(multiplier, duration));
     }
 
-    private IEnumerator DashRoutine(
-        float multiplier,
-        float duration)
+    private IEnumerator DashRoutine(float multiplier, float duration)
     {
         isDashing = true;
         dashMultiplier = multiplier;
-
         yield return new WaitForSeconds(duration);
-
         dashMultiplier = 1f;
         isDashing = false;
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Goal"))
-            OnReachGoal();
+        if (other.CompareTag("Goal")) OnReachGoal();
     }
 
     public void OnReachGoal()
     {
-        if (hasFinished || isAttacking)
-            return;
-
-        if (Time.time - spawnTime < 1f)
-            return;
-
-        if (enemyStats != null &&
-            enemyStats.IsDeadCheck())
-            return;
-
+        if (initializationFailed || hasFinished || isAttacking) return;
+        if (Time.time - spawnTime < 1f) return;
+        if (enemyStats != null && enemyStats.IsDeadCheck()) return;
         StartCoroutine(AttackGoalRoutine());
     }
 
@@ -306,49 +329,20 @@ public class MonsterMovement_Stage2 : MonoBehaviour
     {
         isAttacking = true;
         destinationAssigned = false;
-
-        // 몬스터 이동 중단
-        if (agent != null &&
-            agent.enabled &&
-            agent.isOnNavMesh)
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
         {
             agent.isStopped = true;
             agent.ResetPath();
         }
 
-        // 중앙 타워 공격 애니메이션
-        if (enemyAnimation != null)
-            enemyAnimation.PlayAttack();
-
-        if (showDebugLog)
-        {
-            Debug.Log(
-                $"[Stage2] 공격 시작: {name}",
-                this
-            );
-        }
-
-        yield return new WaitForSeconds(
-            Mathf.Max(0f, attackDuration)
-        );
-
-        // 공격 중 사망했으면 기지 피해 취소
-        if (enemyStats != null &&
-            enemyStats.IsDeadCheck())
-            yield break;
+        if (enemyAnimation != null) enemyAnimation.PlayAttack();
+        if (showDebugLog) Debug.Log($"[Stage2 Move] 중앙 타워 공격: {name}", this);
+        yield return new WaitForSeconds(Mathf.Max(0f, attackDuration));
+        if (enemyStats != null && enemyStats.IsDeadCheck()) yield break;
 
         hasFinished = true;
-
-        if (GameManager.instance != null &&
-            !GameManager.instance.isGameOver)
-        {
-            int damage = enemyStats != null
-                ? enemyStats.baseDamage
-                : 10;
-
-            GameManager.instance.TakeBaseDamage(damage);
-        }
-
+        if (GameManager.instance != null && !GameManager.instance.isGameOver)
+            GameManager.instance.TakeBaseDamage(enemyStats != null ? enemyStats.baseDamage : 10);
         Destroy(gameObject);
     }
 }

@@ -273,7 +273,7 @@ public class Turret : MonoBehaviour
 
         if (bullet != null)
         {
-            bullet.Seek(target, damage, isArcAttack);
+            bullet.Seek(target, damage * CheatManager.TowerDamageMultiplier, isArcAttack);
             bullet.twrSkillID = this.twrSkillID;
 
             if (towerID >= 10005 && towerID <= 10007)

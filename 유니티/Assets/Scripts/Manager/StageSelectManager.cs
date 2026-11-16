@@ -44,6 +44,17 @@ public class StageSelectManager : MonoBehaviour
     private bool stage2Unlocked = false;
     private bool stage3Unlocked = false;
 
+    // 치트 해제는 실행 중에만 유지. PlayerPrefs에 저장하지 않음.
+    private static bool cheatUnlockedThisSession = false;
+
+    // Unity에서 Domain Reload를 끈 경우에도 새 게임 실행 시작 시 초기화.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetSessionCheat()
+    {
+        cheatUnlockedThisSession = false;
+        Instance = null;
+    }
+
     // 애니메이션 진행 중 중복 클릭 방지
     private bool isAnimating = false;
 
@@ -92,8 +103,8 @@ public class StageSelectManager : MonoBehaviour
 
     void Update()
     {
-        // P키 치트: 모든 스테이지 잠금 해제
-        if (Input.GetKeyDown(KeyCode.P))
+        // F8을 한 번 누르면 이번 게임 실행 동안만 모든 스테이지 해제
+        if (Input.GetKeyDown(KeyCode.F8))
         {
             UnlockAllStages();
         }
@@ -102,11 +113,13 @@ public class StageSelectManager : MonoBehaviour
     // 잠금 UI 갱신
     void RefreshLockUI()
     {
-        if (stage2LockGroup != null) stage2LockGroup.SetActive(!stage2Unlocked);
-        if (stage3LockGroup != null) stage3LockGroup.SetActive(!stage3Unlocked);
+        if (stage2LockGroup != null)
+            stage2LockGroup.SetActive(!(stage2Unlocked || cheatUnlockedThisSession));
+        if (stage3LockGroup != null)
+            stage3LockGroup.SetActive(!(stage3Unlocked || cheatUnlockedThisSession));
     }
 
-    // ★ [버그 완전 해결] P키 치트 - 모든 스테이지 해제 및 흔들기 안전 종료
+    // F8 치트 - 이번 실행 동안만 모든 스테이지 해제 및 흔들기 안전 종료
     void UnlockAllStages()
     {
         if (shake2Coroutine != null)
@@ -122,15 +135,10 @@ public class StageSelectManager : MonoBehaviour
             if (stage3LockIcon != null) stage3LockIcon.anchoredPosition = stage3IconOriginPos;
         }
 
-        stage2Unlocked = true;
-        stage3Unlocked = true;
-
-        PlayerPrefs.SetInt("Stage2_Unlocked", 1);
-        PlayerPrefs.SetInt("Stage3_Unlocked", 1);
-        PlayerPrefs.Save();
-
+        // 정상 클리어 기록을 변경하지 않고 현재 실행에서만 해제한다.
+        cheatUnlockedThisSession = true;
         RefreshLockUI();
-        Debug.Log("<color=yellow><b>[치트 마스터 가동]</b></color> 모든 스테이지가 안전하게 잠금 해제되었습니다.");
+        Debug.Log("<color=yellow><b>[F8 치트 활성화]</b></color> 이번 게임 실행 동안 모든 스테이지가 해제됩니다.");
     }
 
     public void OnStage1Cleared()
@@ -152,8 +160,8 @@ public class StageSelectManager : MonoBehaviour
     public bool IsStageUnlocked(int stageIndex)
     {
         if (stageIndex == 1) return true;
-        if (stageIndex == 2) return stage2Unlocked;
-        if (stageIndex == 3) return stage3Unlocked;
+        if (stageIndex == 2) return stage2Unlocked || cheatUnlockedThisSession;
+        if (stageIndex == 3) return stage3Unlocked || cheatUnlockedThisSession;
         return false;
     }
 
@@ -325,6 +333,7 @@ public class StageSelectManager : MonoBehaviour
         PlayerPrefs.Save();
         stage2Unlocked = false;
         stage3Unlocked = false;
+        cheatUnlockedThisSession = false;
         RefreshLockUI();
         Debug.Log("[데이터] 모든 스테이지 잠금 세이브 데이터 초기화 완료");
     }

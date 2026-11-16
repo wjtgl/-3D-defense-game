@@ -288,7 +288,7 @@ public class MonsterMovement : MonoBehaviour
     private void ApplyMonsterSpeed()
     {
         float baseSpeed = enemyStats != null ? enemyStats.GetCurrentSpeed() : 3.5f;
-        agent.speed = Mathf.Max(0f, isDashing ? baseSpeed * dashMultiplier : baseSpeed);
+        agent.speed = Mathf.Max(0f, (isDashing ? baseSpeed * dashMultiplier : baseSpeed) * CheatManager.MonsterSpeedMultiplier);
         agent.acceleration = 50f;
         agent.angularSpeed = 360f;
     }

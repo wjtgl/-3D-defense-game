@@ -29,6 +29,9 @@ public class WaveManager : MonoBehaviour
     private int activeSpawnSequences = 0;
     private int currentStageID = 40000;
 
+    // 스테이지별 보스가 웨이브에서 중복 소환되지 않도록 관리
+    private readonly HashSet<int> spawnedStageBossIDs = new HashSet<int>();
+
     public float ElapsedTime { get; private set; } = 0f;
     private bool isTimerRunning = false;
 
@@ -56,6 +59,7 @@ public class WaveManager : MonoBehaviour
 
         isTimerRunning = false;
         activeSpawnSequences = 0;
+        spawnedStageBossIDs.Clear();
 
         if (stageClearUI == null)
         {
@@ -81,7 +85,7 @@ public class WaveManager : MonoBehaviour
 
     private void Update()
     {
-        if (isTimerRunning)
+        if (isTimerRunning && (GameManager.instance == null || !GameManager.instance.isGameOver))
             ElapsedTime += Time.deltaTime;
     }
 
@@ -364,6 +368,14 @@ public class WaveManager : MonoBehaviour
 
         isTimerRunning = false;
 
+        // 스테이지 3은 일반 웨이브가 끝났다고 승리하지 않습니다.
+        // LOCKBIT 사망 시에만 FinalBossLockbit가 클리어를 처리합니다.
+        if (currentStageID == 40002)
+        {
+            Debug.Log("[WaveManager] 스테이지 3 웨이브 종료. 최종 보스 처치 판정 대기.");
+            yield break;
+        }
+
         SaveBestTime();
 
         if (stageClearUI != null)
@@ -426,8 +438,25 @@ public class WaveManager : MonoBehaviour
 
     private IEnumerator SpawnSequence(WaveData wave)
     {
-        if (!TryGetPathIndex(wave, out int pathIndex))
+        // 스테이지 2 마지막 MALLOX / 스테이지 3 LOCKBIT만 A/B 랜덤 소환.
+        // 해당 보스는 CSV 경로값을 무시하고 1회만 소환 요청한다.
+        bool isRandomStageBoss =
+            (currentStageID == 40001 && wave.Enemy_ID == 20051) ||
+            (currentStageID == 40002 && wave.Enemy_ID == 20052);
+
+        int pathIndex;
+        if (isRandomStageBoss)
+        {
+            // 동일 스테이지에서 같은 보스가 여러 CSV 행에 있어도 한 번만 소환
+            if (!spawnedStageBossIDs.Add(wave.Enemy_ID))
+                yield break;
+
+            pathIndex = UnityEngine.Random.Range(0, 2);
+        }
+        else if (!TryGetPathIndex(wave, out pathIndex))
+        {
             yield break;
+        }
 
         string sceneName =
             SceneManager.GetActiveScene().name;
@@ -505,11 +534,13 @@ public class WaveManager : MonoBehaviour
                 $"Scene: {sceneName}\n" +
                 $"Enemy ID: {wave.Enemy_ID}\n" +
                 $"Path: {(pathIndex == 0 ? "A" : "B")}\n" +
-                $"Count: {wave.Enemy_Count}"
+                $"Count: {(isRandomStageBoss ? 1 : wave.Enemy_Count)}" +
+                (isRandomStageBoss ? "\n보스 A/B 경로 랜덤 선택 (1회)" : "")
             );
         }
 
-        for (int i = 0; i < wave.Enemy_Count; i++)
+        int spawnCount = isRandomStageBoss ? 1 : wave.Enemy_Count;
+        for (int i = 0; i < spawnCount; i++)
         {
             if (IsGameOver())
                 yield break;
@@ -537,7 +568,7 @@ public class WaveManager : MonoBehaviour
                 );
             }
 
-            if (i < wave.Enemy_Count - 1)
+            if (i < spawnCount - 1)
             {
                 yield return new WaitForSeconds(
                     Mathf.Max(0f, wave.Spawn_Interval)
@@ -547,6 +578,15 @@ public class WaveManager : MonoBehaviour
 
         if (SFXManager.Instance != null)
             SFXManager.Instance.PlaySpawnSFX(0);
+    }
+
+    // 최종 보스가 승리했을 때 웨이브 기록을 저장합니다.
+    public void OnFinalBossDefeated()
+    {
+        if (currentStageID != 40002) return;
+        isTimerRunning = false;
+        SaveBestTime();
+        Debug.Log("[WaveManager] LOCKBIT 처치: 최고 기록 저장 완료");
     }
 
     // ===================================================
@@ -614,6 +654,7 @@ public class WaveManager : MonoBehaviour
         battleSkipRequested = false;
 
         activeSpawnSequences = 0;
+        spawnedStageBossIDs.Clear();
 
         GameObject[] activeEnemies =
             GameObject.FindGameObjectsWithTag("Enemy");

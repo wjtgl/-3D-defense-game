@@ -82,6 +82,8 @@ public class Enemy : MonoBehaviour
     private bool isMinionSpawned = false;
 
     private Renderer[] allRenderers;
+    // 원래 Renderer 활성 상태를 보관해 은신 해제 시 안전하게 복구합니다.
+    private bool[] originalRendererEnabled;
     private Renderer shieldRenderer;
     private ParticleSystem shieldParticle;
     private Material shieldRuntimeMaterial;
@@ -93,6 +95,7 @@ public class Enemy : MonoBehaviour
     [Min(0f)] public float deathAnimationDuration = 1.5f;
 
     private EnemyAnimation enemyAnimation;
+    private BossAnimation bossAnimation; // 보스 전용 사망 애니메이션
     private Coroutine deathCoroutine;
 
     private bool isDead = false;
@@ -136,6 +139,9 @@ public class Enemy : MonoBehaviour
 
         // 전체 렌더러
         allRenderers = GetComponentsInChildren<Renderer>(true);
+        originalRendererEnabled = new bool[allRenderers.Length];
+        for (int i = 0; i < allRenderers.Length; i++)
+            originalRendererEnabled[i] = allRenderers[i] != null && allRenderers[i].enabled;
 
         // 스폰 즉시 모델 회전 적용
         ApplyModelOffset();
@@ -574,6 +580,33 @@ public class Enemy : MonoBehaviour
         if (allRenderers == null)
             return;
 
+        // 20031~20033: Opaque 셰이더에서도 확실하게 숨기도록
+        // 색상 알파 대신 Renderer 자체를 끕니다.
+        bool isFullStealthMonster = enemyID >= 20031 && enemyID <= 20033;
+        if (isFullStealthMonster)
+        {
+            bool showModel = !isStealth || isDetected;
+
+            for (int i = 0; i < allRenderers.Length; i++)
+            {
+                Renderer r = allRenderers[i];
+                if (r == null) continue;
+
+                // 탐지되면 원래 켜져 있던 렌더러만 복구합니다.
+                // 실드가 꺼져 있는 경우 실드 렌더러까지 켜지지 않도록 합니다.
+                bool originallyEnabled = originalRendererEnabled != null &&
+                                         i < originalRendererEnabled.Length &&
+                                         originalRendererEnabled[i];
+                bool shieldVisible = r != shieldRenderer ||
+                                     (shieldGameObject != null && shieldGameObject.activeInHierarchy);
+
+                r.enabled = showModel && originallyEnabled && shieldVisible;
+            }
+
+            return;
+        }
+
+        // 다른 몬스터의 기존 은신/색상 처리 방식은 유지합니다.
         foreach (Renderer r in allRenderers)
         {
             if (r == null) continue;
@@ -602,6 +635,9 @@ public class Enemy : MonoBehaviour
 
         isDetected = true;
         SetStealthVisual(Color.red, 0.5f);
+
+        if (enemyID >= 20031 && enemyID <= 20033)
+            Debug.Log($"[은신 탐지] {enemyName} (ID: {enemyID}) 모델 표시", this);
     }
 
     // =========================================================
@@ -658,7 +694,10 @@ public class Enemy : MonoBehaviour
 
         // 공통 애니메이션 담당 컴포넌트에 Die 요청
         enemyAnimation = GetComponent<EnemyAnimation>();
-        if (enemyAnimation != null)
+        bossAnimation = GetComponent<BossAnimation>();
+        if (bossAnimation != null)
+            bossAnimation.PlayDie();
+        else if (enemyAnimation != null)
             enemyAnimation.PlayDie();
 
         if (deathCoroutine == null)
@@ -669,7 +708,7 @@ public class Enemy : MonoBehaviour
     {
         // EnemyAnimation이 있으면 Die 애니메이션이 보이도록 대기.
         // 이 시간은 실제 Die 클립 재생 길이에 맞게 Inspector에서 설정.
-        if (enemyAnimation != null && deathAnimationDuration > 0f)
+        if ((enemyAnimation != null || bossAnimation != null) && deathAnimationDuration > 0f)
             yield return new WaitForSeconds(deathAnimationDuration);
 
         // 기존 사망 효과들은 자체 삭제를 수행하는 방식 그대로 유지

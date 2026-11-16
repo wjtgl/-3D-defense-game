@@ -424,6 +424,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 22004841}
   m_CullTransparentMesh: 1
+--- !u!1 &36207451
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 36207452}
+  m_Layer: 0
+  m_Name: Boss Movement Point (2)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &36207452
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 36207451}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -47.6, y: 0, z: -46.4}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1222303526}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &43371903
 GameObject:
   m_ObjectHideFlags: 0
@@ -750,6 +781,7 @@ MonoBehaviour:
   stageClearUI: {fileID: 0}
   waveSkipButtonObject: {fileID: 0}
   hpBarUI: {fileID: 0}
+  showSpawnDebug: 1
 --- !u!4 &98258426
 Transform:
   m_ObjectHideFlags: 0
@@ -4241,8 +4273,39 @@ MonoBehaviour:
   currentWaveID: 50018
   gameOverUI: {fileID: 0}
   stageClearUI: {fileID: 0}
-  baseDamageEffect: {fileID: 3541918648375984289, guid: ce8bccf277d46ca41a7bf5058d9bfdfe, type: 3}
+  baseDamageEffect: {fileID: 5910678541547578715, guid: acb5ae4006d795f49ad638c69d531847, type: 3}
   baseTowerTransform: {fileID: 748347950}
+--- !u!1 &479576012
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 479576013}
+  m_Layer: 0
+  m_Name: Boss Movement Point (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &479576013
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 479576012}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -47.6, y: 0, z: -3.6}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1222303526}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &488378432
 GameObject:
   m_ObjectHideFlags: 0
@@ -4691,7 +4754,7 @@ Transform:
   m_GameObject: {fileID: 535424297}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -18.09, y: 1.254, z: -18.7}
+  m_LocalPosition: {x: -19.76, y: 3.19, z: -17.87}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7225,7 +7288,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d29146c64f08f8445a1657b1b403e5b1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BuildManager
-  upgradeEffect: {fileID: 3955724685212890380, guid: b4864a93a7d85e1458a270191067fb43, type: 3}
+  upgradeEffect: {fileID: 6915508614258229378, guid: 7d04091571f241c4d9b0c715303c81f8, type: 3}
   purgeLv1: {fileID: 100000, guid: 77a6bec741164e2c87d9ff4de9661572, type: 3}
   purgeLv2: {fileID: 100000, guid: 3f67b95e1d8e4894afbc59367fb8ba60, type: 3}
   purgeLv3: {fileID: 100000, guid: 105466ea60174954a7c64575245da32a, type: 3}
@@ -11717,15 +11780,18 @@ MonoBehaviour:
   leftWayPoints: {fileID: 445536035}
   rightWayPoints: {fileID: 43371904}
   spawnPoints:
-  - {fileID: 445536035}
-  - {fileID: 43371904}
+  - {fileID: 535424298}
+  - {fileID: 2144576226}
   enemyPrefabs:
-  - {fileID: 5022143382020224990, guid: 122cfeb1fcdad694b9d4f3c91662dfc5, type: 3}
-  - {fileID: 8684840960731231599, guid: 1dde47cf0d6fb7746a6137f99dbf8e81, type: 3}
-  - {fileID: 8414670096673844618, guid: d17951ebd83ea1e46b05a6180badba04, type: 3}
-  - {fileID: 606810600860110483, guid: 9076420fda4d01e4abc44d763836d23f, type: 3}
-  - {fileID: 8222746300921632755, guid: 81c2571d49eb08a4a9c0009cd8a153db, type: 3}
-  - {fileID: 4155708907717760915, guid: 09d65587a0fe60e41b15e1d1a8f804f8, type: 3}
+  - {fileID: 4712506318458359768, guid: 7c6fe5a13dcea5d46ac1663dc5e232a5, type: 3}
+  - {fileID: 7185771403049133820, guid: b383b17ab59795b4aa7e77db5d0ee15a, type: 3}
+  - {fileID: 2616419416627571295, guid: bda8d64eba7fa8b4296e0f42a6315958, type: 3}
+  - {fileID: 8154047333051860974, guid: 23e809f077b287a43b517b6a2d84847c, type: 3}
+  - {fileID: 8617625084777621450, guid: 72faf1d91bac7574fa39b031739487a0, type: 3}
+  - {fileID: 7284252828710444279, guid: 2b47397b7b1d8b745b1fc7af3779a341, type: 3}
+  navMeshSearchRadius: 3
+  maxHeightDifference: 3
+  showDebugLog: 1
 --- !u!1 &1201170088
 GameObject:
   m_ObjectHideFlags: 0
@@ -11877,6 +11943,42 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1210329729}
   m_CullTransparentMesh: 1
+--- !u!1 &1222303525
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1222303526}
+  m_Layer: 0
+  m_Name: BossDiamondWaypoints
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1222303526
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1222303525}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1583598689}
+  - {fileID: 479576013}
+  - {fileID: 36207452}
+  - {fileID: 2064696293}
+  - {fileID: 1511199995}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1228832537
 GameObject:
   m_ObjectHideFlags: 0
@@ -15048,6 +15150,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1494198801}
   m_CullTransparentMesh: 1
+--- !u!1 &1511199994
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1511199995}
+  m_Layer: 0
+  m_Name: Boss Movement Point (4)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1511199995
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1511199994}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -82.1, y: 0, z: -4.6}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1222303526}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1524624719
 GameObject:
   m_ObjectHideFlags: 0
@@ -15269,6 +15402,37 @@ RectTransform:
   m_AnchoredPosition: {x: 0.5944977, y: 0}
   m_SizeDelta: {x: -20, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &1583598688
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1583598689}
+  m_Layer: 0
+  m_Name: Boss Movement Point
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1583598689
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1583598688}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -62.7, y: 0, z: 15.6}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1222303526}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1615753728
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -19573,6 +19737,37 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2043795679}
   m_CullTransparentMesh: 1
+--- !u!1 &2064696292
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2064696293}
+  m_Layer: 0
+  m_Name: Boss Movement Point (3)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2064696293
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2064696292}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -62.6, y: 0, z: -46.4}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1222303526}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &2067574008
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -20311,7 +20506,7 @@ Transform:
   m_GameObject: {fileID: 2144576225}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 22.38, y: 1.87, z: 18.73}
+  m_LocalPosition: {x: 20.39, y: 3.87, z: 18.73}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -21340,3 +21535,4 @@ SceneRoots:
   - {fileID: 5121865022135677040}
   - {fileID: 626561063}
   - {fileID: 1615753728}
+  - {fileID: 1222303526}

@@ -96,6 +96,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Troy
       objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: de41c2614e97ada478268e60cc6ff45b, type: 3}
+      propertyPath: m_TagString
+      value: Enemy
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -267,6 +271,10 @@ MonoBehaviour:
   pathIndex: 0
   waypointReachDistance: 0.5
   navMeshSearchRadius: 5
+  maxHeightDifference: 0.75
+  waypointHorizontalTolerance: 1
+  waypointVerticalTolerance: 3
+  firstWaypointSkipDistance: 0.75
   rotationSpeed: 12
   rotationOffset: -90
   attackDuration: 1.5
