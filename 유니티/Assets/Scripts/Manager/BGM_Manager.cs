@@ -1,46 +1,65 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+[RequireComponent(typeof(AudioSource))]
 public class BGMManager : MonoBehaviour
 {
     public static BGMManager Instance { get; private set; }
 
     [Header("BGM 클립 연결")]
-    public AudioClip mainMenuBGM;       // Main Menu 전용
-    public AudioClip stageSelectBGM;    // Stage Select 전용
-    public AudioClip stage1BGM;         // Stage 1 인게임
-    public AudioClip stage2BGM;         // Stage 2 인게임
-    public AudioClip stage3BGM;         // Stage 3 인게임
-    public AudioClip endingCreditBGM;   // 엔딩 크레딧
-    public AudioClip victoryBGM;        // 승리 화면
-    public AudioClip defeatBGM;         // 패배 화면
+    public AudioClip mainMenuBGM;
+    public AudioClip stageSelectBGM;
+    public AudioClip stage1BGM;
+    public AudioClip stage2BGM;
+    public AudioClip stage3BGM;
+    public AudioClip endingCreditBGM;
+    public AudioClip victoryBGM;
+    public AudioClip defeatBGM;
 
     [Header("보스 BGM")]
     public AudioClip stage2BossBGM;
     public AudioClip stage3BossBGM;
 
     [Header("볼륨 설정")]
-    [Range(0f, 1f)] public float bgmVolume = 0.5f;
+    [Range(0f, 1f)]
+    public float bgmVolume = 0.5f;
 
     private AudioSource audioSource;
 
-
-    void Awake()
+    private void Awake()
     {
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
             return;
         }
+
         Instance = this;
         DontDestroyOnLoad(gameObject);
+
         audioSource = GetComponent<AudioSource>();
+        audioSource.playOnAwake = false;
         audioSource.loop = true;
+        audioSource.spatialBlend = 0f;
         audioSource.volume = bgmVolume;
     }
 
-    void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
-    void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
+    private void OnEnable()
+    {
+        if (Instance == this)
+            SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
+    }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
@@ -55,40 +74,20 @@ public class BGMManager : MonoBehaviour
             _ => null
         };
 
-        if (targetClip == null || audioSource.clip == targetClip) return;
-        audioSource.clip = targetClip;
+        PlayBGM(targetClip);
+    }
+
+    private void PlayBGM(AudioClip clip)
+    {
+        if (audioSource == null || clip == null)
+            return;
+
+        if (audioSource.clip == clip)
+            return;
+
+        audioSource.clip = clip;
+        audioSource.loop = true;
         audioSource.Play();
-    }
-
-    // 승리/패배 화면 전환 시 외부에서 호출
-    public void PlayVictoryBGM()
-    {
-        if (victoryBGM == null || audioSource.clip == victoryBGM) return;
-        audioSource.clip = victoryBGM;
-        audioSource.Play();
-    }
-
-    public void PlayDefeatBGM()
-    {
-        if (defeatBGM == null || audioSource.clip == defeatBGM) return;
-        audioSource.clip = defeatBGM;
-        audioSource.Play();
-    }
-
-    public void SetVolume(float volume)
-    {
-        bgmVolume = volume;
-        audioSource.volume = volume;
-    }
-
-    public void PauseBGM()
-    {
-        if (audioSource.isPlaying) audioSource.Pause();
-    }
-
-    public void ResumeBGM()
-    {
-        if (!audioSource.isPlaying) audioSource.UnPause();
     }
 
     public void PlayBossBGM(int stageID)
@@ -100,14 +99,48 @@ public class BGMManager : MonoBehaviour
             _ => null
         };
 
-        if (targetClip == null || audioSource == null)
+        if (targetClip == null)
+        {
+            Debug.LogWarning(
+                $"[BGMManager] 스테이지 {stageID} 보스 음원이 없습니다."
+            );
             return;
+        }
 
-        if (audioSource.clip == targetClip)
-            return;
+        PlayBGM(targetClip);
 
-        audioSource.clip = targetClip;
-        audioSource.loop = true;
-        audioSource.Play();
+        Debug.Log(
+            $"[BGMManager] 보스 BGM 전환: {targetClip.name}"
+        );
+    }
+
+    public void PlayVictoryBGM()
+    {
+        PlayBGM(victoryBGM);
+    }
+
+    public void PlayDefeatBGM()
+    {
+        PlayBGM(defeatBGM);
+    }
+
+    public void SetVolume(float volume)
+    {
+        bgmVolume = Mathf.Clamp01(volume);
+
+        if (audioSource != null)
+            audioSource.volume = bgmVolume;
+    }
+
+    public void PauseBGM()
+    {
+        if (audioSource != null && audioSource.isPlaying)
+            audioSource.Pause();
+    }
+
+    public void ResumeBGM()
+    {
+        if (audioSource != null)
+            audioSource.UnPause();
     }
 }

@@ -1,4 +1,3 @@
-using System.Linq;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -9,115 +8,130 @@ public class TurretControlSystem : MonoBehaviour
 
     public Turret selectedTurret;
 
-    void Awake() => instance = this;
-
-    void Update()
+    private void Awake()
     {
-        if (selectedTurret == null) return;
+        if (instance != null && instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
 
-        // X 키: 판매
-        if (Input.GetKeyDown(KeyCode.X)) SellSelected();
+        instance = this;
+    }
 
-        // F 키: 업그레이드
-        if (Input.GetKey(KeyCode.LeftControl) && Input.GetKeyDown(KeyCode.F))
+    private void OnDestroy()
+    {
+        if (instance == this)
+            instance = null;
+    }
+
+    private void Update()
+    {
+        if (BuildManager.instance == null)
+            return;
+
+        if (GameManager.instance != null &&
+            GameManager.instance.isGameOver)
+        {
+            return;
+        }
+
+        if (Input.GetKeyDown(KeyCode.X))
+        {
+            SellSelected();
+            return;
+        }
+
+        if (!Input.GetKeyDown(BuildManager.instance.upgradeKey))
+            return;
+
+        // 선택한 타워 우선, 선택이 없으면 기존 마우스 조준 방식 사용
+        if (selectedTurret == null)
+            selectedTurret = FindTurretUnderMouse();
+
+        if (selectedTurret == null)
+            return;
+
+        bool toFullLevel =
+            Input.GetKey(KeyCode.LeftControl) ||
+            Input.GetKey(KeyCode.RightControl);
+
+        if (toFullLevel)
             UpgradeToFullLevel();
-        else if (Input.GetKeyDown(KeyCode.F))
+        else
             UpgradeStepByStep();
+    }
+
+    private Turret FindTurretUnderMouse()
+    {
+        if (EventSystem.current != null &&
+            EventSystem.current.IsPointerOverGameObject())
+        {
+            return null;
+        }
+
+        Camera camera = BuildManager.instance.mainCamera;
+
+        if (camera == null)
+            camera = Camera.main;
+
+        if (camera == null)
+            return null;
+
+        Ray ray = camera.ScreenPointToRay(Input.mousePosition);
+
+        if (!Physics.Raycast(ray, out RaycastHit hit))
+            return null;
+
+        Turret turret = hit.collider.GetComponentInParent<Turret>();
+
+        if (turret != null)
+            return turret;
+
+        Node node = hit.collider.GetComponentInParent<Node>();
+
+        if (node == null || node.currentTurret == null)
+            return null;
+
+        return node.currentTurret.GetComponent<Turret>();
     }
 
     public void UpgradeStepByStep()
     {
-        if (selectedTurret == null) return;
-
-        TowerData currentData = DataManager.instance.towerTable.Find(x => x.ID == selectedTurret.towerID);
-        if (currentData == null) { Debug.LogWarning($"[Upgrade] currentData 없음, ID: {selectedTurret.towerID}"); return; }
-
-        TowerData nextData = DataManager.instance.towerTable.Find(x =>
-            x.Tower_Name == currentData.Tower_Name && x.Level == currentData.Level + 1);
-        if (nextData == null) { Debug.LogWarning($"[Upgrade] 최대 레벨. Tower_Name: {currentData.Tower_Name}, Level: {currentData.Level}"); return; }
-
-        if (MoneyManager.instance.SpendMoney(currentData.Upgrade_Cost))
-            ReplaceTurret(nextData.ID);
-        else
-            Debug.LogWarning($"[Upgrade] 돈 부족. 필요: {currentData.Upgrade_Cost}");
+        RequestUpgrade(false);
     }
 
     public void UpgradeToFullLevel()
     {
-        if (selectedTurret == null) return;
-
-        TowerData currentData = DataManager.instance.towerTable.Find(x => x.ID == selectedTurret.towerID);
-        if (currentData == null) return;
-
-        TowerData finalData = DataManager.instance.towerTable
-            .FindAll(x => x.Tower_Name == currentData.Tower_Name)
-            .OrderByDescending(x => x.Level)
-            .FirstOrDefault();
-
-        if (finalData == null || finalData.ID == selectedTurret.towerID) return;
-
-        int totalCost = DataManager.instance.towerTable
-            .FindAll(x => x.Tower_Name == currentData.Tower_Name && x.Level >= currentData.Level && x.Level < finalData.Level)
-            .Sum(x => x.Upgrade_Cost);
-
-        if (MoneyManager.instance.SpendMoney(totalCost))
-            ReplaceTurret(finalData.ID);
-        else
-            Debug.LogWarning($"[Upgrade] 돈 부족. 필요: {totalCost}");
+        RequestUpgrade(true);
     }
 
-    private void ReplaceTurret(int newID)
+    private void RequestUpgrade(bool toFullLevel)
     {
-        Node parentNode = selectedTurret.parentNode;
-        if (parentNode == null) { Debug.LogWarning("[Upgrade] parentNode 없음"); return; }
-
-        GameObject nextPrefab = BuildManager.instance.GetTurretPrefab(newID);
-        if (nextPrefab == null) { Debug.LogWarning($"[Upgrade] 프리팹 없음, ID: {newID}"); return; }
-
-        Vector3 pos = selectedTurret.transform.position;
-
-        // 업그레이드 사운드 격발 완벽 연동
-        if (SFXManager.Instance != null)
+        if (selectedTurret == null ||
+            BuildManager.instance == null)
         {
-            SFXManager.Instance.PlayUpgradeSFX();
+            return;
         }
 
-        // 업그레이드 이펙트 생성
-        if (BuildManager.instance.upgradeEffect != null)
-        {
-            GameObject effect = Instantiate(BuildManager.instance.upgradeEffect, pos, Quaternion.identity);
-            Destroy(effect, 2f);
-        }
-
-        Destroy(selectedTurret.gameObject);
-
-        GameObject newObj = Instantiate(nextPrefab, pos, Quaternion.identity);
-        parentNode.currentTurret = newObj;
-
-        Turret newTs = newObj.GetComponent<Turret>();
-        if (newTs != null)
-        {
-            newTs.UpdateTowerStats(newID);
-            newTs.parentNode = parentNode;
-            selectedTurret = newTs;
-        }
-
-        TowerRotator rotator = FindFirstObjectByType<TowerRotator>();
-        if (rotator != null)
-            rotator.RegisterTower(newObj.transform);
-
-        TowerInterface.Instance?.OpenUI(newTs);
+        BuildManager.instance.TryUpgradeTurret(
+            selectedTurret.parentNode,
+            selectedTurret,
+            toFullLevel
+        );
     }
 
     public void SellSelected()
     {
-        if (selectedTurret == null) return;
+        if (selectedTurret == null ||
+            BuildManager.instance == null)
+        {
+            return;
+        }
 
-        Node parentNode = selectedTurret.parentNode;
-        if (parentNode != null) parentNode.currentTurret = null;
-
-        Destroy(selectedTurret.gameObject);
-        selectedTurret = null;
-        TowerInterface.Instance?.CloseUI();
+        BuildManager.instance.SellTurret(
+            selectedTurret.parentNode,
+            selectedTurret
+        );
     }
 }

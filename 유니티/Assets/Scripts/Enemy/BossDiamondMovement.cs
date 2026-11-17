@@ -59,6 +59,10 @@ public class BossDiamondMovement : MonoBehaviour
     [SerializeField] private float turnSpeed = 12f;
     [SerializeField] private float rotationOffset = -90f;
 
+    [Header("목표 포인트 높이 보정")]
+    [Tooltip("포인트 높이 주변에서 목표를 찾지 못하면 " + "현재 보스가 서 있는 NavMesh 높이를 기준으로 재탐색합니다.")]
+    [SerializeField] private bool retryAtAgentHeight = true;
+
     [Header("디버그")]
     [SerializeField] private bool showDebugLog = true;
 
@@ -413,54 +417,173 @@ public class BossDiamondMovement : MonoBehaviour
                vertical <= verticalReach;
     }
 
-    private bool TryFindPointNavMesh(Vector3 requested, out Vector3 result, out string reason)
+    private bool TryFindPointNavMesh(
+    Vector3 requested,
+    out Vector3 result,
+    out string reason)
     {
         result = requested;
-        reason = "근처에 해당 Agent Type의 NavMesh가 없음";
+
+        if (agent == null ||
+            !agent.enabled ||
+            !agent.isOnNavMesh)
+        {
+            reason = "현재 보스가 NavMesh에 연결되어 있지 않습니다.";
+            return false;
+        }
+
+        // 1차: 기존 포인트 높이 기준 탐색
+        if (TryFindPointAtHeight(
+            requested,
+            requested.y,
+            out result,
+            out string originalReason))
+        {
+            reason = "성공";
+            return true;
+        }
+
+        // 2차: 현재 보스가 서 있는 높이 기준 탐색
+        if (retryAtAgentHeight &&
+            Mathf.Abs(requested.y - agent.nextPosition.y) > 0.05f)
+        {
+            if (TryFindPointAtHeight(
+                requested,
+                agent.nextPosition.y,
+                out result,
+                out string fallbackReason))
+            {
+                reason = "현재 보스 높이를 기준으로 목표 보정 성공";
+
+                if (showDebugLog)
+                {
+                    Debug.LogWarning(
+                        $"[LOCKBIT] 목표 높이 보정: " +
+                        $"요청={requested}, 보정={result}\n" +
+                        "씬의 보스 이동 포인트 Y 좌표를 확인하세요.",
+                        this
+                    );
+                }
+
+                return true;
+            }
+
+            reason =
+                $"포인트 높이 탐색 실패: {originalReason}\n" +
+                $"보스 높이 탐색 실패: {fallbackReason}";
+
+            return false;
+        }
+
+        reason = originalReason;
+        return false;
+    }
+
+    private bool TryFindPointAtHeight(
+        Vector3 requested,
+        float referenceHeight,
+        out Vector3 result,
+        out string reason)
+    {
+        result = requested;
+
         NavMeshQueryFilter filter = GetFilter();
-        float step = Mathf.Max(0.1f, waypointHeightProbeStep);
-        int count = Mathf.CeilToInt(Mathf.Max(0f, maxWaypointHeightDifference) / step);
-        float searchRadius = Mathf.Max(0.1f, navMeshSampleRadius);
-        float horizontalLimit = Mathf.Max(0.05f, maxWaypointHorizontalDifference);
-        float bestScore = float.PositiveInfinity;
+
+        float heightLimit =
+            Mathf.Max(0f, maxWaypointHeightDifference);
+
+        float step =
+            Mathf.Max(0.1f, waypointHeightProbeStep);
+
+        int count = Mathf.CeilToInt(heightLimit / step);
+
+        float searchRadius =
+            Mathf.Max(0.1f, navMeshSampleRadius);
+
+        float horizontalLimit =
+            Mathf.Max(0.05f, maxWaypointHorizontalDifference);
+
         bool sawSurface = false;
         bool withinLimits = false;
-        bool connected = false;
+        float bestScore = float.PositiveInfinity;
+
         NavMeshPath path = new NavMeshPath();
 
         for (int i = -count; i <= count; i++)
         {
-            Vector3 probe = requested + Vector3.up * (i * step);
-            if (!NavMesh.SamplePosition(probe, out NavMeshHit hit, searchRadius, filter))
+            Vector3 probe = new Vector3(
+                requested.x,
+                referenceHeight + i * step,
+                requested.z
+            );
+
+            if (!NavMesh.SamplePosition(
+                probe,
+                out NavMeshHit hit,
+                searchRadius,
+                filter))
+            {
                 continue;
+            }
 
             sawSurface = true;
-            float horizontal = HorizontalDistance(requested, hit.position);
-            float height = Mathf.Abs(requested.y - hit.position.y);
-            if (horizontal > horizontalLimit || height > maxWaypointHeightDifference)
+
+            float horizontal =
+                HorizontalDistance(requested, hit.position);
+
+            float height =
+                Mathf.Abs(referenceHeight - hit.position.y);
+
+            if (horizontal > horizontalLimit ||
+                height > heightLimit)
+            {
                 continue;
+            }
 
             withinLimits = true;
+
             if (!agent.CalculatePath(hit.position, path) ||
                 path.status != NavMeshPathStatus.PathComplete)
+            {
+                continue;
+            }
+
+            float score = horizontal * 4f + height;
+
+            if (score >= bestScore)
                 continue;
 
-            connected = true;
-            float score = horizontal * 4f + height;
-            if (score < bestScore)
-            {
-                result = hit.position;
-                bestScore = score;
-            }
+            bestScore = score;
+            result = hit.position;
         }
 
-        if (connected) return true;
+        if (!float.IsPositiveInfinity(bestScore))
+        {
+            reason = "성공";
+            return true;
+        }
+
         if (!sawSurface)
-            reason = $"NavMesh 표면이 없음. AgentType={agent.agentTypeID}, 반경={searchRadius}";
+        {
+            reason =
+                $"사용 가능한 NavMesh 표면 없음. " +
+                $"검색 높이={referenceHeight:F2}, " +
+                $"AgentType={agent.agentTypeID}, " +
+                $"AreaMask={agent.areaMask}, " +
+                $"반경={searchRadius:F2}";
+        }
         else if (!withinLimits)
-            reason = $"NavMesh는 있으나 포인트와 수평/높이 허용치 초과 (수평 {horizontalLimit}, 높이 {maxWaypointHeightDifference})";
+        {
+            reason =
+                "NavMesh는 있으나 수평/높이 허용 범위 밖입니다.";
+        }
         else
-            reason = "NavMesh 후보는 있으나 현재 보스 위치에서 PathComplete 경로가 연결되지 않음";
+        {
+            reason =
+                "목표 표면은 있으나 현재 보스 위치에서 " +
+                "완전한 경로가 연결되지 않습니다.";
+        }
+
         return false;
     }
 

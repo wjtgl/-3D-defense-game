@@ -1,8 +1,10 @@
-using UnityEngine;
+ï»¿using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class SFXManager : MonoBehaviour
 {
     private static SFXManager _instance;
+
     public static SFXManager Instance
     {
         get
@@ -10,45 +12,53 @@ public class SFXManager : MonoBehaviour
             if (_instance == null)
             {
                 _instance = FindFirstObjectByType<SFXManager>();
-                if (_instance != null) DontDestroyOnLoad(_instance.gameObject);
+
+                if (_instance != null)
+                    DontDestroyOnLoad(_instance.gameObject);
             }
+
             return _instance;
         }
     }
 
-    [Header("Å¸¿ö °ø°İ È¿°úÀ½ (Å¸¿ö Á¾·ùº°)")]
+    [Header("íƒ€ì›Œ ê³µê²© íš¨ê³¼ìŒ (íƒ€ì›Œ ì¢…ë¥˜ë³„)")]
     public AudioClip[] attackSFX;
 
-    [Header("°øÅë È¿°úÀ½")]
+    [Header("ê³µí†µ íš¨ê³¼ìŒ")]
     public AudioClip upgradeSFX;
 
-    [Header("Å¸¿ö ¼³Ä¡ È¿°úÀ½ (Å¸¿ö Á¾·ùº°)")]
+    [Header("íƒ€ì›Œ ì„¤ì¹˜ íš¨ê³¼ìŒ (íƒ€ì›Œ ì¢…ë¥˜ë³„)")]
     public AudioClip[] placeSFX;
 
-    [Header("Àû ¼ÒÈ¯ È¿°úÀ½ (Àû Á¾·ùº°)")]
+    [Header("ì  ì†Œí™˜ íš¨ê³¼ìŒ (ì  ì¢…ë¥˜ë³„)")]
     public AudioClip[] spawnSFX;
 
-    [Header("UI ¹öÆ° È¿°úÀ½")]
+    [Header("UI ë²„íŠ¼ íš¨ê³¼ìŒ")]
     public AudioClip buttonHoverSFX;
     public AudioClip buttonClickSFX;
 
-    [Header("AudioSource ¿¬°á")]
+    [Header("AudioSource ì—°ê²°")]
     public AudioSource attackSource;
     public AudioSource oneshotSource;
 
-    [Header("º¼·ı ¼³Á¤")]
-    [Range(0f, 1f)] public float sfxVolume = 1f;
+    [Header("ë³¼ë¥¨ ì„¤ì •")]
+    [Range(0f, 1f)]
+    public float sfxVolume = 1f;
 
-    [Header("Áß¾Ó Å¸¿ö ÇÇ°İ È¿°úÀ½")]
+    [Header("ì¤‘ì•™ íƒ€ì›Œ í”¼ê²© íš¨ê³¼ìŒ")]
     public AudioClip baseDamageSFX;
 
-    [Header("¿şÀÌºê Ä«¿îÆ®´Ù¿î")]
+    [Header("ì›¨ì´ë¸Œ ì¹´ìš´íŠ¸ë‹¤ìš´")]
     public AudioClip waveCountdownSFX;
+
+    [Header("ì¹´ìš´íŠ¸ë‹¤ìš´ ë””ë²„ê·¸")]
+    public bool showCountdownDebug = true;
 
     private AudioSource countdownSource;
     private bool countdownActive;
+    private bool countdownPaused;
 
-    void Awake()
+    private void Awake()
     {
         if (_instance != null && _instance != this)
         {
@@ -59,32 +69,110 @@ public class SFXManager : MonoBehaviour
         _instance = this;
         DontDestroyOnLoad(gameObject);
 
-        if (attackSource == null || oneshotSource == null)
+        // ê¸°ì¡´ AudioSourceë¥¼ ìš°ì„  ì‚¬ìš©
+        AudioSource[] sources = GetComponents<AudioSource>();
+
+        if (attackSource == null)
         {
-            AudioSource[] sources = GetComponents<AudioSource>();
-            if (sources.Length >= 2)
-            {
-                if (attackSource == null) attackSource = sources[0];
-                if (oneshotSource == null) oneshotSource = sources[1];
-            }
+            attackSource = sources.Length > 0
+                ? sources[0]
+                : gameObject.AddComponent<AudioSource>();
         }
 
-        if (attackSource != null) attackSource.spatialBlend = 0f;
-        if (oneshotSource != null) oneshotSource.spatialBlend = 0f;
+        if (oneshotSource == null)
+        {
+            foreach (AudioSource source in sources)
+            {
+                if (source != attackSource)
+                {
+                    oneshotSource = source;
+                    break;
+                }
+            }
 
-        sfxVolume = PlayerPrefs.GetFloat("SFXVolume", 1f);
+            if (oneshotSource == null)
+                oneshotSource = gameObject.AddComponent<AudioSource>();
+        }
+
+        attackSource.spatialBlend = 0f;
+        oneshotSource.spatialBlend = 0f;
+
+        // ë‹¤ë¥¸ íš¨ê³¼ìŒê³¼ ë…ë¦½ì ìœ¼ë¡œ ì¤‘ë‹¨í•  ìˆ˜ ìˆëŠ” ì „ìš© ì†ŒìŠ¤
+        EnsureCountdownSource();
+
+        sfxVolume = Mathf.Clamp01(
+            PlayerPrefs.GetFloat("SFXVolume", 1f)
+        );
+
         UpdateAudioSourcesVolume();
+    }
+
+    private void OnEnable()
+    {
+        if (_instance == this)
+            SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private void OnDisable()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        StopWaveCountdownSFX();
+    }
+
+    private void OnDestroy()
+    {
+        if (_instance == this)
+            _instance = null;
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        StopWaveCountdownSFX();
+    }
+
+    private void EnsureCountdownSource()
+    {
+        if (countdownSource != null)
+            return;
 
         countdownSource = gameObject.AddComponent<AudioSource>();
         countdownSource.playOnAwake = false;
         countdownSource.loop = false;
         countdownSource.spatialBlend = 0f;
         countdownSource.volume = sfxVolume;
+        countdownSource.mute = false;
 
-        // ±âÁ¸ °øÅë È¿°úÀ½ÀÇ ¹Í¼­ ¼³Á¤ »ç¿ë
         if (oneshotSource != null)
+        {
             countdownSource.outputAudioMixerGroup =
                 oneshotSource.outputAudioMixerGroup;
+        }
+    }
+
+    private void Update()
+    {
+        if (!countdownActive || countdownSource == null)
+            return;
+
+        // ã‚²ãƒ¼ãƒ é€Ÿåº¦ã«åˆã‚ã›ã¦ã‚«ã‚¦ãƒ³ãƒˆãƒ€ã‚¦ãƒ³ã‚’ä¸€æ™‚åœæ­¢ãƒ»å†é–‹
+        if (Time.timeScale <= 0f)
+        {
+            if (!countdownPaused)
+            {
+                countdownSource.Pause();
+                countdownPaused = true;
+            }
+
+            return;
+        }
+
+        countdownSource.pitch = Time.timeScale;
+
+        if (countdownPaused)
+        {
+            countdownSource.UnPause();
+            countdownPaused = false;
+        }
     }
 
     private void UpdateAudioSourcesVolume()
@@ -99,125 +187,174 @@ public class SFXManager : MonoBehaviour
             countdownSource.volume = sfxVolume;
     }
 
+    private AudioSource GetOneShotSource()
+    {
+        return oneshotSource != null
+            ? oneshotSource
+            : attackSource;
+    }
+
     public void PlayUpgradeSFX()
     {
-        Debug.Log("<color=lime>[»ç¿îµå È£Ãâ]</color> ¾÷±×·¹ÀÌµå »ç¿îµå Àç»ı ½ÅÈ£ ¼ö½Å!");
+        AudioSource source = GetOneShotSource();
 
-        if (oneshotSource == null) oneshotSource = GetComponent<AudioSource>();
-
-        if (upgradeSFX == null)
-        {
-            Debug.LogError("[»ç¿îµå ¿¡·¯] 'Upgrade SFX' À½¿ø ÆÄÀÏÀÌ µî·ÏµÇÁö ¾Ê¾Ò½À´Ï´Ù!");
+        if (source == null || upgradeSFX == null)
             return;
-        }
 
-        oneshotSource.PlayOneShot(upgradeSFX, 1f);
-        Debug.Log($"<color=cyan>[»ç¿îµå °İ¹ß]</color> [{upgradeSFX.name}] Àç»ı ¿Ï·á!");
+        source.PlayOneShot(upgradeSFX, 1f);
     }
 
     public void PlayAttackSFX(int towerIndex)
     {
-        if (attackSource == null) return;
-        if (attackSFX == null || towerIndex < 0 || towerIndex >= attackSFX.Length) return;
-        if (attackSFX[towerIndex] == null) return;
+        if (attackSource == null || attackSFX == null)
+            return;
+
+        if (towerIndex < 0 || towerIndex >= attackSFX.Length)
+            return;
+
+        if (attackSFX[towerIndex] == null)
+            return;
 
         attackSource.PlayOneShot(attackSFX[towerIndex], 1f);
     }
 
     public void PlayPlaceSFX(int towerIndex)
     {
-        AudioSource targetSpeaker = oneshotSource != null ? oneshotSource : attackSource;
-        if (targetSpeaker == null) return;
-        if (placeSFX == null || towerIndex < 0 || towerIndex >= placeSFX.Length) return;
-        if (placeSFX[towerIndex] == null) return;
+        AudioSource source = GetOneShotSource();
 
-        targetSpeaker.PlayOneShot(placeSFX[towerIndex], 1f);
+        if (source == null || placeSFX == null)
+            return;
+
+        if (towerIndex < 0 || towerIndex >= placeSFX.Length)
+            return;
+
+        if (placeSFX[towerIndex] == null)
+            return;
+
+        source.PlayOneShot(placeSFX[towerIndex], 1f);
     }
 
     public void PlaySpawnSFX(int enemyIndex)
     {
-        AudioSource targetSpeaker = oneshotSource != null ? oneshotSource : attackSource;
-        if (targetSpeaker == null) return;
-        if (spawnSFX == null || enemyIndex < 0 || enemyIndex >= spawnSFX.Length) return;
-        if (spawnSFX[enemyIndex] == null) return;
+        AudioSource source = GetOneShotSource();
 
-        targetSpeaker.PlayOneShot(spawnSFX[enemyIndex], 1f);
+        if (source == null || spawnSFX == null)
+            return;
+
+        if (enemyIndex < 0 || enemyIndex >= spawnSFX.Length)
+            return;
+
+        if (spawnSFX[enemyIndex] == null)
+            return;
+
+        source.PlayOneShot(spawnSFX[enemyIndex], 1f);
     }
 
     public void PlayButtonHoverSFX()
     {
-        AudioSource targetSpeaker = oneshotSource != null ? oneshotSource : attackSource;
-        if (targetSpeaker == null || buttonHoverSFX == null) return;
+        AudioSource source = GetOneShotSource();
 
-        targetSpeaker.PlayOneShot(buttonHoverSFX, 1f);
+        if (source == null || buttonHoverSFX == null)
+            return;
+
+        source.PlayOneShot(buttonHoverSFX, 1f);
     }
 
     public void PlayButtonClickSFX()
     {
-        AudioSource targetSpeaker = oneshotSource != null ? oneshotSource : attackSource;
-        if (targetSpeaker == null || buttonClickSFX == null) return;
+        AudioSource source = GetOneShotSource();
 
-        targetSpeaker.PlayOneShot(buttonClickSFX, 1f);
-    }
+        if (source == null || buttonClickSFX == null)
+            return;
 
-    public void SetVolume(float volume)
-    {
-        sfxVolume = volume;
-        UpdateAudioSourcesVolume();
+        source.PlayOneShot(buttonClickSFX, 1f);
     }
 
     public void PlayBaseDamageSFX()
     {
-        AudioSource targetSpeaker = oneshotSource != null ? oneshotSource : attackSource;
-        if (targetSpeaker == null || baseDamageSFX == null) return;
-        targetSpeaker.PlayOneShot(baseDamageSFX, 1f);
+        AudioSource source = GetOneShotSource();
+
+        if (source == null || baseDamageSFX == null)
+            return;
+
+        source.PlayOneShot(baseDamageSFX, 1f);
     }
 
     public void PlayWaveCountdownSFX(float remainingSeconds)
     {
-        if (countdownSource == null || waveCountdownSFX == null)
-            return;
-
+        EnsureCountdownSource();
         StopWaveCountdownSFX();
 
-        countdownSource.clip = waveCountdownSFX;
+        if (waveCountdownSFX == null)
+        {
+            Debug.LogWarning(
+                "[Countdown] ì‹¤í–‰ ì¤‘ì¸ SFXManagerì— " +
+                "Wave Countdown SFX ìŒì›ì´ ì—†ìŠµë‹ˆë‹¤.",
+                this
+            );
+            return;
+        }
 
-        // ´ë±â ½Ã°£ÀÌ Ã³À½ºÎÅÍ 5ÃÊ ¹Ì¸¸ÀÌ¶ó¸é ÇØ´ç ±¸°£ºÎÅÍ Àç»ı
+        if (remainingSeconds <= 0f)
+            return;
+
+        // 5ì´ˆ ì „ì²´ ìŒì› ê¸°ì¤€:
+        // ë‚¨ì€ ì‹œê°„ì´ 3ì´ˆë¼ë©´ íŒŒì¼ì˜ 2ì´ˆ ì§€ì ë¶€í„° ì¬ìƒ
         float offset = Mathf.Max(0f, 5f - remainingSeconds);
 
         if (offset >= waveCountdownSFX.length)
+        {
+            Debug.LogWarning(
+                $"[Countdown] ì¬ìƒ ìœ„ì¹˜ê°€ ìŒì› ê¸¸ì´ë¥¼ ì´ˆê³¼í–ˆìŠµë‹ˆë‹¤. " +
+                $"ìœ„ì¹˜: {offset:F2}ì´ˆ / " +
+                $"ìŒì›: {waveCountdownSFX.length:F2}ì´ˆ",
+                this
+            );
             return;
+        }
 
-        countdownSource.time = offset;
+        countdownSource.clip = waveCountdownSFX;
+        countdownSource.volume = sfxVolume;
         countdownSource.pitch =
             Time.timeScale > 0f ? Time.timeScale : 1f;
+        countdownSource.time = offset;
 
         countdownActive = true;
+        countdownPaused = false;
+
         countdownSource.Play();
+
+        if (Time.timeScale <= 0f)
+        {
+            countdownSource.Pause();
+            countdownPaused = true;
+        }
+
+        if (showCountdownDebug)
+        {
+            Debug.Log(
+                $"[Countdown] ì¬ìƒ ìš”ì²­: {waveCountdownSFX.name}" +
+                $" | ë‚¨ì€ ì‹œê°„: {remainingSeconds:F2}" +
+                $" | ìŒì› ê¸¸ì´: {waveCountdownSFX.length:F2}" +
+                $" | ë³¼ë¥¨: {sfxVolume:F2}" +
+                $" | ì¬ìƒ ìƒíƒœ: {countdownSource.isPlaying}",
+                this
+            );
+        }
     }
 
     public void StopWaveCountdownSFX()
     {
         countdownActive = false;
+        countdownPaused = false;
 
         if (countdownSource != null)
             countdownSource.Stop();
     }
 
-    private void Update()
+    public void SetVolume(float volume)
     {
-        if (!countdownActive || countdownSource == null)
-            return;
-
-        // Ä«¿îÆ®´Ù¿î Å¸ÀÌ¸Ó¿Í ÀÏ½ÃÁ¤Áö ¹× ¹è¼ÓÀ» ¸ÂÃã
-        if (Time.timeScale <= 0f)
-        {
-            countdownSource.Pause();
-            return;
-        }
-
-        countdownSource.pitch = Time.timeScale;
-        countdownSource.UnPause();
+        sfxVolume = Mathf.Clamp01(volume);
+        UpdateAudioSourcesVolume();
     }
-
 }

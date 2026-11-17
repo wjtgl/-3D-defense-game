@@ -26,7 +26,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 36ddfb03dc21c1e42b166f7f9907d184, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 3.23
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 36ddfb03dc21c1e42b166f7f9907d184, type: 3}
       propertyPath: m_LocalPosition.z
@@ -127,6 +127,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 36ddfb03dc21c1e42b166f7f9907d184, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3107519647733143415}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 36ddfb03dc21c1e42b166f7f9907d184, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8380360498063199698}
   m_SourcePrefab: {fileID: 100100000, guid: 36ddfb03dc21c1e42b166f7f9907d184, type: 3}
 --- !u!4 &2591543786128704979 stripped
 Transform:
@@ -189,6 +192,10 @@ MonoBehaviour:
   enemyID: 0
   targetVisualTransform: {fileID: 2591543786128704979}
   modelCenterOffset: {x: -90, y: 0, z: 0}
+  enableAirVisual: 1
+  airVisualHeight: 1.5
+  airHoverAmplitude: 0.15
+  airHoverFrequency: 1
   enemyName: 
   health: 0
   maxHealth: 0
@@ -251,10 +258,19 @@ MonoBehaviour:
   waypointVerticalTolerance: 3
   waypointReachDistance: 0.5
   firstWaypointSkipDistance: 0.75
+  waypointHeightProbeStep: 0.5
+  skipReachedWaypoint: 1
+  stuckRetrySeconds: 3
+  destinationRetryInterval: 1
+  logDestinationFailures: 1
   rotationSpeed: 12
   rotationOffset: -90
   attackDuration: 1.5
   showDebugLog: 0
+  disableWormRootMotion: 1
+  diagnoseStationaryWorm: 1
+  wormDiagnosticInterval: 3
+  wormManualPositionSync: 1
 --- !u!114 &8169407039537227639
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -270,9 +286,25 @@ MonoBehaviour:
   pathIndex: 0
   waypointReachDistance: 0.5
   navMeshSearchRadius: 5
+  maxHeightDifference: 0.75
+  waypointHorizontalTolerance: 3
+  waypointVerticalTolerance: 5
+  firstWaypointSkipDistance: 0.75
+  waypointHeightProbeStep: 0.5
+  destinationRetryInterval: 1
+  autoFixWormRigidbody: 1
+  disableWormRootMotion: 1
+  manualWormPositionSync: 1
+  stuckRetrySeconds: 3
+  diagnoseStationaryWorm: 1
+  wormDiagnosticInterval: 3
   rotationSpeed: 12
   rotationOffset: -90
   attackDuration: 1.5
+  requireFinalWaypointForAttack: 1
+  goalArrivalHorizontalTolerance: 1.25
+  goalArrivalVerticalTolerance: 2
+  logEarlyGoalTriggers: 1
   showDebugLog: 1
 --- !u!114 &1546133018701045973
 MonoBehaviour:
@@ -336,3 +368,16 @@ CapsuleCollider:
   m_Height: 4.5467434
   m_Direction: 1
   m_Center: {x: 0, y: -0.7499528, z: 0.116857775}
+--- !u!114 &8380360498063199698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2616419416627571295}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1c57530781bc13546be4b1c7cb4a2dd6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossUIBinder
+  initializationTimeout: 5

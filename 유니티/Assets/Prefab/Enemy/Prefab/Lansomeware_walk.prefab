@@ -182,6 +182,10 @@ MonoBehaviour:
   enemyID: 0
   targetVisualTransform: {fileID: 1166073340834912079}
   modelCenterOffset: {x: -90, y: 0, z: 0}
+  enableAirVisual: 1
+  airVisualHeight: 1.5
+  airHoverAmplitude: 0.15
+  airHoverFrequency: 1
   enemyName: 
   health: 0
   maxHealth: 0
@@ -258,10 +262,19 @@ MonoBehaviour:
   waypointVerticalTolerance: 3
   waypointReachDistance: 0.5
   firstWaypointSkipDistance: 0.75
+  waypointHeightProbeStep: 0.5
+  skipReachedWaypoint: 1
+  stuckRetrySeconds: 3
+  destinationRetryInterval: 1
+  logDestinationFailures: 1
   rotationSpeed: 12
   rotationOffset: -90
   attackDuration: 1.5
   showDebugLog: 0
+  disableWormRootMotion: 1
+  diagnoseStationaryWorm: 1
+  wormDiagnosticInterval: 3
+  wormManualPositionSync: 1
 --- !u!114 &2491179175833985498
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -277,7 +290,23 @@ MonoBehaviour:
   pathIndex: 0
   waypointReachDistance: 0.5
   navMeshSearchRadius: 5
+  maxHeightDifference: 0.75
+  waypointHorizontalTolerance: 3
+  waypointVerticalTolerance: 5
+  firstWaypointSkipDistance: 0.75
+  waypointHeightProbeStep: 0.5
+  destinationRetryInterval: 1
+  autoFixWormRigidbody: 1
+  disableWormRootMotion: 1
+  manualWormPositionSync: 1
+  stuckRetrySeconds: 3
+  diagnoseStationaryWorm: 1
+  wormDiagnosticInterval: 3
   rotationSpeed: 12
   rotationOffset: -90
   attackDuration: 1.5
+  requireFinalWaypointForAttack: 1
+  goalArrivalHorizontalTolerance: 1.25
+  goalArrivalVerticalTolerance: 2
+  logEarlyGoalTriggers: 1
   showDebugLog: 1

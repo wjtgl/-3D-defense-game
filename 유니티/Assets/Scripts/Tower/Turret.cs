@@ -1,5 +1,4 @@
 using UnityEngine;
-using System.Collections.Generic;
 using System.Collections;
 
 public class Turret : MonoBehaviour
@@ -27,37 +26,42 @@ public class Turret : MonoBehaviour
     public Transform target;
     public Node parentNode;
 
-    // ── ★ [애니메이션 및 스폰 상태 제어] ──
     [Header("애니메이션 설정")]
     public Animator anim;
+
     private bool isSpawning = true;
+
     public float spawnDuration = 1.0f;
 
-    // ── ★ [보스 시스템 및 상태이상용 변수 슬롯] ──
     [Header("보스 스킬 및 상태이상 제어")]
     public bool isLockedDown = false;
+
     private bool isTowerStunned = false;
     private float stunTimer = 0f;
 
-    [Header("사거리 인디케이터")]
-    private RangeIndicator rangeIndicator;
+    // BuildManager에서 업그레이드 가능 여부 확인
+    public bool CanUpgrade =>
+        !isLockedDown && !isTowerStunned;
 
+    private RangeIndicator rangeIndicator;
     private bool isSelected = false;
     private LayerMask obstacleMask;
-
     private bool hasFiveAnimations = false;
 
     void Start()
     {
         obstacleMask = LayerMask.GetMask("Obstacle");
 
-        if (anim == null) anim = GetComponent<Animator>();
+        if (anim == null)
+            anim = GetComponent<Animator>();
 
-        hasFiveAnimations = (towerID >= 10005 && towerID <= 10007);
+        hasFiveAnimations =
+            towerID >= 10005 && towerID <= 10007;
 
         if (anim != null)
         {
             anim.SetBool("Spawn", true);
+
             if (hasFiveAnimations)
             {
                 anim.SetBool("Activate", false);
@@ -68,7 +72,7 @@ public class Turret : MonoBehaviour
 
         StartCoroutine(SpawnRoutine());
 
-        InvokeRepeating("UpdateTarget", 0f, 0.2f);
+        InvokeRepeating(nameof(UpdateTarget), 0f, 0.2f);
         CreateRangeIndicator();
     }
 
@@ -82,10 +86,9 @@ public class Turret : MonoBehaviour
         if (anim != null)
         {
             anim.SetBool("Spawn", false);
+
             if (hasFiveAnimations)
-            {
                 anim.SetBool("Activate", true);
-            }
         }
 
         isSpawning = false;
@@ -93,56 +96,78 @@ public class Turret : MonoBehaviour
 
     void CreateRangeIndicator()
     {
-        GameObject indicatorObj = new GameObject("RangeIndicator");
+        GameObject indicatorObj =
+            new GameObject("RangeIndicator");
+
         indicatorObj.transform.position = transform.position;
         indicatorObj.transform.SetParent(transform);
 
-        rangeIndicator = indicatorObj.AddComponent<RangeIndicator>();
-        rangeIndicator.obstacleMask = LayerMask.GetMask("Obstacle");
-        rangeIndicator.groundMask = LayerMask.GetMask("Ground");
+        rangeIndicator =
+            indicatorObj.AddComponent<RangeIndicator>();
+
+        rangeIndicator.obstacleMask =
+            LayerMask.GetMask("Obstacle");
+
+        rangeIndicator.groundMask =
+            LayerMask.GetMask("Ground");
 
         indicatorObj.SetActive(false);
     }
 
     public void UpdateTowerStats(int id)
     {
-        this.towerID = id;
-        hasFiveAnimations = (towerID >= 10005 && towerID <= 10007);
+        towerID = id;
 
-        if (DataManager.instance == null) return;
+        hasFiveAnimations =
+            towerID >= 10005 && towerID <= 10007;
 
-        TowerData data = DataManager.instance.towerTable.Find(x => x.ID == id);
-        if (data != null)
+        if (DataManager.instance == null)
+            return;
+
+        TowerData data =
+            DataManager.instance.towerTable.Find(
+                x => x.ID == id
+            );
+
+        if (data == null)
+            return;
+
+        towerName = data.Tower_Name;
+        currentLevel = data.Level;
+        damage = data.Damage;
+        range = data.Range;
+        fireRate = data.Attack_Speed;
+        twrSkillID = data.TWR_Skill_ID;
+
+        if (towerID == 10000 || towerID == 10001)
         {
-            this.towerName = data.Tower_Name;
-            this.currentLevel = data.Level;
-            this.damage = data.Damage;
-            this.range = data.Range;
-            this.fireRate = data.Attack_Speed;
-            this.twrSkillID = data.TWR_Skill_ID;
-
-            if (towerID == 10000 || towerID == 10001)
-            {
-                canAttackStealth = false; canAttackAir = false; isArcAttack = false;
-            }
-            else if (towerID == 10002)
-            {
-                canAttackStealth = true; canAttackAir = true; isArcAttack = false;
-            }
-            else if (towerID >= 10005 && towerID <= 10007)
-            {
-                canAttackStealth = (currentLevel >= 3);
-                canAttackAir = false;
-                isArcAttack = (currentLevel == 3);
-            }
-            else if (towerID == 10008 || towerID == 10009)
-            {
-                canAttackStealth = false; canAttackAir = false; isArcAttack = false;
-            }
-            else if (towerID == 10010)
-            {
-                canAttackStealth = true; canAttackAir = true; isArcAttack = false;
-            }
+            canAttackStealth = false;
+            canAttackAir = false;
+            isArcAttack = false;
+        }
+        else if (towerID == 10002)
+        {
+            canAttackStealth = true;
+            canAttackAir = true;
+            isArcAttack = false;
+        }
+        else if (towerID >= 10005 && towerID <= 10007)
+        {
+            canAttackStealth = currentLevel >= 3;
+            canAttackAir = false;
+            isArcAttack = currentLevel == 3;
+        }
+        else if (towerID == 10008 || towerID == 10009)
+        {
+            canAttackStealth = false;
+            canAttackAir = false;
+            isArcAttack = false;
+        }
+        else if (towerID == 10010)
+        {
+            canAttackStealth = true;
+            canAttackAir = true;
+            isArcAttack = false;
         }
     }
 
@@ -154,28 +179,57 @@ public class Turret : MonoBehaviour
             return;
         }
 
-        GameObject[] enemies = GameObject.FindGameObjectsWithTag("Enemy");
+        GameObject[] enemies =
+            GameObject.FindGameObjectsWithTag("Enemy");
+
         float shortestDistance = Mathf.Infinity;
         GameObject nearestEnemy = null;
 
         foreach (GameObject enemyObj in enemies)
         {
             Enemy enemy = enemyObj.GetComponent<Enemy>();
-            if (enemy == null) continue;
 
-            if (enemy.isStealth && !canAttackStealth) continue;
-            if (enemy.isAir && !canAttackAir) continue;
-
-            float dist = Vector3.Distance(transform.position, enemyObj.transform.position);
-            if (dist > range) continue;
-
-            Vector3 shootOrigin = firePoint != null ? firePoint.position : transform.position + Vector3.up * 0.5f;
-            Vector3 enemyCenter = enemyObj.transform.position + Vector3.up * 0.5f;
-            Vector3 dirToEnemy = (enemyCenter - shootOrigin).normalized;
-            float distToEnemy = Vector3.Distance(shootOrigin, enemyCenter);
-
-            if (Physics.Raycast(shootOrigin, dirToEnemy, distToEnemy, obstacleMask))
+            if (enemy == null)
                 continue;
+
+            if (enemy.isStealth && !canAttackStealth)
+                continue;
+
+            if (enemy.isAir && !canAttackAir)
+                continue;
+
+            float dist = Vector3.Distance(
+                transform.position,
+                enemyObj.transform.position
+            );
+
+            if (dist > range)
+                continue;
+
+            Vector3 shootOrigin = firePoint != null
+                ? firePoint.position
+                : transform.position + Vector3.up * 0.5f;
+
+            Vector3 enemyCenter =
+                enemyObj.transform.position +
+                Vector3.up * 0.5f;
+
+            Vector3 dirToEnemy =
+                (enemyCenter - shootOrigin).normalized;
+
+            float distToEnemy = Vector3.Distance(
+                shootOrigin,
+                enemyCenter
+            );
+
+            if (Physics.Raycast(
+                shootOrigin,
+                dirToEnemy,
+                distToEnemy,
+                obstacleMask))
+            {
+                continue;
+            }
 
             if (dist < shortestDistance)
             {
@@ -184,38 +238,31 @@ public class Turret : MonoBehaviour
             }
         }
 
-        if (nearestEnemy != null) target = nearestEnemy.transform;
-        else target = null;
+        target = nearestEnemy != null
+            ? nearestEnemy.transform
+            : null;
     }
 
     void Update()
     {
-        if (isSelected)
-        {
-            if (Input.GetKeyDown(KeyCode.F) && !isLockedDown && !isTowerStunned)
-                BuildManager.instance.UpgradeTurret(parentNode, this);
+        // F·X 입력은 TurretControlSystem에서만 처리합니다.
 
-            if (Input.GetKeyDown(KeyCode.X))
-                BuildManager.instance.SellTurret(parentNode, this);
-        }
-
-        if (isSpawning) return;
+        if (isSpawning)
+            return;
 
         if (isLockedDown || isTowerStunned)
         {
-            if (anim != null)
+            if (anim != null && hasFiveAnimations)
             {
-                if (hasFiveAnimations)
-                {
-                    anim.SetBool("Deactivate", true);
-                    anim.SetBool("Activate", false);
-                    anim.SetBool("Attack", false);
-                }
+                anim.SetBool("Deactivate", true);
+                anim.SetBool("Activate", false);
+                anim.SetBool("Attack", false);
             }
 
             if (isTowerStunned)
             {
                 stunTimer -= Time.deltaTime;
+
                 if (stunTimer <= 0f)
                 {
                     isTowerStunned = false;
@@ -227,11 +274,14 @@ public class Turret : MonoBehaviour
                     }
                 }
             }
+
             return;
         }
         else
         {
-            if (anim != null && hasFiveAnimations && !anim.GetBool("Attack"))
+            if (anim != null &&
+                hasFiveAnimations &&
+                !anim.GetBool("Attack"))
             {
                 anim.SetBool("Deactivate", false);
                 anim.SetBool("Activate", true);
@@ -241,26 +291,29 @@ public class Turret : MonoBehaviour
         if (target == null)
         {
             if (anim != null)
-            {
                 anim.SetBool("Attack", false);
-            }
+
             return;
         }
 
-        // ★ 평소에는 회전하지 않고, 공격 타이밍(fireCountdown <= 0)에만 회전 및 발사 수행
+        // 공격 타이밍에만 조준 및 발사
         if (fireCountdown <= 0f)
         {
-            RotateTowardsTarget(); // 공격 순간에만 타겟 방향으로 조준
+            RotateTowardsTarget();
             Shoot();
             fireCountdown = 1f / fireRate;
         }
+
         fireCountdown -= Time.deltaTime;
     }
 
     void Shoot()
     {
-        if (GetComponent<BlasterTower>() != null) return;
-        if (bulletPrefab == null || firePoint == null) return;
+        if (GetComponent<BlasterTower>() != null)
+            return;
+
+        if (bulletPrefab == null || firePoint == null)
+            return;
 
         if (anim != null)
         {
@@ -268,52 +321,77 @@ public class Turret : MonoBehaviour
             StartCoroutine(ResetAttackBool());
         }
 
-        GameObject bulletObj = Instantiate(bulletPrefab, firePoint.position, firePoint.rotation);
+        GameObject bulletObj = Instantiate(
+            bulletPrefab,
+            firePoint.position,
+            firePoint.rotation
+        );
+
         Bullet bullet = bulletObj.GetComponent<Bullet>();
 
         if (bullet != null)
         {
-            bullet.Seek(target, damage * CheatManager.TowerDamageMultiplier, isArcAttack);
-            bullet.twrSkillID = this.twrSkillID;
+            bullet.Seek(
+                target,
+                damage * CheatManager.TowerDamageMultiplier,
+                isArcAttack
+            );
+
+            bullet.twrSkillID = twrSkillID;
 
             if (towerID >= 10005 && towerID <= 10007)
                 bullet.explosionRadius = 5f;
             else
                 bullet.explosionRadius = 0f;
 
-            Enemy e = target.GetComponent<Enemy>();
-            if (e != null && e.isStealth && canAttackStealth) e.OnDetected();
+            Enemy enemy = target.GetComponent<Enemy>();
+
+            if (enemy != null &&
+                enemy.isStealth &&
+                canAttackStealth)
+            {
+                enemy.OnDetected();
+            }
         }
 
         if (SFXManager.Instance != null)
-            SFXManager.Instance.PlayAttackSFX(GetTowerTypeIndex());
+        {
+            SFXManager.Instance.PlayAttackSFX(
+                GetTowerTypeIndex()
+            );
+        }
     }
 
     private IEnumerator ResetAttackBool()
     {
         yield return new WaitForSeconds(0.1f);
+
         if (anim != null)
-        {
             anim.SetBool("Attack", false);
-        }
     }
 
     void RotateTowardsTarget()
     {
-        if (partToRotate == null || target == null) return;
+        if (partToRotate == null || target == null)
+            return;
 
         Vector3 dir = target.position - transform.position;
-        dir.y = 0f; // 수평 회전만 고정하여 위아래 쏠림/떨림 방지
-        if (dir == Vector3.zero) return;
+        dir.y = 0f;
+
+        if (dir == Vector3.zero)
+            return;
 
         Quaternion lookRot = Quaternion.LookRotation(dir);
-        partToRotate.rotation = lookRot; // 부드러운 Slerp 대신 즉시 고정하여 떨림 원천 차단
+        partToRotate.rotation = lookRot;
     }
 
     void OnMouseDown()
     {
-        foreach (Turret t in FindObjectsByType<Turret>(FindObjectsSortMode.None))
-            t.Deselect();
+        foreach (Turret turret in FindObjectsByType<Turret>(
+            FindObjectsSortMode.None))
+        {
+            turret.Deselect();
+        }
 
         isSelected = true;
 
@@ -323,11 +401,11 @@ public class Turret : MonoBehaviour
         }
         else
         {
-            TowerInterface ui = FindFirstObjectByType<TowerInterface>();
+            TowerInterface ui =
+                FindFirstObjectByType<TowerInterface>();
+
             if (ui != null)
-            {
                 ui.OpenUI(this);
-            }
         }
 
         ShowRangeIndicator(true);
@@ -347,16 +425,26 @@ public class Turret : MonoBehaviour
 
     public void ShowRangeIndicator(bool show)
     {
-        if (rangeIndicator == null) return;
+        if (rangeIndicator == null)
+            return;
+
         rangeIndicator.gameObject.SetActive(show);
-        if (show) rangeIndicator.SetRange(range);
+
+        if (show)
+            rangeIndicator.SetRange(range);
     }
 
     private int GetTowerTypeIndex()
     {
-        if (towerID >= 10000 && towerID <= 10002) return 0;
-        if (towerID >= 10005 && towerID <= 10007) return 1;
-        if (towerID >= 10008 && towerID <= 10010) return 2;
+        if (towerID >= 10000 && towerID <= 10002)
+            return 0;
+
+        if (towerID >= 10005 && towerID <= 10007)
+            return 1;
+
+        if (towerID >= 10008 && towerID <= 10010)
+            return 2;
+
         return 0;
     }
 
@@ -386,12 +474,15 @@ public class Turret : MonoBehaviour
             anim.SetBool("Attack", false);
         }
 
-        Renderer[] rends = GetComponentsInChildren<Renderer>(true);
-        foreach (Renderer r in rends)
+        Renderer[] renderers =
+            GetComponentsInChildren<Renderer>(true);
+
+        foreach (Renderer renderer in renderers)
         {
-            foreach (Material m in r.materials)
+            foreach (Material material in renderer.materials)
             {
-                if (m.HasProperty("_Color")) m.SetColor("_Color", Color.red);
+                if (material.HasProperty("_Color"))
+                    material.SetColor("_Color", Color.red);
             }
         }
     }
