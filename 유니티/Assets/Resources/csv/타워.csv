@@ -2,12 +2,16 @@
 번호,ID 이름,타워 이름,타워 레벨,업그레이드 이름,유형,공격 유형,감지 기능,타워 스킬,공격력,공격 속도,사거리,초당 공격력,업그레이드 비용,총 비용,판매 비용,설치 비용
 ID,ID Name,Tower_Name,Level,Upgrade_Name,Type,Attack_Type,Detection,TWR_Skill_ID,Damage,Attack_Speed,Range,DPS,Upgrade_Cost,Total_Cost,Sell_Price,Place_Cost
 int,string,string,int,string,int,int,int,int,int,float,int,float,int,int,int,int
-10000,TWR_PUR_1,Purge,1,Raw Signal,1,1,1,-1,3,1.2,22,2.5,1250,1750,250,500
-10001,TWR_PUR_2,Purge,2,Pulse Amplifier,1,1,1,-1,8,1.7,25,4.71,1800,3550,875,0
-10002,TWR_PUR_3,Purge,3,Delete Cannon,1,1,2,-1,36,4.5,28,8,0,3550,1775,0
-10005,TWR_QNT_1,Quantum Pill,1,Latency Field,2,2,1,60001,30,1.5,20,20,3550,4500,475,950
-10006,TWR_QNT_2,Quantum Pill,2,Packet Jammer,2,2,1,60002,100,2,32,50,4000,8500,2250,0
-10007,TWR_QNT_3,Quantum Pill,3,Viral Suppressor,2,3,2,-1,150,1.5,28,100,0,8500,4250,0
-10008,TWR_INT_1,Interrupt,1,Static Discharge,3,1,1,-1,60,2.5,25,24,2200,3200,500,1000
-10009,TWR_INT_2,Interrupt,2,Voltage Surge,3,1,1,60003,90,2,28,45,5500,8700,1600,0
-10010,TWR_INT_3,Interrupt,3,Arc Overload,3,1,3,60004,300,1,28,300,0,8700,4350,0
+10000,TWR_PUR_1,Purge,1,Raw Signal,1,1,1,-1,3,1.20,12,2.50,0,500,250,500
+10001,TWR_PUR_2,Purge,2,Pulse Amplifier,1,1,1,-1,8,1.70,15,4.71,1250,1750,875,0
+10002,TWR_PUR_3,Purge,3,Delete Cannon,1,1,2,-1,36,4.50,18,8.00,1800,3550,1775,0
+10005,TWR_QNT_1,Quantum Pill,1,Latency Field,2,2,1,60001,30,1.50,10,20.00,0,950,475,950
+10006,TWR_QNT_2,Quantum Pill,2,Packet Jammer,2,2,1,60002,100,2.00,12,50.00,3550,4500,2250,0
+10007,TWR_QNT_3,Quantum Pill,3,Viral Suppressor,2,3,2,-1,150,1.50,18,100.00,4000,8500,4250,0
+10008,TWR_INT_1,Interrupt,1,Static Discharge,3,1,1,-1,60,2.50,15,24.00,0,1000,500,1000
+10009,TWR_INT_2,Interrupt,2,Voltage Surge,3,1,1,60003,90,2.00,18,45.00,2200,3200,1600,0
+10010,TWR_INT_3,Interrupt,3,Arc Overload,3,1,3,60004,300,1.00,18,300.00,5500,8700,4350,0
+,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,,,

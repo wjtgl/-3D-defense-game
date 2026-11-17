@@ -78,7 +78,7 @@ public class DataManager : MonoBehaviour
 
     public void LoadAllTables()
     {
-        // ★ [Resources 이식 완료]: 빌드 후에도 깨지지 않도록 Resources/csv 경로로 로드합니다.
+        // 빌드 후에도 깨지지 않도록 Resources/csv 경로로 로드
         towerTable = ParseCSVFromResources<TowerData>("csv/타워");
         enemyTable = ParseCSVFromResources<EnemyData>("csv/적");
         skillTable = ParseCSVFromResources<SkillData>("csv/스킬");

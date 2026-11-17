@@ -121,9 +121,6 @@ PrefabInstance:
       addedObject: {fileID: 8033938655351402161}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: de41c2614e97ada478268e60cc6ff45b, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 2300888350246464810}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: de41c2614e97ada478268e60cc6ff45b, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 5390297800070383914}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: de41c2614e97ada478268e60cc6ff45b, type: 3}
       insertIndex: -1
@@ -256,29 +253,6 @@ MonoBehaviour:
   rotationOffset: -90
   attackDuration: 1.5
   showDebugLog: 0
---- !u!114 &2300888350246464810
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8617625084777621450}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f0f1d601b7107ae4abfa18cb48c288fe, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement_Stage2
-  pathIndex: 0
-  waypointReachDistance: 0.5
-  navMeshSearchRadius: 5
-  maxHeightDifference: 0.75
-  waypointHorizontalTolerance: 1
-  waypointVerticalTolerance: 3
-  firstWaypointSkipDistance: 0.75
-  rotationSpeed: 12
-  rotationOffset: -90
-  attackDuration: 1.5
-  showDebugLog: 1
 --- !u!65 &5390297800070383914
 BoxCollider:
   m_ObjectHideFlags: 0

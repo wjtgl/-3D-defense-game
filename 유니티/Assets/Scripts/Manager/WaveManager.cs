@@ -89,10 +89,7 @@ public class WaveManager : MonoBehaviour
             ElapsedTime += Time.deltaTime;
     }
 
-    // ===================================================
     // 스테이지 확인
-    // ===================================================
-
     private int GetCurrentStageID()
     {
         string sceneName =
@@ -176,10 +173,7 @@ public class WaveManager : MonoBehaviour
         StartCoroutine(ReadyAndStartWaveLoop());
     }
 
-    // ===================================================
     // 웨이브 준비
-    // ===================================================
-
     private IEnumerator ReadyAndStartWaveLoop()
     {
         float prepTimer = 2.5f;
@@ -202,10 +196,7 @@ public class WaveManager : MonoBehaviour
         yield return StartCoroutine(WaveMasterLoop());
     }
 
-    // ===================================================
     // 웨이브 메인
-    // ===================================================
-
     private IEnumerator WaveMasterLoop()
     {
         for (int w = 0; w < uniqueWaveIDs.Count; w++)
@@ -385,10 +376,7 @@ public class WaveManager : MonoBehaviour
             GameManager.instance.TriggerStageClear();
     }
 
-    // ===================================================
     // CSV 경로 번호 변환
-    // ===================================================
-
     private bool TryGetPathIndex(
         WaveData wave,
         out int pathIndex)
@@ -423,10 +411,7 @@ public class WaveManager : MonoBehaviour
         return false;
     }
 
-    // ===================================================
     // 몬스터 소환
-    // ===================================================
-
     private IEnumerator SpawnSequenceWrapper(WaveData wave)
     {
         // 중간에 소환 루틴이 종료되어도 개수 관리
@@ -589,10 +574,7 @@ public class WaveManager : MonoBehaviour
         Debug.Log("[WaveManager] LOCKBIT 처치: 최고 기록 저장 완료");
     }
 
-    // ===================================================
     // 웨이브 스킵
-    // ===================================================
-
     public void OnClick_SkipIntermission()
     {
         if (isIntermissionActive)
@@ -605,10 +587,7 @@ public class WaveManager : MonoBehaviour
         }
     }
 
-    // ===================================================
     // 유틸리티
-    // ===================================================
-
     private bool IsGameOver()
     {
         return GameManager.instance != null &&
@@ -637,10 +616,7 @@ public class WaveManager : MonoBehaviour
         }
     }
 
-    // ===================================================
     // 웨이브 초기화
-    // ===================================================
-
     public void ResetWaveManager()
     {
         StopAllCoroutines();
