@@ -12793,11 +12793,11 @@ MonoBehaviour:
   - {fileID: 535424298}
   - {fileID: 2144576226}
   enemyPrefabs:
-  - {fileID: 7185771403049133820, guid: a4f67d7eddd119d4cb946aa1af3b088f, type: 3}
-  - {fileID: 2616419416627571295, guid: 4f492b37c28361b41a8a979d4cd9ccdd, type: 3}
-  - {fileID: 8154047333051860974, guid: 2f745e741dfb32c408b6119731ed37bd, type: 3}
-  - {fileID: 8617625084777621450, guid: cdef6ac341f08cf4b9069bd9d014d24b, type: 3}
   - {fileID: 7284252828710444279, guid: 8c1cc9bc803a8d743a05aa25b89a9304, type: 3}
+  - {fileID: 7185771403049133820, guid: a4f67d7eddd119d4cb946aa1af3b088f, type: 3}
+  - {fileID: 8617625084777621450, guid: cdef6ac341f08cf4b9069bd9d014d24b, type: 3}
+  - {fileID: 8154047333051860974, guid: 2f745e741dfb32c408b6119731ed37bd, type: 3}
+  - {fileID: 2616419416627571295, guid: 4f492b37c28361b41a8a979d4cd9ccdd, type: 3}
   navMeshSearchRadius: 5
   maxHeightDifference: 5
   maxHorizontalDifference: 3
