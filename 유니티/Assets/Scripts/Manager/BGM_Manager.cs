@@ -15,6 +15,10 @@ public class BGMManager : MonoBehaviour
     public AudioClip victoryBGM;        // 승리 화면
     public AudioClip defeatBGM;         // 패배 화면
 
+    [Header("보스 BGM")]
+    public AudioClip stage2BossBGM;
+    public AudioClip stage3BossBGM;
+
     [Header("볼륨 설정")]
     [Range(0f, 1f)] public float bgmVolume = 0.5f;
 
@@ -85,5 +89,25 @@ public class BGMManager : MonoBehaviour
     public void ResumeBGM()
     {
         if (!audioSource.isPlaying) audioSource.UnPause();
+    }
+
+    public void PlayBossBGM(int stageID)
+    {
+        AudioClip targetClip = stageID switch
+        {
+            40001 => stage2BossBGM,
+            40002 => stage3BossBGM,
+            _ => null
+        };
+
+        if (targetClip == null || audioSource == null)
+            return;
+
+        if (audioSource.clip == targetClip)
+            return;
+
+        audioSource.clip = targetClip;
+        audioSource.loop = true;
+        audioSource.Play();
     }
 }

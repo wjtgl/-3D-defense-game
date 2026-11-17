@@ -42,6 +42,12 @@ public class SFXManager : MonoBehaviour
     [Header("중앙 타워 피격 효과음")]
     public AudioClip baseDamageSFX;
 
+    [Header("웨이브 카운트다운")]
+    public AudioClip waveCountdownSFX;
+
+    private AudioSource countdownSource;
+    private bool countdownActive;
+
     void Awake()
     {
         if (_instance != null && _instance != this)
@@ -68,12 +74,29 @@ public class SFXManager : MonoBehaviour
 
         sfxVolume = PlayerPrefs.GetFloat("SFXVolume", 1f);
         UpdateAudioSourcesVolume();
+
+        countdownSource = gameObject.AddComponent<AudioSource>();
+        countdownSource.playOnAwake = false;
+        countdownSource.loop = false;
+        countdownSource.spatialBlend = 0f;
+        countdownSource.volume = sfxVolume;
+
+        // 기존 공통 효과음의 믹서 설정 사용
+        if (oneshotSource != null)
+            countdownSource.outputAudioMixerGroup =
+                oneshotSource.outputAudioMixerGroup;
     }
 
     private void UpdateAudioSourcesVolume()
     {
-        if (attackSource != null) attackSource.volume = sfxVolume;
-        if (oneshotSource != null) oneshotSource.volume = sfxVolume;
+        if (attackSource != null)
+            attackSource.volume = sfxVolume;
+
+        if (oneshotSource != null)
+            oneshotSource.volume = sfxVolume;
+
+        if (countdownSource != null)
+            countdownSource.volume = sfxVolume;
     }
 
     public void PlayUpgradeSFX()
@@ -149,4 +172,52 @@ public class SFXManager : MonoBehaviour
         if (targetSpeaker == null || baseDamageSFX == null) return;
         targetSpeaker.PlayOneShot(baseDamageSFX, 1f);
     }
+
+    public void PlayWaveCountdownSFX(float remainingSeconds)
+    {
+        if (countdownSource == null || waveCountdownSFX == null)
+            return;
+
+        StopWaveCountdownSFX();
+
+        countdownSource.clip = waveCountdownSFX;
+
+        // 대기 시간이 처음부터 5초 미만이라면 해당 구간부터 재생
+        float offset = Mathf.Max(0f, 5f - remainingSeconds);
+
+        if (offset >= waveCountdownSFX.length)
+            return;
+
+        countdownSource.time = offset;
+        countdownSource.pitch =
+            Time.timeScale > 0f ? Time.timeScale : 1f;
+
+        countdownActive = true;
+        countdownSource.Play();
+    }
+
+    public void StopWaveCountdownSFX()
+    {
+        countdownActive = false;
+
+        if (countdownSource != null)
+            countdownSource.Stop();
+    }
+
+    private void Update()
+    {
+        if (!countdownActive || countdownSource == null)
+            return;
+
+        // 카운트다운 타이머와 일시정지 및 배속을 맞춤
+        if (Time.timeScale <= 0f)
+        {
+            countdownSource.Pause();
+            return;
+        }
+
+        countdownSource.pitch = Time.timeScale;
+        countdownSource.UnPause();
+    }
+
 }
