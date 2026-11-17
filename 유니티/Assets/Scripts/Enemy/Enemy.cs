@@ -42,6 +42,19 @@ public class Enemy : MonoBehaviour
     [Tooltip("자식 모델의 로컬 회전 각도(X/Y/Z). 예: Y=-90이면 Y축 -90도 회전")]
     public Vector3 modelCenterOffset = Vector3.zero;
 
+    [Header("공중형 몬스터 비주얼 (20041~20043 전용)")]
+    [Tooltip("CSV Is_Air가 참인 20041~20043의 모델만 위로 띄웁니다. NavMeshAgent와 루트 위치는 유지합니다.")]
+    public bool enableAirVisual = true;
+
+    [Min(0f)] public float airVisualHeight = 1.5f;
+    [Min(0f)] public float airHoverAmplitude = 0.15f;
+    [Min(0f)] public float airHoverFrequency = 1f;
+
+    // 모델의 원래 로컬 위치를 기준으로 떠오르는 높이만 더합니다.
+    private Vector3 originalModelLocalPosition;
+    private bool hasCachedModelLocalPosition;
+
+
     [Header("실시간 상태 스탯")]
     public string enemyName;
     public float health;
@@ -158,6 +171,46 @@ public class Enemy : MonoBehaviour
     {
         ApplyDataFromTable();
         ApplyModelOffset(); // 데이터 로드 후 한 번 더 확실하게 고정
+        UpdateAirVisual();
+    }
+
+    private void LateUpdate()
+    {
+        // NavMeshAgent가 붙은 루트 오브젝트는 움직이지 않고 모델 자식만 부유시킵니다.
+        UpdateAirVisual();
+    }
+
+    private bool IsAirVisualTarget()
+    {
+        // 공중형 CSV 데이터 + 지정된 Spyware ID에만 적용합니다.
+        return enableAirVisual && isAir && enemyID >= 20041 && enemyID <= 20043;
+    }
+
+    private void CacheModelLocalPosition()
+    {
+        if (targetVisualTransform == null || hasCachedModelLocalPosition)
+            return;
+
+        originalModelLocalPosition = targetVisualTransform.localPosition;
+        hasCachedModelLocalPosition = true;
+    }
+
+    private void UpdateAirVisual()
+    {
+        if (targetVisualTransform == null || !hasCachedModelLocalPosition || isDead)
+            return;
+
+        if (IsAirVisualTarget())
+        {
+            float bob = Mathf.Sin(Time.time * Mathf.PI * 2f * airHoverFrequency) * airHoverAmplitude;
+            targetVisualTransform.localPosition = originalModelLocalPosition +
+                Vector3.up * (airVisualHeight + bob);
+        }
+        else
+        {
+            // 공중형이 아니면 기존 프리팹의 로컬 위치로 복구합니다.
+            targetVisualTransform.localPosition = originalModelLocalPosition;
+        }
     }
 
     // =========================================================
@@ -173,7 +226,9 @@ public class Enemy : MonoBehaviour
 
         if (targetVisualTransform == null) return;
 
-        // 모델의 위치는 변경하지 않고 회전값만 적용
+        CacheModelLocalPosition();
+
+        // 모델 회전 보정은 기존대로 유지합니다.
         targetVisualTransform.localRotation = Quaternion.Euler(modelCenterOffset);
     }
 

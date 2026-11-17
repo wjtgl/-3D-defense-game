@@ -13,11 +13,15 @@ public class MonsterMovement_Stage2 : MonoBehaviour
     [Min(0.05f)] public float navMeshSearchRadius = 1f;
     [Min(0f)] public float maxHeightDifference = 0.75f;
     [Tooltip("Waypoint와 NavMesh의 수평 위치 차이 허용치")]
-    [Min(0.05f)] public float waypointHorizontalTolerance = 1f;
+    [Min(0.05f)] public float waypointHorizontalTolerance = 3f;
     [Tooltip("Waypoint가 NavMesh 표면보다 위/아래에 배치된 경우 탐색할 높이 범위")]
-    [Min(0f)] public float waypointVerticalTolerance = 3f;
+    [Min(0f)] public float waypointVerticalTolerance = 5f;
     [Tooltip("스폰이 첫 웨이포인트 근처면 첫 웨이포인트를 통과한 것으로 처리")]
     [Min(0f)] public float firstWaypointSkipDistance = 0.75f;
+    [Min(0.1f)] public float waypointHeightProbeStep = 0.5f;
+
+    [Header("목적지 재탐색")]
+    [Min(0.1f)] public float destinationRetryInterval = 1f;
 
     [Header("회전")]
     public float rotationSpeed = 12f;
@@ -41,6 +45,17 @@ public class MonsterMovement_Stage2 : MonoBehaviour
     private bool destinationAssigned;
     private float dashMultiplier = 1f;
     private float spawnTime;
+    private float nextDestinationRetryTime;
+    private float lastDestinationWarningTime = -999f;
+
+    // Waypoints_Stage2의 탐색 허용치와 이동 목적지 탐색 허용치를 일치시킨다.
+    // 소환된 인스턴스에만 적용되며 프리팹 에셋은 변경하지 않는다.
+    public void ConfigureWaypointSearch(float horizontalTolerance, float verticalTolerance, float probeStep)
+    {
+        waypointHorizontalTolerance = Mathf.Max(0.05f, horizontalTolerance);
+        waypointVerticalTolerance = Mathf.Max(0f, verticalTolerance);
+        waypointHeightProbeStep = Mathf.Max(0.1f, probeStep);
+    }
 
     private void Awake()
     {
@@ -159,7 +174,7 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         NavMeshPath path = new NavMeshPath();
         float bestDistance = float.PositiveInfinity;
         bool found = false;
-        float yStep = Mathf.Max(0.25f, navMeshSearchRadius * 0.5f);
+        float yStep = Mathf.Max(0.1f, waypointHeightProbeStep);
         int steps = Mathf.CeilToInt(waypointVerticalTolerance / yStep);
 
         // 원래 Y, 현재 NavMesh 높이, 그리고 위아래 후보를 확인한다.
@@ -188,7 +203,8 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         ref float bestDistance,
         ref Vector3 bestResult)
     {
-        if (!NavMesh.SamplePosition(probe, out NavMeshHit hit, navMeshSearchRadius, filter))
+        if (!NavMesh.SamplePosition(probe, out NavMeshHit hit,
+                Mathf.Max(navMeshSearchRadius, waypointHorizontalTolerance), filter))
             return;
 
         if (HorizontalDistance(requested, hit.position) > waypointHorizontalTolerance)
@@ -227,9 +243,16 @@ public class MonsterMovement_Stage2 : MonoBehaviour
 
         if (!TryFindWaypointDestination(waypoint.position, out Vector3 destination))
         {
-            Debug.LogError($"[Stage2 Move] {name}: Waypoint[{currentIndex}]에 연결된 NavMesh 목적지 없음. " +
-                           $"원본={waypoint.position}, 수평허용={waypointHorizontalTolerance}, " +
-                           $"높이허용={waypointVerticalTolerance}, AgentType={agent.agentTypeID}", this);
+            // 영구 정지 대신 주기적으로 재검사. 잘못 Bake된 경로는 자동으로 고쳐지지 않는다.
+            nextDestinationRetryTime = Time.time + Mathf.Max(0.1f, destinationRetryInterval);
+            if (Time.time - lastDestinationWarningTime >= 5f)
+            {
+                lastDestinationWarningTime = Time.time;
+                Debug.LogError($"[Stage2 Move] {name}: Waypoint[{currentIndex}] 목적지 탐색 실패. " +
+                    $"원본={waypoint.position}, Agent위치={agent.nextPosition}, " +
+                    $"수평허용={waypointHorizontalTolerance}, 높이허용={waypointVerticalTolerance}, " +
+                    $"AgentType={agent.agentTypeID}. 경로 연결 및 NavMesh 높이를 확인하세요.", this);
+            }
             return;
         }
 
@@ -253,13 +276,20 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
 
         ApplyMonsterSpeed();
-        if (!destinationAssigned || agent.pathPending) return;
+        if (!destinationAssigned)
+        {
+            if (Time.time >= nextDestinationRetryTime)
+                SetNextDestination();
+            return;
+        }
+        if (agent.pathPending) return;
 
         if (agent.pathStatus != NavMeshPathStatus.PathComplete)
         {
             Debug.LogError($"[Stage2 Move] {name}: 이동 경로 오류={agent.pathStatus}, Waypoint[{currentIndex}]", this);
             destinationAssigned = false;
             agent.ResetPath();
+            nextDestinationRetryTime = Time.time + Mathf.Max(0.1f, destinationRetryInterval);
             return;
         }
 

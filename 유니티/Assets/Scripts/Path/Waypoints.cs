@@ -24,6 +24,11 @@ public class Waypoints : MonoBehaviour
     [Min(0f)]
     public float maxHeightDifference = 0.5f;
 
+    [Tooltip("소환점과 NavMesh 표면 사이 최대 수평 거리")]
+    [Min(0.05f)] public float maxHorizontalDifference = 1f;
+    [Tooltip("SpawnPoint 위아래로 검색할 간격")]
+    [Min(0.1f)] public float heightProbeStep = 0.5f;
+
     [Header("디버그")]
     public bool showDebugLog = true;
 
@@ -60,34 +65,66 @@ public class Waypoints : MonoBehaviour
 
     private void SetupPaths()
     {
+        // Inspector 연결이 우선. 자동 검색은 해당 씬 내부에서만 수행한다.
         if (leftWayPoints == null)
-        {
-            GameObject obj =
-                GameObject.Find("Left WayPoints");
-
-            if (obj != null)
-                leftWayPoints = obj.transform;
-        }
-
+            leftWayPoints = FindSceneTransform("Left WayPoints");
         if (rightWayPoints == null)
-        {
-            GameObject obj =
-                GameObject.Find("Right WayPoints");
-
-            if (obj != null)
-                rightWayPoints = obj.transform;
-        }
+            rightWayPoints = FindSceneTransform("Right WayPoints");
 
         path1Points = GetChildPoints(leftWayPoints);
         path2Points = GetChildPoints(rightWayPoints);
 
-        Debug.Log(
-            $"[Waypoints] 초기화 완료\n" +
-            $"Scene: {gameObject.scene.name}\n" +
-            $"A 경로: {path1Points.Length}개\n" +
-            $"B 경로: {path2Points.Length}개",
-            this
-        );
+        if (leftWayPoints == null || rightWayPoints == null ||
+            path1Points.Length < 2 || path2Points.Length < 2)
+        {
+            Debug.LogError(
+                $"[Waypoints] A/B 경로 연결 실패! Scene={gameObject.scene.name}\n" +
+                $"A 부모={(leftWayPoints != null ? leftWayPoints.name : "없음")}, 포인트={path1Points.Length}\n" +
+                $"B 부모={(rightWayPoints != null ? rightWayPoints.name : "없음")}, 포인트={path2Points.Length}\n" +
+                "Inspector의 Left Way Points / Right Way Points에 경로 부모를 연결하고, " +
+                "각 부모 아래 이동 순서대로 자식 포인트를 2개 이상 넣으세요.", this);
+        }
+        else if (showDebugLog)
+        {
+            Debug.Log($"[Waypoints] A/B 경로 연결 성공: {gameObject.scene.name} " +
+                $"A={leftWayPoints.name}({path1Points.Length}), " +
+                $"B={rightWayPoints.name}({path2Points.Length})", this);
+        }
+    }
+
+    // 다른 씬에 존재하는 동명 오브젝트를 잘못 찾지 않도록 현재 씬에서만 검색.
+    private Transform FindSceneTransform(string objectName)
+    {
+        if (!gameObject.scene.IsValid()) return null;
+        foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+        {
+            Transform found = FindChildRecursive(root.transform, objectName);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private Transform FindChildRecursive(Transform parent, string objectName)
+    {
+        if (parent.name == objectName) return parent;
+        for (int i = 0; i < parent.childCount; i++)
+        {
+            Transform found = FindChildRecursive(parent.GetChild(i), objectName);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    // MonsterMovement가 자신의 씬에 속한 Waypoints에서 A/B 경로를 직접 가져온다.
+    public Transform[] GetPath(int pathIdx)
+    {
+        if (path1Points == null || path2Points == null ||
+            path1Points.Length < 2 || path2Points.Length < 2)
+            SetupPaths();
+
+        if (pathIdx == 0) return GetChildPoints(leftWayPoints);
+        if (pathIdx == 1) return GetChildPoints(rightWayPoints);
+        return Array.Empty<Transform>();
     }
 
     private Transform[] GetChildPoints(Transform parent)
@@ -126,8 +163,7 @@ public class Waypoints : MonoBehaviour
             return;
         }
 
-        Transform[] targetPath =
-            pathIdx == 0 ? path1Points : path2Points;
+        Transform[] targetPath = GetPath(pathIdx);
 
         if (targetPath == null ||
             targetPath.Length < 2 ||
@@ -216,42 +252,17 @@ public class Waypoints : MonoBehaviour
                 areaMask = prefabAgent.areaMask
             };
 
-        if (!NavMesh.SamplePosition(
-            requestedPosition,
-            out NavMeshHit hit,
-            navMeshSearchRadius,
-            filter))
+        if (!TryFindSpawnNavMesh(requestedPosition, filter, out Vector3 finalPosition,
+                                 out string reason))
         {
             Debug.LogError(
-                $"[Waypoints] 스폰 위치 NavMesh 없음!\n" +
-                $"Enemy ID: {enemyID}\n" +
-                $"경로: {(pathIdx == 0 ? "A" : "B")}\n" +
-                $"SpawnPoint: {requestedPosition}\n" +
-                $"검색 반경: {navMeshSearchRadius}\n" +
-                $"Agent Type: {prefabAgent.agentTypeID}",
-                this
-            );
+                $"[Waypoints] 스폰 위치 NavMesh 탐색 실패! Enemy={enemyID} " +
+                $"경로={(pathIdx == 0 ? "A" : "B")}\n" +
+                $"Spawn={requestedPosition}, AgentType={prefabAgent.agentTypeID}\n" +
+                $"반경={navMeshSearchRadius}, 수평허용={maxHorizontalDifference}, " +
+                $"높이허용={maxHeightDifference}\n원인={reason}", this);
             return;
         }
-
-        float heightDifference = Mathf.Abs(
-            requestedPosition.y - hit.position.y
-        );
-
-        if (heightDifference > maxHeightDifference)
-        {
-            Debug.LogError(
-                $"[Waypoints] 다른 높이의 NavMesh 감지!\n" +
-                $"SpawnPoint: {requestedPosition}\n" +
-                $"NavMesh: {hit.position}\n" +
-                $"높이 차이: {heightDifference}",
-                this
-            );
-            return;
-        }
-
-        // 실제 선택된 NavMesh 위치
-        Vector3 finalPosition = hit.position;
 
         if (showDebugLog)
         {
@@ -301,6 +312,36 @@ public class Waypoints : MonoBehaviour
                 enemyObject
             );
         }
+    }
+
+    private bool TryFindSpawnNavMesh(Vector3 requested, NavMeshQueryFilter filter,
+        out Vector3 result, out string reason)
+    {
+        result = requested;
+        reason = "NavMesh 미발견 또는 허용 범위 밖";
+        float bestScore = float.PositiveInfinity;
+        float step = Mathf.Max(0.1f, heightProbeStep);
+        int steps = Mathf.CeilToInt(maxHeightDifference / step);
+        bool sampled = false;
+        for (int i = -steps; i <= steps; i++)
+        {
+            Vector3 probe = requested + Vector3.up * (i * step);
+            if (!NavMesh.SamplePosition(probe, out NavMeshHit hit,
+                Mathf.Max(0.05f, navMeshSearchRadius), filter)) continue;
+            sampled = true;
+            float flat = Vector2.Distance(new Vector2(requested.x, requested.z),
+                                          new Vector2(hit.position.x, hit.position.z));
+            float height = Mathf.Abs(requested.y - hit.position.y);
+            if (flat > maxHorizontalDifference || height > maxHeightDifference) continue;
+            float score = flat * 4f + height;
+            if (score >= bestScore) continue;
+            result = hit.position;
+            bestScore = score;
+        }
+        if (bestScore < float.PositiveInfinity) return true;
+        reason = sampled ? "NavMesh가 있지만 수평/높이 허용치 초과" :
+            "근처에 해당 Agent Type/Area Mask의 NavMesh가 없음 (Bake 확인)";
+        return false;
     }
 
     // ================================================

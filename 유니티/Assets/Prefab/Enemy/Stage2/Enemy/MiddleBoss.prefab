@@ -186,7 +186,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45c453f5811acc649af88fccd1349cf8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
-  enemyID: 0
+  enemyID: 20051
   targetVisualTransform: {fileID: 2591543786128704979}
   modelCenterOffset: {x: -90, y: 0, z: 0}
   enemyName: 
@@ -336,6 +336,8 @@ MonoBehaviour:
   waypointHorizontalTolerance: 1
   waypointVerticalTolerance: 3
   firstWaypointSkipDistance: 0.75
+  waypointHeightProbeStep: 0.5
+  destinationRetryInterval: 1
   rotationSpeed: 12
   rotationOffset: -90
   attackDuration: 1.5

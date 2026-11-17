@@ -179,6 +179,9 @@ public class Waypoints_Stage2 : MonoBehaviour
                 return;
             }
             movement.pathIndex = pathIdx;
+            // 소환과 이동의 탐색 허용치가 달라 목적지를 못 찾는 문제 방지
+            movement.ConfigureWaypointSearch(
+                maxHorizontalDifference, maxHeightDifference, heightProbeStep);
         }
 
         if (showDebugLog)
