@@ -64,6 +64,17 @@ public class MonsterMovement : MonoBehaviour
     private float lastProgressTime;
     private string lastFailureReason = "";
 
+    // Stage 2의 MALLOX(20051)에만 적용되는 보호/진단.
+    private bool isStage2Mallox;
+    private Vector3 currentDestination;
+    private Vector3 finalWaypointDestination;
+    private bool hasFinalWaypointDestination;
+    private float nextStage2DiagnosticTime;
+    private float nextStage2GoalWarningTime = -999f;
+    private Vector3 lastStage2DiagnosticPosition;
+    private Vector3 lastStage2DiagnosticNavPosition;
+
+
     [Header("웜(20011~20013) 이동 진단")]
     [Tooltip("웜 애니메이션이 NavMeshAgent의 이동을 덮어쓰지 않도록 Root Motion을 끕니다.")]
     public bool disableWormRootMotion = true;
@@ -198,15 +209,35 @@ public class MonsterMovement : MonoBehaviour
             yield break;
         }
 
-        // 스테이지 2 MALLOX(20051) 예외: 일반 이동 엔진을 쓰면서
-        // 실제 경로는 Waypoints_Stage2의 A/B 포인트를 사용한다.
-        // 다른 몬스터 및 스테이지 1/3은 기존 Waypoints 경로를 유지.
-        bool useStage2BossPath = enemyStats != null && enemyStats.enemyID == 20051 &&
+        // MALLOX는 Stage 2에서는 Stage2 전용 경로, Stage 3에서는 기존 Waypoints 사용.
+        // 반드시 현재 몬스터가 생성된 씬의 관리자만 조회합니다.
+        isStage2Mallox = enemyStats != null && enemyStats.enemyID == 20051 &&
             (gameObject.scene.name.Contains("Stage 2") || gameObject.scene.name.Contains("Stage2"));
 
-        if (useStage2BossPath)
+        if (isStage2Mallox)
         {
-            currentPath = pathIndex == 0 ? Waypoints_Stage2.path1Points : Waypoints_Stage2.path2Points;
+            Waypoints_Stage2 stage2 = Waypoints_Stage2.Instance;
+            if (stage2 == null || stage2.gameObject.scene != gameObject.scene)
+            {
+                Debug.LogError($"[Stage2 MALLOX] 현재 씬의 Waypoints_Stage2 없음: {gameObject.scene.name}", this);
+                yield break;
+            }
+
+            Transform parent = pathIndex == 0 ? stage2.wayPointA : stage2.wayPointB;
+            if (parent == null || parent.childCount < 2)
+            {
+                Debug.LogError($"[Stage2 MALLOX] {(pathIndex == 0 ? "A" : "B")} 경로 부모 또는 자식 포인트 부족", stage2);
+                yield break;
+            }
+            currentPath = new Transform[parent.childCount];
+            for (int i = 0; i < currentPath.Length; i++) currentPath[i] = parent.GetChild(i);
+
+            // Stage 2 지형의 포인트-NavMesh 오차에 맞춘 탐색 (Stage 1/3은 변경하지 않음).
+            waypointHorizontalTolerance = Mathf.Max(waypointHorizontalTolerance, 3f);
+            waypointVerticalTolerance = Mathf.Max(waypointVerticalTolerance, 5f);
+            ConfigureStage2MalloxPhysicsAndAnimation();
+            Debug.Log($"[Stage2 MALLOX] 전용 경로 등록: {(pathIndex == 0 ? "A" : "B")}, " +
+                      $"포인트={currentPath.Length}, 수평허용={waypointHorizontalTolerance}, 높이허용={waypointVerticalTolerance}", this);
         }
         else
         {
@@ -266,6 +297,12 @@ public class MonsterMovement : MonoBehaviour
         lastWormDiagnosticSimPosition = agent.nextPosition;
         lastProgressPosition = agent.nextPosition;
         lastProgressTime = Time.time;
+        if (isStage2Mallox)
+        {
+            nextStage2DiagnosticTime = Time.time + 3f;
+            lastStage2DiagnosticPosition = transform.position;
+            lastStage2DiagnosticNavPosition = agent.nextPosition;
+        }
 
         if (showDebugLog)
             Debug.Log($"[MonsterMovement] 초기화 성공 {name}: 생성={originalSpawn}, NavMesh={validSpawn}, 경로={(pathIndex == 0 ? "A" : "B")}, 첫 이동점={currentIndex}", this);
@@ -405,6 +442,13 @@ public class MonsterMovement : MonoBehaviour
             return;
         }
 
+        currentDestination = destination;
+        if (isStage2Mallox && currentIndex == currentPath.Length - 1)
+        {
+            finalWaypointDestination = destination;
+            hasFinalWaypointDestination = true;
+        }
+
         // 현재 위치에 이미 도착한 웨이포인트는 즉시 건너뛴다.
         // 반복/중복 배치된 포인트가 있어도 시작점에서 무한 정지하지 않게 한다.
         if (skipReachedWaypoint && HorizontalDistance(agent.nextPosition, destination) <= waypointReachDistance &&
@@ -443,6 +487,15 @@ public class MonsterMovement : MonoBehaviour
 
         ApplyMonsterSpeed();
         DiagnoseWormMovement();
+        DiagnoseStage2Mallox();
+
+        // Stage 2 MALLOX만: 마지막 포인트 도착 처리가 거부된 경우
+        // 정지 상태가 고착되지 않도록 마지막 목적지로 다시 이동.
+        if (isStage2Mallox && currentPath != null && currentIndex >= currentPath.Length)
+        {
+            OnReachGoal();
+            return;
+        }
 
         // 최초 목적지 탐색 실패, SetDestination 실패, 경로 끊김 시 다시 시도.
         // 기존 코드는 destinationAssigned=false 상태에서 영구 정지했었다.
@@ -493,6 +546,20 @@ public class MonsterMovement : MonoBehaviour
         }
 
         float reach = Mathf.Max(waypointReachDistance, agent.stoppingDistance);
+        // Stage 2 MALLOX에서 remainingDistance가 0이어도 실제 목적지와 멀면
+        // 도착 처리하지 않습니다 (HasPath가 거짓인 프레임의 오판 방지).
+        if (isStage2Mallox &&
+            (HorizontalDistance(agent.nextPosition, currentDestination) > Mathf.Max(0.8f, reach) ||
+             Mathf.Abs(agent.nextPosition.y - currentDestination.y) > Mathf.Max(1f, agent.height)))
+        {
+            if (!agent.hasPath && Time.time >= nextDestinationRetryTime)
+            {
+                destinationAssigned = false;
+                SetNextDestination();
+            }
+            UpdateMonsterRotation();
+            return;
+        }
         if (!float.IsInfinity(agent.remainingDistance) &&
             !float.IsNaN(agent.remainingDistance) &&
             agent.remainingDistance <= reach &&
@@ -584,12 +651,86 @@ public class MonsterMovement : MonoBehaviour
         if (other.CompareTag("Goal")) OnReachGoal();
     }
 
+    // MALLOX가 Stage 2의 큰 Goal Trigger를 소환 지점에서 밟는 경우
+    // 실제로 마지막 지점에 도착하기 전에는 절대 공격/이동정지하지 않습니다.
     public void OnReachGoal()
     {
         if (initializationFailed || hasFinished || isAttacking) return;
         if (Time.time - spawnTime < 1f) return;
         if (enemyStats != null && enemyStats.IsDeadCheck()) return;
+
+        if (isStage2Mallox)
+        {
+            bool passedFinalPoint = currentPath != null && currentPath.Length >= 2 &&
+                                    currentIndex >= currentPath.Length - 1;
+            bool nearFinalPoint = hasFinalWaypointDestination && agent != null &&
+                agent.enabled && agent.isOnNavMesh &&
+                HorizontalDistance(agent.nextPosition, finalWaypointDestination) <= Mathf.Max(1.25f, waypointReachDistance) &&
+                Mathf.Abs(agent.nextPosition.y - finalWaypointDestination.y) <= Mathf.Max(2f, agent.height);
+
+            if (!passedFinalPoint || !nearFinalPoint)
+            {
+                if (showDebugLog && Time.time >= nextStage2GoalWarningTime)
+                {
+                    nextStage2GoalWarningTime = Time.time + 3f;
+                    Debug.LogWarning($"[Stage2 MALLOX] Goal 조기 접촉 무시: " +
+                        $"Waypoint={currentIndex}/{(currentPath == null ? 0 : currentPath.Length)}, " +
+                        $"마지막 목적지={finalWaypointDestination}, 현재={agent.nextPosition}", this);
+                }
+                // 마지막 지점을 지났다고 표시됐지만 도착하지 않았다면 되돌려 재탐색.
+                if (currentPath != null && currentIndex >= currentPath.Length)
+                {
+                    currentIndex = currentPath.Length - 1;
+                    destinationAssigned = false;
+                    nextDestinationRetryTime = Time.time;
+                }
+                return;
+            }
+        }
         StartCoroutine(AttackGoalRoutine());
+    }
+
+    private void ConfigureStage2MalloxPhysicsAndAnimation()
+    {
+        if (!isStage2Mallox) return;
+        // Stage 2의 Rigidbody 중력/FreezePosition이 Agent의 이동을 가로막지 않게 보정.
+        Rigidbody body = GetComponent<Rigidbody>();
+        if (body != null)
+        {
+            body.isKinematic = true;
+            body.useGravity = false;
+            body.constraints &= ~(RigidbodyConstraints.FreezePositionX |
+                                  RigidbodyConstraints.FreezePositionY |
+                                  RigidbodyConstraints.FreezePositionZ);
+        }
+        foreach (Animator animator in GetComponentsInChildren<Animator>(true))
+            if (animator != null) animator.applyRootMotion = false;
+    }
+
+    private void DiagnoseStage2Mallox()
+    {
+        if (!isStage2Mallox || !showDebugLog || agent == null || !agent.enabled || !agent.isOnNavMesh)
+            return;
+        if (Time.time < nextStage2DiagnosticTime) return;
+        nextStage2DiagnosticTime = Time.time + 3f;
+        float moved = HorizontalDistance(transform.position, lastStage2DiagnosticPosition);
+        float navMoved = HorizontalDistance(agent.nextPosition, lastStage2DiagnosticNavPosition);
+        lastStage2DiagnosticPosition = transform.position;
+        lastStage2DiagnosticNavPosition = agent.nextPosition;
+        if (moved >= 0.2f || navMoved >= 0.2f) return;
+
+        Rigidbody body = GetComponent<Rigidbody>();
+        string rigidbodyInfo = body == null ? "없음" :
+            $"Kinematic={body.isKinematic}, Gravity={body.useGravity}, Constraints={body.constraints}";
+        Debug.LogWarning($"[Stage2 MALLOX 정지 진단] {name} ID={enemyStats.enemyID}, " +
+            $"Waypoint={currentIndex}/{(currentPath == null ? 0 : currentPath.Length)}, " +
+            $"스턴={enemyStats.isStunned}, Enemy속도={enemyStats.GetCurrentSpeed():F2}, " +
+            $"AgentSpeed={agent.speed:F2}, Stopped={agent.isStopped}, " +
+            $"NavMesh={agent.isOnNavMesh}, HasPath={agent.hasPath}, Pending={agent.pathPending}, " +
+            $"PathStatus={agent.pathStatus}, Remaining={agent.remainingDistance:F2}, " +
+            $"Vel={agent.velocity}, Desired={agent.desiredVelocity}, " +
+            $"Transform={transform.position}, AgentPos={agent.nextPosition}, " +
+            $"Rigidbody={rigidbodyInfo}, 이전목적지실패={lastFailureReason}", this);
     }
 
     private IEnumerator AttackGoalRoutine()

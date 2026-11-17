@@ -162,6 +162,10 @@ MonoBehaviour:
   enemyID: 20052
   targetVisualTransform: {fileID: 7997178175880961365}
   modelCenterOffset: {x: -57.1, y: 152.8, z: -14.95}
+  enableAirVisual: 1
+  airVisualHeight: 1.5
+  airHoverAmplitude: 0.15
+  airHoverFrequency: 1
   enemyName: 
   health: 0
   maxHealth: 0
@@ -258,7 +262,7 @@ NavMeshAgent:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4712506318458359768}
   m_Enabled: 1
-  m_AgentTypeID: -1372625422
+  m_AgentTypeID: 0
   m_Radius: 0.5
   m_Speed: 3.5
   m_Acceleration: 8
@@ -291,10 +295,19 @@ MonoBehaviour:
   waypointVerticalTolerance: 3
   waypointReachDistance: 0.5
   firstWaypointSkipDistance: 0.75
+  waypointHeightProbeStep: 0.5
+  skipReachedWaypoint: 1
+  stuckRetrySeconds: 3
+  destinationRetryInterval: 1
+  logDestinationFailures: 1
   rotationSpeed: 12
   rotationOffset: -90
   attackDuration: 1.5
   showDebugLog: 1
+  disableWormRootMotion: 1
+  diagnoseStationaryWorm: 1
+  wormDiagnosticInterval: 3
+  wormManualPositionSync: 1
 --- !u!114 &4887704031201495298
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -334,10 +347,17 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   waypointParentName: BossDiamondWaypoints
+  waypointObjectName: BossDiamondWaypoints
+  preferSceneParentPoints: 1
+  autoPointCount: 2
   waypointReachDistance: 0.8
   navMeshSampleRadius: 2
   maxWaypointHeightDifference: 3
   spawnHeightTolerance: 1
+  maxWaypointHorizontalDifference: 2
+  waypointHeightProbeStep: 0.5
+  destinationRetryInterval: 1
+  stuckRetrySeconds: 4
   turnSpeed: 12
   rotationOffset: -90
   showDebugLog: 1

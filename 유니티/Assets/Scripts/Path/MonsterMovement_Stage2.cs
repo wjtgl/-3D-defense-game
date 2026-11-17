@@ -23,12 +23,35 @@ public class MonsterMovement_Stage2 : MonoBehaviour
     [Header("목적지 재탐색")]
     [Min(0.1f)] public float destinationRetryInterval = 1f;
 
+    [Header("스테이지 2 웜(20012) 물리 보정")]
+    [Tooltip("Worm_2의 Rigidbody를 IsKinematic=True, Gravity=False, 위치 고정 해제로 자동 보정")]
+    public bool autoFixWormRigidbody = true;
+    [Tooltip("Worm_2 자식 Animator의 Apply Root Motion을 끔")]
+    public bool disableWormRootMotion = true;
+    [Tooltip("Worm_2의 NavMesh 시뮬레이션 좌표를 루트 Transform에 직접 반영")]
+    public bool manualWormPositionSync = true;
+
+    [Header("이동 정지 감지/진단")]
+    [Min(1f)] public float stuckRetrySeconds = 3f;
+    public bool diagnoseStationaryWorm = true;
+    [Min(1f)] public float wormDiagnosticInterval = 3f;
+
     [Header("회전")]
     public float rotationSpeed = 12f;
     public float rotationOffset = -90f;
 
     [Header("중앙 타워 공격")]
     [Min(0f)] public float attackDuration = 1.5f;
+
+    [Header("기지 조기 공격 방지")]
+    [Tooltip("Goal 트리거가 몸통에 먼저 닿아도 마지막 웨이포인트 근처에 오기 전에는 공격하지 않습니다.")]
+    public bool requireFinalWaypointForAttack = true;
+    [Tooltip("마지막 웨이포인트의 실제 NavMesh 목적지까지 허용하는 수평 거리(미터)")]
+    [Min(0.1f)] public float goalArrivalHorizontalTolerance = 1.25f;
+    [Tooltip("마지막 웨이포인트의 실제 NavMesh 목적지까지 허용하는 수직 거리(미터)")]
+    [Min(0.1f)] public float goalArrivalVerticalTolerance = 2f;
+    [Tooltip("Goal 트리거를 일찍 밟았을 때 이유를 3초 간격으로 출력합니다.")]
+    public bool logEarlyGoalTriggers = true;
 
     [Header("디버그")]
     public bool showDebugLog = true;
@@ -47,14 +70,37 @@ public class MonsterMovement_Stage2 : MonoBehaviour
     private float spawnTime;
     private float nextDestinationRetryTime;
     private float lastDestinationWarningTime = -999f;
+    private float lastProgressTime;
+    private Vector3 lastProgressPosition;
+    private float nextWormDiagnosticTime;
+    private Vector3 lastWormDiagnosticRootPosition;
+    private Vector3 lastWormDiagnosticAgentPosition;
+    private string lastDestinationFailure = "";
+    private float nextWormPhysicsCheckTime;
+    private Vector3 finalWaypointNavPosition;
+    private bool hasFinalWaypointNavPosition;
+
+    // NavMeshAgent.remainingDistance가 경로 재계산/ResetPath 직후 0으로 표시되어도
+    // 현재 웨이포인트에 실제 도착했는지 검증하기 위한 NavMesh 목적지.
+    private Vector3 activeWaypointNavPosition;
+    private bool hasActiveWaypointNavPosition;
+    private float lastEarlyGoalWarningTime = -999f;
+
+    // 20051 MALLOX는 Stage 2/3 공용 MonsterMovement를 사용하고,
+    // Worm_2(20012) 등 스테이지 2 일반 몬스터만 이 스크립트를 사용합니다.
+    private bool IsWorm2 => enemyStats != null && enemyStats.enemyID == 20012;
 
     // Waypoints_Stage2의 탐색 허용치와 이동 목적지 탐색 허용치를 일치시킨다.
     // 소환된 인스턴스에만 적용되며 프리팹 에셋은 변경하지 않는다.
     public void ConfigureWaypointSearch(float horizontalTolerance, float verticalTolerance, float probeStep)
     {
-        waypointHorizontalTolerance = Mathf.Max(0.05f, horizontalTolerance);
-        waypointVerticalTolerance = Mathf.Max(0f, verticalTolerance);
-        waypointHeightProbeStep = Mathf.Max(0.1f, probeStep);
+        // 스폰 허용치를 이동 허용치에 그대로 덮어쓰지 않는다.
+        // Inspector에 설정된 더 넓은 목적지 탐색 범위를 보존한다.
+        waypointHorizontalTolerance = Mathf.Max(waypointHorizontalTolerance, Mathf.Max(0.05f, horizontalTolerance));
+        waypointVerticalTolerance = Mathf.Max(waypointVerticalTolerance, Mathf.Max(0f, verticalTolerance));
+        waypointHeightProbeStep = Mathf.Min(Mathf.Max(0.1f, waypointHeightProbeStep), Mathf.Max(0.1f, probeStep));
+        if (showDebugLog)
+            Debug.Log($"[Stage2 Move] 목적지 탐색범위 유지: XZ={waypointHorizontalTolerance:F2}m, Y={waypointVerticalTolerance:F2}m, Step={waypointHeightProbeStep:F2}m", this);
     }
 
     private void Awake()
@@ -62,6 +108,17 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         agent = GetComponent<NavMeshAgent>();
         enemyStats = GetComponent<Enemy>();
         enemyAnimation = GetComponent<EnemyAnimation>();
+
+        // 20051은 Stage 2와 3 모두 공용 이동 스크립트만 사용해야 합니다.
+        if (enemyStats != null && enemyStats.enemyID == 20051)
+        {
+            initializationFailed = true;
+            Debug.LogError("[Stage2 Move] MALLOX(20051)는 MonsterMovement_Stage2를 사용하지 않습니다. " +
+                "MiddleBoss 프리팹에서 MonsterMovement_Stage2 컴포넌트만 제거하고 " +
+                "MonsterMovement를 남겨주세요.", this);
+            enabled = false;
+            return;
+        }
 
         if (GetComponent<MonsterMovement>() != null)
         {
@@ -71,19 +128,63 @@ public class MonsterMovement_Stage2 : MonoBehaviour
             return;
         }
 
+        // Stage 2 Worm_2만 물리/애니메이션 이동 충돌을 보정합니다.
+        ConfigureWorm2Physics();
+        ConfigureWorm2Animators();
+
         agent.enabled = false;
         agent.updateRotation = false;
         agent.updateUpAxis = true;
-        agent.updatePosition = true;
+        agent.updatePosition = !(IsWorm2 && manualWormPositionSync);
         agent.autoRepath = true;
         agent.autoBraking = true;
         agent.stoppingDistance = 0.1f;
         agent.obstacleAvoidanceType = ObstacleAvoidanceType.NoObstacleAvoidance;
     }
 
+    // 물리 Rigidbody와 NavMeshAgent가 동일한 루트 위치를 동시에 제어하지 않도록 설정.
+    private void ConfigureWorm2Physics()
+    {
+        if (!IsWorm2 || !autoFixWormRigidbody) return;
+
+        Rigidbody body = GetComponent<Rigidbody>();
+        if (body == null) return;
+
+        RigidbodyConstraints freezePosition = RigidbodyConstraints.FreezePositionX |
+                                              RigidbodyConstraints.FreezePositionY |
+                                              RigidbodyConstraints.FreezePositionZ;
+        bool needsFix = !body.isKinematic || body.useGravity ||
+                        (body.constraints & freezePosition) != 0;
+
+        if (!needsFix) return;
+
+        // FreezeRotation은 유지하며 FreezeAll 안의 위치 고정만 해제.
+        body.isKinematic = true;
+        body.useGravity = false;
+        body.constraints &= ~freezePosition;
+
+        if (showDebugLog)
+            Debug.Log($"[Stage2 Worm] Rigidbody 보정: {name}, " +
+                $"Kinematic={body.isKinematic}, Gravity={body.useGravity}, " +
+                $"Constraints={body.constraints}", this);
+    }
+
+    private void ConfigureWorm2Animators()
+    {
+        if (!IsWorm2 || !disableWormRootMotion) return;
+
+        foreach (Animator animator in GetComponentsInChildren<Animator>(true))
+        {
+            if (animator != null && animator.applyRootMotion)
+                animator.applyRootMotion = false;
+        }
+    }
+
     private void Start()
     {
         if (initializationFailed) return;
+        ConfigureWorm2Physics();
+        ConfigureWorm2Animators();
         spawnTime = Time.time;
         StartCoroutine(InitializeMovement());
     }
@@ -107,6 +208,8 @@ public class MonsterMovement_Stage2 : MonoBehaviour
             yield break;
         }
 
+        // 이전 경로/목표 지점을 재사용하지 않도록 초기화
+        hasFinalWaypointNavPosition = false;
         Vector3 requestedSpawn = transform.position;
         if (!TrySampleSpawn(requestedSpawn, out Vector3 validSpawn))
         {
@@ -114,7 +217,10 @@ public class MonsterMovement_Stage2 : MonoBehaviour
             yield break;
         }
 
+        // 소환 지점은 Waypoints_Stage2가 찾은 NavMesh 상의 좌표입니다.
+        ConfigureWorm2Physics();
         transform.position = validSpawn;
+        agent.updatePosition = !(IsWorm2 && manualWormPositionSync);
         agent.enabled = true;
         yield return null;
         if (!agent.enabled || !agent.isOnNavMesh)
@@ -128,18 +234,27 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         agent.ResetPath();
         ApplyMonsterSpeed();
 
+        // 첫 번째 웨이포인트가 소환점과 겹치면 경로 탐색 성공 여부와 관계없이 통과.
+        // 원본 Y가 NavMesh보다 높아도 수평 좌표가 가깝다면 이미 진입한 것으로 처리.
         currentIndex = 0;
-        if (TryFindWaypointDestination(currentPath[0].position, out Vector3 firstDestination))
+        if (currentPath[0] != null &&
+            HorizontalDistance(validSpawn, currentPath[0].position) <= firstWaypointSkipDistance &&
+            Mathf.Abs(validSpawn.y - currentPath[0].position.y) <=
+                Mathf.Max(waypointVerticalTolerance, maxHeightDifference))
         {
-            float horizontal = HorizontalDistance(validSpawn, firstDestination);
-            float vertical = Mathf.Abs(validSpawn.y - firstDestination.y);
-            if (horizontal <= firstWaypointSkipDistance && vertical <= maxHeightDifference)
-                currentIndex = 1;
+            currentIndex = 1;
         }
+
+        lastProgressPosition = agent.nextPosition;
+        lastProgressTime = Time.time;
+        lastWormDiagnosticRootPosition = transform.position;
+        lastWormDiagnosticAgentPosition = agent.nextPosition;
+        nextWormDiagnosticTime = Time.time + Mathf.Max(1f, wormDiagnosticInterval);
 
         if (showDebugLog)
             Debug.Log($"[Stage2 Move] 초기화: {name}, 경로={(pathIndex == 0 ? "A" : "B")}, " +
-                      $"스폰={validSpawn}, 다음 Waypoint[{currentIndex}], CSV속도={agent.speed}", this);
+                      $"스폰={validSpawn}, 다음 Waypoint[{currentIndex}], CSV속도={agent.speed}, " +
+                      $"AgentOnNavMesh={agent.isOnNavMesh}, UpdatePosition={agent.updatePosition}", this);
 
         SetNextDestination();
     }
@@ -219,8 +334,10 @@ public class MonsterMovement_Stage2 : MonoBehaviour
                 return;
         }
 
-        float score = HorizontalDistance(requested, hit.position) +
-                      Mathf.Abs(requested.y - hit.position.y) * 0.05f;
+        // 다층 NavMesh에서는 포인트와 가까운 높이를 우선한다.
+        // 기존 Y 가중치 0.05는 통로 아래쪽 NavMesh를 고르는 원인이 될 수 있다.
+        float score = HorizontalDistance(requested, hit.position) * 2f +
+                      Mathf.Abs(requested.y - hit.position.y) * 3f;
         if (score >= bestDistance) return;
 
         bestDistance = score;
@@ -231,6 +348,8 @@ public class MonsterMovement_Stage2 : MonoBehaviour
     private void SetNextDestination()
     {
         destinationAssigned = false;
+        hasActiveWaypointNavPosition = false;
+        nextDestinationRetryTime = Time.time + Mathf.Max(0.1f, destinationRetryInterval);
         if (currentPath == null || currentIndex >= currentPath.Length) return;
         if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
 
@@ -243,12 +362,13 @@ public class MonsterMovement_Stage2 : MonoBehaviour
 
         if (!TryFindWaypointDestination(waypoint.position, out Vector3 destination))
         {
+            lastDestinationFailure = $"Waypoint[{currentIndex}] 목적지 탐색 실패: {waypoint.position}";
             // 영구 정지 대신 주기적으로 재검사. 잘못 Bake된 경로는 자동으로 고쳐지지 않는다.
             nextDestinationRetryTime = Time.time + Mathf.Max(0.1f, destinationRetryInterval);
             if (Time.time - lastDestinationWarningTime >= 5f)
             {
                 lastDestinationWarningTime = Time.time;
-                Debug.LogError($"[Stage2 Move] {name}: Waypoint[{currentIndex}] 목적지 탐색 실패. " +
+                Debug.LogError($"[Stage2 Move] {name}: Waypoint[{currentIndex}] 목적지 탐색 실패 (NavMesh 또는 좌표 문제). " +
                     $"원본={waypoint.position}, Agent위치={agent.nextPosition}, " +
                     $"수평허용={waypointHorizontalTolerance}, 높이허용={waypointVerticalTolerance}, " +
                     $"AgentType={agent.agentTypeID}. 경로 연결 및 NavMesh 높이를 확인하세요.", this);
@@ -256,16 +376,48 @@ public class MonsterMovement_Stage2 : MonoBehaviour
             return;
         }
 
+        // SetDestination 성공 여부와 무관하게, 탐색된 '실제 목적지'를 기억해
+        // remainingDistance=0 / hasPath=false만으로 다음 포인트로 건너뛰지 않게 합니다.
+        activeWaypointNavPosition = destination;
+        hasActiveWaypointNavPosition = true;
+
+        // 마지막 경유지의 원본 Transform 높이가 도로와 달라도
+        // 실제 NavMesh 위에 투영한 좌표를 최종 도착 판정에 사용합니다.
+        if (currentIndex == currentPath.Length - 1)
+        {
+            finalWaypointNavPosition = destination;
+            hasFinalWaypointNavPosition = true;
+        }
+
+        // 현재 에이전트가 목적지에 있으면 다음 점으로 바로 넘어갑니다.
+        // 단, 이미 모든 지점을 통과했으면 기존 Goal 공격 루틴을 사용합니다.
+        if (ReachedActiveWaypoint())
+        {
+            currentIndex++;
+            if (currentIndex < currentPath.Length) SetNextDestination();
+            else OnReachGoal();
+            return;
+        }
+
         agent.isStopped = false;
         destinationAssigned = agent.SetDestination(destination);
         if (!destinationAssigned)
         {
-            Debug.LogError($"[Stage2 Move] {name}: SetDestination 실패, 목적지={destination}", this);
+            lastDestinationFailure = $"SetDestination 실패: {destination}";
+            if (Time.time - lastDestinationWarningTime >= 5f)
+            {
+                lastDestinationWarningTime = Time.time;
+                Debug.LogError($"[Stage2 Move] {name}: SetDestination 실패, 목적지={destination}", this);
+            }
         }
-        else if (showDebugLog)
+        else
         {
-            Debug.Log($"[Stage2 Move] {name}: Waypoint[{currentIndex}] " +
-                      $"원본={waypoint.position} → NavMesh={destination}", this);
+            lastDestinationFailure = "";
+            lastProgressPosition = agent.nextPosition;
+            lastProgressTime = Time.time;
+            if (showDebugLog)
+                Debug.Log($"[Stage2 Move] {name}: Waypoint[{currentIndex}] " +
+                          $"원본={waypoint.position} → NavMesh={destination}", this);
         }
     }
 
@@ -276,6 +428,36 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
 
         ApplyMonsterSpeed();
+        DiagnoseWorm2Movement();
+
+        // 다른 컴포넌트가 런타임에 웜 Rigidbody 설정을 되돌리는 경우 재보정합니다.
+        if (IsWorm2 && Time.time >= nextWormPhysicsCheckTime)
+        {
+            nextWormPhysicsCheckTime = Time.time + 1f;
+            ConfigureWorm2Physics();
+            ConfigureWorm2Animators();
+        }
+
+        // 마지막 지점을 통과했지만 소환 직후 1초 제한으로 공격이 지연된 경우도 처리.
+        if (currentPath != null && currentIndex >= currentPath.Length)
+        {
+            // 기존 코드에서는 마지막 포인트에서 5m 이상 떨어져도
+            // remainingDistance=0으로 착각하면 경로가 끝난 채 계속 정지했습니다.
+            // 실제 위치가 마지막 NavMesh 목표에 닿지 않았다면 재탐색합니다.
+            if (hasFinalWaypointNavPosition &&
+                !ReachedFinalWaypointPosition())
+            {
+                currentIndex = currentPath.Length - 1;
+                destinationAssigned = false;
+                if (Time.time >= nextDestinationRetryTime)
+                    SetNextDestination();
+                return;
+            }
+
+            OnReachGoal();
+            return;
+        }
+
         if (!destinationAssigned)
         {
             if (Time.time >= nextDestinationRetryTime)
@@ -283,6 +465,37 @@ public class MonsterMovement_Stage2 : MonoBehaviour
             return;
         }
         if (agent.pathPending) return;
+
+        // 웜의 속도는 정상인데 NavMesh 좌표가 3초 이상 움직이지 않으면 재탐색.
+        // 스턴/이동속도 0 상태에서는 재탐색을 하지 않습니다.
+        if (agent.speed > 0.1f && !agent.isStopped)
+        {
+            if (HorizontalDistance(lastProgressPosition, agent.nextPosition) > 0.15f)
+            {
+                lastProgressPosition = agent.nextPosition;
+                lastProgressTime = Time.time;
+            }
+            else if (Time.time - lastProgressTime >= Mathf.Max(1f, stuckRetrySeconds))
+            {
+                if (showDebugLog && Time.time - lastDestinationWarningTime >= 3f)
+                {
+                    lastDestinationWarningTime = Time.time;
+                    Debug.LogWarning($"[Stage2 Move] {name}: {stuckRetrySeconds:F1}초 동안 이동 없음. " +
+                        $"Waypoint[{currentIndex}], Speed={agent.speed:F1}, " +
+                        $"Status={agent.pathStatus}, Remaining={agent.remainingDistance}", this);
+                }
+                destinationAssigned = false;
+                agent.ResetPath();
+                nextDestinationRetryTime = Time.time + Mathf.Max(0.1f, destinationRetryInterval);
+                lastProgressTime = Time.time;
+                return;
+            }
+        }
+        else
+        {
+            lastProgressPosition = agent.nextPosition;
+            lastProgressTime = Time.time;
+        }
 
         if (agent.pathStatus != NavMeshPathStatus.PathComplete)
         {
@@ -293,12 +506,9 @@ public class MonsterMovement_Stage2 : MonoBehaviour
             return;
         }
 
-        float reachDistance = Mathf.Max(waypointReachDistance, agent.stoppingDistance);
-        if (!float.IsInfinity(agent.remainingDistance) &&
-            !float.IsNaN(agent.remainingDistance) &&
-            agent.remainingDistance <= reachDistance &&
-            (!agent.hasPath || agent.velocity.sqrMagnitude < 0.01f ||
-             agent.remainingDistance <= agent.stoppingDistance + 0.05f))
+        // remainingDistance는 경로가 비거나 갱신될 때 0일 수 있습니다.
+        // 'NavMesh상 실제 목적지와의 XZ/Y거리'로만 도착을 확정합니다.
+        if (ReachedActiveWaypoint())
         {
             currentIndex++;
             if (currentIndex < currentPath.Length)
@@ -307,7 +517,92 @@ public class MonsterMovement_Stage2 : MonoBehaviour
                 OnReachGoal();
             return;
         }
+
+        // 목적지가 남았는데 경로가 소실되었다면 제자리 정지 대신 다시 지정합니다.
+        if (!agent.hasPath && !agent.pathPending && Time.time >= nextDestinationRetryTime)
+        {
+            destinationAssigned = false;
+            SetNextDestination();
+            return;
+        }
         UpdateMonsterRotation();
+    }
+
+    private bool ReachedActiveWaypoint()
+    {
+        if (!hasActiveWaypointNavPosition || agent == null || !agent.enabled ||
+            !agent.isOnNavMesh || agent.pathPending)
+            return false;
+
+        float horizontal = HorizontalDistance(agent.nextPosition, activeWaypointNavPosition);
+        float vertical = Mathf.Abs(agent.nextPosition.y - activeWaypointNavPosition.y);
+        float reach = Mathf.Max(0.1f, waypointReachDistance, agent.stoppingDistance);
+        return horizontal <= reach && vertical <= Mathf.Max(0.75f, agent.height);
+    }
+
+    private bool ReachedFinalWaypointPosition()
+    {
+        if (!hasFinalWaypointNavPosition || agent == null || !agent.enabled || !agent.isOnNavMesh)
+            return false;
+
+        float horizontal = HorizontalDistance(agent.nextPosition, finalWaypointNavPosition);
+        float vertical = Mathf.Abs(agent.nextPosition.y - finalWaypointNavPosition.y);
+        return horizontal <= Mathf.Max(waypointReachDistance, goalArrivalHorizontalTolerance) &&
+               vertical <= Mathf.Max(0.1f, goalArrivalVerticalTolerance);
+    }
+
+    // 수동 동기화가 켜진 Worm_2에 대해서만 NavMesh의 계산 결과를 루트에 반영.
+    // NavMeshAgent.updatePosition은 위 Awake/Initialize에서 false로 설정됩니다.
+    private void LateUpdate()
+    {
+        if (!IsWorm2 || !manualWormPositionSync || initializationFailed || hasFinished || isAttacking)
+            return;
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
+
+        Vector3 navPosition = agent.nextPosition;
+        if ((transform.position - navPosition).sqrMagnitude > 0.000001f)
+            transform.position = navPosition;
+    }
+
+    private void DiagnoseWorm2Movement()
+    {
+        if (!IsWorm2 || !diagnoseStationaryWorm || agent == null ||
+            !agent.enabled || !agent.isOnNavMesh || isAttacking || hasFinished)
+            return;
+        if (Time.time < nextWormDiagnosticTime) return;
+
+        nextWormDiagnosticTime = Time.time + Mathf.Max(1f, wormDiagnosticInterval);
+        float rootMovement = HorizontalDistance(transform.position, lastWormDiagnosticRootPosition);
+        float navMovement = HorizontalDistance(agent.nextPosition, lastWormDiagnosticAgentPosition);
+        lastWormDiagnosticRootPosition = transform.position;
+        lastWormDiagnosticAgentPosition = agent.nextPosition;
+
+        // 정상적으로 이동 중인 웜에는 불필요한 로그를 남기지 않습니다.
+        if (rootMovement >= 0.2f || agent.speed <= 0.1f) return;
+
+        Rigidbody body = GetComponent<Rigidbody>();
+        Animator anim = GetComponentInChildren<Animator>();
+        string bodyInfo = body == null ? "없음" :
+            $"Kinematic={body.isKinematic}, Gravity={body.useGravity}, Constraints={body.constraints}";
+        string animInfo = anim == null ? "없음" :
+            $"RootMotion={anim.applyRootMotion}, Enabled={anim.enabled}";
+        string nextPoint = currentPath != null && currentIndex >= 0 &&
+                           currentIndex < currentPath.Length && currentPath[currentIndex] != null
+            ? currentPath[currentIndex].position.ToString() : "없음";
+
+        Debug.LogWarning(
+            $"[Stage2 Worm 이동 진단] {name} ID={enemyStats.enemyID}, " +
+            $"경로={(pathIndex == 0 ? "A" : "B")}, Waypoint[{currentIndex}]={nextPoint}\n" +
+            $"Enemy속도={enemyStats.GetCurrentSpeed():F2}, Agent속도={agent.speed:F2}, " +
+            $"Stun={enemyStats.isStunned}, Cheat배율={CheatManager.MonsterSpeedMultiplier:F2}\n" +
+            $"NavMesh={agent.isOnNavMesh}, Stopped={agent.isStopped}, HasPath={agent.hasPath}, " +
+            $"Pending={agent.pathPending}, PathStatus={agent.pathStatus}, Remaining={agent.remainingDistance}\n" +
+            $"Velocity={agent.velocity}, Desired={agent.desiredVelocity}, " +
+            $"Root={transform.position}, NextPosition={agent.nextPosition}\n" +
+            $"최근 루트 수평이동={rootMovement:F3}, Agent 시뮬레이션 이동={navMovement:F3}, " +
+            $"ManualSync={manualWormPositionSync}, UpdatePosition={agent.updatePosition}\n" +
+            $"Rigidbody={bodyInfo}, Animator={animInfo}\n" +
+            $"최근 목적지 오류={lastDestinationFailure}", this);
     }
 
     private void ApplyMonsterSpeed()
@@ -344,14 +639,79 @@ public class MonsterMovement_Stage2 : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Goal")) OnReachGoal();
+        if (!other.CompareTag("Goal")) return;
+
+        // Worm_2처럼 콜라이더가 긴 모델은 Goal과 접촉하더라도
+        // 몸통 끝이 스쳐 닿았을 뿐 실제 루트가 목적지에 도착하지 않았을 수 있습니다.
+        // OnReachGoal에서 마지막 웨이포인트와 실제 거리까지 검증합니다.
+        OnReachGoal();
+    }
+
+    // 소환점 부근의 거대한 Goal 트리거/긴 웜 콜라이더로 인한 조기 공격 방지.
+    // CalculatePath로 확정한 마지막 NavMesh 웨이포인트를 기준으로 검사합니다.
+    private bool HasActuallyReachedFinalWaypoint(out string reason)
+    {
+        reason = "";
+        if (!requireFinalWaypointForAttack) return true;
+
+        if (currentPath == null || currentPath.Length < 2)
+        {
+            reason = "아직 이동 경로가 준비되지 않음";
+            return false;
+        }
+
+        int lastIndex = currentPath.Length - 1;
+        if (currentIndex < lastIndex)
+        {
+            reason = $"중간 경유지 이동 중 (현재={currentIndex}, 마지막={lastIndex})";
+            return false;
+        }
+
+        if (!hasFinalWaypointNavPosition)
+        {
+            reason = "마지막 웨이포인트의 NavMesh 좌표가 아직 확정되지 않음";
+            return false;
+        }
+
+        if (agent == null || !agent.enabled || !agent.isOnNavMesh)
+        {
+            reason = "NavMeshAgent 연결 안 됨";
+            return false;
+        }
+
+        Vector3 currentPos = agent.nextPosition;
+        float horizontal = HorizontalDistance(currentPos, finalWaypointNavPosition);
+        float vertical = Mathf.Abs(currentPos.y - finalWaypointNavPosition.y);
+        float horizontalLimit = Mathf.Max(waypointReachDistance, goalArrivalHorizontalTolerance);
+        float verticalLimit = Mathf.Max(0.1f, goalArrivalVerticalTolerance);
+
+        if (horizontal > horizontalLimit || vertical > verticalLimit)
+        {
+            reason = $"마지막 목적지까지 수평={horizontal:F2}m/{horizontalLimit:F2}m, " +
+                     $"높이={vertical:F2}m/{verticalLimit:F2}m, " +
+                     $"현재={currentPos}, 최종 목적지={finalWaypointNavPosition}";
+            return false;
+        }
+
+        return true;
     }
 
     public void OnReachGoal()
     {
         if (initializationFailed || hasFinished || isAttacking) return;
-        if (Time.time - spawnTime < 1f) return;
         if (enemyStats != null && enemyStats.IsDeadCheck()) return;
+        if (Time.time - spawnTime < 1f) return;
+
+        if (!HasActuallyReachedFinalWaypoint(out string reason))
+        {
+            if (logEarlyGoalTriggers && Time.time - lastEarlyGoalWarningTime >= 3f)
+            {
+                lastEarlyGoalWarningTime = Time.time;
+                Debug.LogWarning($"[Stage2 Move] {name}: 기지 조기 공격 차단. {reason}", this);
+            }
+            return;
+        }
+
         StartCoroutine(AttackGoalRoutine());
     }
 

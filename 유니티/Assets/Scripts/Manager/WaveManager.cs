@@ -30,6 +30,9 @@ public class WaveManager : MonoBehaviour
     private bool skipRequested = false;
     private bool battleSkipRequested = false;
 
+    // 스킵 버튼을 누른 웨이브에서는 다시 표시하지 않습니다.
+    private bool skipButtonDismissedThisWave = false;
+
     private int activeSpawnSequences = 0;
     private int currentStageID = 40000;
 
@@ -64,6 +67,7 @@ public class WaveManager : MonoBehaviour
         isTimerRunning = false;
         activeSpawnSequences = 0;
         spawnedStageBossIDs.Clear();
+        skipButtonDismissedThisWave = false;
 
         if (stageClearUI == null)
         {
@@ -73,8 +77,7 @@ public class WaveManager : MonoBehaviour
         if (stageClearUI != null)
             stageClearUI.SetActive(false);
 
-        if (waveSkipButtonObject != null)
-            waveSkipButtonObject.SetActive(false);
+        HideWaveSkipButton();
 
         Time.timeScale = 1f;
 
@@ -89,8 +92,30 @@ public class WaveManager : MonoBehaviour
 
     private void Update()
     {
-        if (isTimerRunning && (GameManager.instance == null || !GameManager.instance.isGameOver))
+        if (isTimerRunning && !IsGameOver())
             ElapsedTime += Time.deltaTime;
+    }
+
+    // Time.timeScale = 0인 승리/패배 화면에서도 LateUpdate는 호출됩니다.
+    // 다른 스크립트가 활성화했더라도 최종 결과 화면에서는 스킵 버튼을 다시 숨깁니다.
+    private void LateUpdate()
+    {
+        if (skipButtonDismissedThisWave || IsGameOver() ||
+            (stageClearUI != null && stageClearUI.activeInHierarchy))
+        {
+            HideWaveSkipButton();
+        }
+    }
+
+    private void HideWaveSkipButton()
+    {
+        if (waveSkipButtonObject != null && waveSkipButtonObject.activeSelf)
+            waveSkipButtonObject.SetActive(false);
+    }
+
+    private void OnDisable()
+    {
+        HideWaveSkipButton();
     }
 
     // ===================================================
@@ -291,7 +316,9 @@ public class WaveManager : MonoBehaviour
                 continue;
 
             battleSkipRequested = false;
+            skipButtonDismissedThisWave = false;
             activeSpawnSequences = 0;
+            HideWaveSkipButton();
 
             // CSV의 같은 웨이브에 속한 몬스터 소환
             foreach (WaveData spawn in subSpawns)
@@ -304,6 +331,81 @@ public class WaveManager : MonoBehaviour
                 StartCoroutine(
                     SpawnSequenceWrapper(spawn)
                 );
+            }
+
+            // Stage 3 LOCKBIT(20052) 전투만 예외 처리합니다.
+            // 보스가 실제로 생성되기 전에는 타이머를 시작하지 않고,
+            // 생성 후에는 FinalBossLockbit.RemainingBossTime만 UI에 표시합니다.
+            // Stage 1/2와 일반 웨이브 로직은 아래 원본 그대로 사용합니다.
+            bool stage3FinalBossWave = currentStageID == 40002 &&
+                subSpawns.Exists(x => x.Enemy_ID == 20052 && x.Enemy_Count > 0);
+            if (stage3FinalBossWave)
+            {
+                FinalBossLockbit lockbit = null;
+                float spawnFailureWait = 0f;
+
+                // SpawnSequenceWrapper가 보스 프리팹을 생성하고
+                // FinalBossLockbit.Start에서 CSV 제한시간을 초기화할 때까지 대기.
+                while (!IsGameOver())
+                {
+                    lockbit = FindFirstObjectByType<FinalBossLockbit>();
+                    if (lockbit != null && lockbit.BattleStarted)
+                        break;
+
+                    if (activeSpawnSequences == 0)
+                    {
+                        spawnFailureWait += Time.deltaTime;
+                        if (spawnFailureWait > 10f)
+                        {
+                            Debug.LogError("[WaveManager] Stage 3 LOCKBIT 생성/초기화 실패: 보스가 10초 동안 준비되지 않았습니다.", this);
+                            isTimerRunning = false;
+                            if (GameManager.instance != null && !IsGameOver())
+                                GameManager.instance.TriggerGameOver();
+                            yield break;
+                        }
+                    }
+                    yield return null;
+                }
+
+                if (IsGameOver())
+                {
+                    isTimerRunning = false;
+                    yield break;
+                }
+
+                if (showSpawnDebug)
+                    Debug.Log($"[WaveManager] Stage 3 LOCKBIT 실제 소환 확인, 보스 제한시간 {lockbit.RemainingBossTime:F1}초 시작", this);
+
+                // WaveManager는 표시만 담당하고 시간 차감/승패는 FinalBossLockbit에서 처리.
+                float missingBossTimer = 0f;
+                while (!IsGameOver())
+                {
+                    if (lockbit == null)
+                    {
+                        missingBossTimer += Time.deltaTime;
+                        if (missingBossTimer > 2f)
+                        {
+                            Debug.LogError("[WaveManager] LOCKBIT이 결과 처리 전에 씬에서 사라졌습니다.", this);
+                            isTimerRunning = false;
+                            if (GameManager.instance != null && !IsGameOver())
+                                GameManager.instance.TriggerGameOver();
+                            yield break;
+                        }
+                    }
+                    else
+                    {
+                        missingBossTimer = 0f;
+                        if (hpBarUI != null)
+                            hpBarUI.SetTimer(lockbit.RemainingBossTime);
+                    }
+
+                    yield return null;
+                }
+
+                isTimerRunning = false;
+                if (hpBarUI != null)
+                    hpBarUI.SetTimer(0f);
+                yield break;
             }
 
             float battleTimer = subSpawns[0].Wave_Time;
@@ -335,6 +437,9 @@ public class WaveManager : MonoBehaviour
                 }
 
                 if (!isLastWave &&
+                    !skipButtonDismissedThisWave &&
+                    !battleSkipRequested &&
+                    !IsGameOver() &&
                     battleTimer <= 20f &&
                     waveSkipButtonObject != null &&
                     !waveSkipButtonObject.activeSelf)
@@ -354,8 +459,7 @@ public class WaveManager : MonoBehaviour
             if (hpBarUI != null)
                 hpBarUI.SetTimer(0f);
 
-            if (waveSkipButtonObject != null)
-                waveSkipButtonObject.SetActive(false);
+            HideWaveSkipButton();
 
             bool isLast =
                 w >= uniqueWaveIDs.Count - 1;
@@ -439,6 +543,7 @@ public class WaveManager : MonoBehaviour
 
         SaveBestTime();
 
+        HideWaveSkipButton();
         if (stageClearUI != null)
             stageClearUI.SetActive(true);
 
@@ -652,6 +757,7 @@ public class WaveManager : MonoBehaviour
     {
         if (currentStageID != 40002) return;
         isTimerRunning = false;
+        HideWaveSkipButton();
         SaveBestTime();
         Debug.Log("[WaveManager] LOCKBIT 처치: 최고 기록 저장 완료");
     }
@@ -662,6 +768,13 @@ public class WaveManager : MonoBehaviour
 
     public void OnClick_SkipIntermission()
     {
+        // 클릭 순간 바로 숨기고, 같은 웨이브 안에서는 다시 켜지지 않게 합니다.
+        skipButtonDismissedThisWave = true;
+        HideWaveSkipButton();
+
+        // 결과 화면에서는 스킵이 게임 진행을 변경할 수 없게 합니다.
+        if (IsGameOver()) return;
+
         if (isIntermissionActive)
         {
             skipRequested = true;
@@ -719,6 +832,8 @@ public class WaveManager : MonoBehaviour
         isIntermissionActive = false;
         skipRequested = false;
         battleSkipRequested = false;
+        skipButtonDismissedThisWave = false;
+        HideWaveSkipButton();
 
         activeSpawnSequences = 0;
         spawnedStageBossIDs.Clear();

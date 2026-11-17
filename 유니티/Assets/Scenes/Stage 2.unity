@@ -5377,6 +5377,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Node
   currentTurret: {fileID: 0}
   tileEffectPrefab: {fileID: 6915508614258229378, guid: 7d04091571f241c4d9b0c715303c81f8, type: 3}
+  useLocalParticleSimulation: 1
+  keepEffectAfterTowerPlaced: 1
+  showEffectDebugLog: 0
 --- !u!1 &541345538
 GameObject:
   m_ObjectHideFlags: 0
@@ -5821,11 +5824,6 @@ RectTransform:
   m_AnchoredPosition: {x: -4.0549, y: 1.8987}
   m_SizeDelta: {x: 55.51, y: 15.997}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!1 &580740591 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 5095989826178493744, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
-  m_PrefabInstance: {fileID: 2020899810}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &612570664
 GameObject:
   m_ObjectHideFlags: 0
@@ -7704,6 +7702,7 @@ GameObject:
   m_Component:
   - component: {fileID: 748347950}
   - component: {fileID: 748347953}
+  - component: {fileID: 748347954}
   m_Layer: 0
   m_Name: CenterTower
   m_TagString: Untagged
@@ -7744,6 +7743,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0cc108803b610954593036d2af9fe9e3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GoalPoint
+--- !u!114 &748347954
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 748347949}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6938b464421bbd1429398a75c86a09a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TowerRotator
+  rotationAngle: 90
+  rotationSpeed: 5
+  rotationCooldown: 10
+  leftRotateButton: {fileID: 0}
+  rightRotateButton: {fileID: 0}
+  correctStage2Pivot: 1
+  stage2RotationPivot: {fileID: 2020899811}
+  showDebugLog: 1
+  showCallStack: 1
 --- !u!1 &771470751
 GameObject:
   m_ObjectHideFlags: 0
@@ -10725,6 +10745,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CenterTowerClick
   towerTiles: {fileID: 1524624719}
+  towerRotator: {fileID: 0}
+  showDebugLog: 1
 --- !u!1001 &1045284499
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12577,6 +12599,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Node
   currentTurret: {fileID: 0}
   tileEffectPrefab: {fileID: 6915508614258229378, guid: 7d04091571f241c4d9b0c715303c81f8, type: 3}
+  useLocalParticleSimulation: 1
+  keepEffectAfterTowerPlaced: 1
+  showEffectDebugLog: 0
 --- !u!1 &1156988358
 GameObject:
   m_ObjectHideFlags: 0
@@ -12800,8 +12825,10 @@ MonoBehaviour:
   - {fileID: 2616419416627571295, guid: 4f492b37c28361b41a8a979d4cd9ccdd, type: 3}
   navMeshSearchRadius: 5
   maxHeightDifference: 5
-  maxHorizontalDifference: 3
+  maxHorizontalDifference: 5
   heightProbeStep: 0.5
+  autoFixAgentPhysics: 1
+  disableAnimatorRootMotion: 1
   showDebugLog: 1
 --- !u!1 &1172170566
 GameObject:
@@ -13758,6 +13785,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Node
   currentTurret: {fileID: 0}
   tileEffectPrefab: {fileID: 6915508614258229378, guid: 7d04091571f241c4d9b0c715303c81f8, type: 3}
+  useLocalParticleSimulation: 1
+  keepEffectAfterTowerPlaced: 1
+  showEffectDebugLog: 0
 --- !u!1 &1266182864
 GameObject:
   m_ObjectHideFlags: 0
@@ -16981,6 +17011,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Node
   currentTurret: {fileID: 0}
   tileEffectPrefab: {fileID: 6915508614258229378, guid: 7d04091571f241c4d9b0c715303c81f8, type: 3}
+  useLocalParticleSimulation: 1
+  keepEffectAfterTowerPlaced: 1
+  showEffectDebugLog: 0
 --- !u!1 &1668509963
 GameObject:
   m_ObjectHideFlags: 0
@@ -19734,6 +19767,10 @@ PrefabInstance:
       propertyPath: towerTiles
       value: 
       objectReference: {fileID: 1524624719}
+    - target: {fileID: 1105851335292853337, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
+      propertyPath: towerRotator
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 3953545375593045889, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
       propertyPath: m_RayTracingMode
       value: 2
@@ -19793,35 +19830,13 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 5095989826178493744, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2020899816}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
 --- !u!4 &2020899811 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7413278895939192293, guid: d91dba555dfea0c41a70b5a862366b00, type: 3}
   m_PrefabInstance: {fileID: 2020899810}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &2020899816
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 580740591}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6938b464421bbd1429398a75c86a09a2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::TowerRotator
-  rotationAngle: 90
-  rotationSpeed: 5
-  rotationCooldown: 10
-  leftRotateButton: {fileID: 0}
-  rightRotateButton: {fileID: 0}
-  showDebugLog: 1
-  showCallStack: 1
 --- !u!1 &2028863341
 GameObject:
   m_ObjectHideFlags: 0
@@ -21999,6 +22014,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CenterTowerClick
   towerTiles: {fileID: 1524624719}
+  towerRotator: {fileID: 0}
+  showDebugLog: 1
 --- !u!4 &4149491566080577764
 Transform:
   m_ObjectHideFlags: 0

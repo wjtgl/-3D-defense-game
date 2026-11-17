@@ -21,6 +21,12 @@ public class Waypoints_Stage2 : MonoBehaviour
     [Min(0f)] public float maxHeightDifference = 3f;
     [Min(0.05f)] public float maxHorizontalDifference = 1f;
     [Min(0.1f)] public float heightProbeStep = 0.5f;
+
+    [Header("NavMesh 이동 방해 요소 보정")]
+    [Tooltip("NavMeshAgent와 Rigidbody가 루트 Transform을 동시에 움직이지 않도록 합니다.")]
+    public bool autoFixAgentPhysics = true;
+    [Tooltip("애니메이션 Root Motion이 NavMesh 이동을 덮어쓰지 않도록 합니다.")]
+    public bool disableAnimatorRootMotion = true;
     public bool showDebugLog = true;
 
     public static Transform[] path1Points;
@@ -157,6 +163,9 @@ public class Waypoints_Stage2 : MonoBehaviour
         }
 
         GameObject enemyObj = Instantiate(prefab, navPosition, Quaternion.identity);
+        // 생성 직후 이동을 막는 Rigidbody/RootMotion 설정을 안전하게 보정한다.
+        // Start()에서 에이전트가 활성화되기 전에 적용되어야 한다.
+        FixNavMeshPhysics(enemyObj);
         // Instantiate 이후 첫 Start/InitializeMovement 전에 pathIndex를 넘긴다.
         if (isMallox)
         {
@@ -179,7 +188,8 @@ public class Waypoints_Stage2 : MonoBehaviour
                 return;
             }
             movement.pathIndex = pathIdx;
-            // 소환과 이동의 탐색 허용치가 달라 목적지를 못 찾는 문제 방지
+            // 스폰 검사 범위는 목적지 검사 범위의 최솟값으로만 반영한다.
+            // Stage2 이동 스크립트가 Inspector에서 가진 더 넓은 설정을 덮어쓰지 않는다.
             movement.ConfigureWaypointSearch(
                 maxHorizontalDifference, maxHeightDifference, heightProbeStep);
         }
@@ -189,6 +199,35 @@ public class Waypoints_Stage2 : MonoBehaviour
                       $"경로={(pathIdx == 0 ? "A" : "B")}, Source={source}, " +
                       $"요청={requested}, NavMesh={navPosition}, " +
                       $"높이차={Mathf.Abs(requested.y - navPosition.y):F2}", enemyObj);
+    }
+
+    // Stage2 몬스터는 이동을 NavMeshAgent에 맡깁니다.
+    // 다이나믹 Rigidbody 또는 RootMotion이 루트를 고정/이동시키면 에이전트가 제자리일 수 있습니다.
+    private void FixNavMeshPhysics(GameObject enemyObj)
+    {
+        if (enemyObj == null) return;
+
+        if (autoFixAgentPhysics)
+        {
+            Rigidbody body = enemyObj.GetComponent<Rigidbody>();
+            if (body != null)
+            {
+                body.isKinematic = true;
+                body.useGravity = false;
+                body.constraints &= ~(RigidbodyConstraints.FreezePositionX |
+                                      RigidbodyConstraints.FreezePositionY |
+                                      RigidbodyConstraints.FreezePositionZ);
+            }
+        }
+
+        if (disableAnimatorRootMotion)
+        {
+            Animator[] animators = enemyObj.GetComponentsInChildren<Animator>(true);
+            foreach (Animator anim in animators)
+            {
+                if (anim != null) anim.applyRootMotion = false;
+            }
+        }
     }
 
     private bool TryFindSpawnPosition(Vector3 requested, NavMeshQueryFilter filter,
@@ -224,7 +263,8 @@ public class Waypoints_Stage2 : MonoBehaviour
             if (horizontal > maxHorizontalDifference || vertical > maxHeightDifference)
                 continue;
 
-            float score = horizontal + vertical * 0.1f;
+            // 통로 아래쪽 별도 NavMesh보다 소환 포인트와 높이가 맞는 표면 우선.
+            float score = horizontal * 2f + vertical * 3f;
             if (score < bestScore)
             {
                 bestScore = score;

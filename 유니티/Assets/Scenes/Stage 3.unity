@@ -449,7 +449,7 @@ Transform:
   m_GameObject: {fileID: 36207451}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -47.6, y: 0, z: -46.4}
+  m_LocalPosition: {x: -48.65, y: 0, z: -43.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4409,7 +4409,7 @@ MonoBehaviour:
   currentWaveIndex: 0
   totalWaves: 0
   currentWaveID: 50015
-  gameOverUI: {fileID: 0}
+  gameOverUI: {fileID: 587210714}
   stageClearUI: {fileID: 0}
   baseDamageEffect: {fileID: 5910678541547578715, guid: acb5ae4006d795f49ad638c69d531847, type: 3}
   baseTowerTransform: {fileID: 748347950}
@@ -4438,7 +4438,7 @@ Transform:
   m_GameObject: {fileID: 479576012}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -47.6, y: 0, z: -3.6}
+  m_LocalPosition: {x: -63.9, y: 0, z: 13.45}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -5046,6 +5046,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Node
   currentTurret: {fileID: 0}
   tileEffectPrefab: {fileID: 6915508614258229378, guid: 7d04091571f241c4d9b0c715303c81f8, type: 3}
+  useLocalParticleSimulation: 1
+  keepEffectAfterTowerPlaced: 1
+  showEffectDebugLog: 0
 --- !u!1 &542645862
 GameObject:
   m_ObjectHideFlags: 0
@@ -7605,6 +7608,8 @@ MonoBehaviour:
   rotationCooldown: 10
   leftRotateButton: {fileID: 0}
   rightRotateButton: {fileID: 0}
+  correctStage2Pivot: 1
+  stage2RotationPivot: {fileID: 0}
   showDebugLog: 1
   showCallStack: 1
 --- !u!114 &748347953
@@ -10585,6 +10590,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CenterTowerClick
   towerTiles: {fileID: 1524624719}
+  towerRotator: {fileID: 0}
+  showDebugLog: 1
 --- !u!1 &1048895784
 GameObject:
   m_ObjectHideFlags: 0
@@ -11488,6 +11495,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Node
   currentTurret: {fileID: 0}
   tileEffectPrefab: {fileID: 6915508614258229378, guid: 7d04091571f241c4d9b0c715303c81f8, type: 3}
+  useLocalParticleSimulation: 1
+  keepEffectAfterTowerPlaced: 1
+  showEffectDebugLog: 0
 --- !u!1 &1148468310
 GameObject:
   m_ObjectHideFlags: 0
@@ -11962,6 +11972,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1222303526}
+  - component: {fileID: 1222303527}
   m_Layer: 0
   m_Name: BossDiamondWaypoints
   m_TagString: Untagged
@@ -11989,6 +12000,23 @@ Transform:
   - {fileID: 1511199995}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1222303527
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1222303525}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1616a4d2488bac4ba478a0a2ab03d0a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossDiamondRoute
+  movementPoints:
+  - {fileID: 1583598689}
+  - {fileID: 2064696293}
+  showRouteGizmos: 1
+  gizmoRadius: 0.5
 --- !u!1 &1228832537
 GameObject:
   m_ObjectHideFlags: 0
@@ -12889,6 +12917,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Node
   currentTurret: {fileID: 0}
   tileEffectPrefab: {fileID: 6915508614258229378, guid: 7d04091571f241c4d9b0c715303c81f8, type: 3}
+  useLocalParticleSimulation: 1
+  keepEffectAfterTowerPlaced: 1
+  showEffectDebugLog: 0
 --- !u!1001 &1264852727
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -15300,7 +15331,7 @@ Transform:
   m_GameObject: {fileID: 1583598688}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -62.7, y: 0, z: 15.6}
+  m_LocalPosition: {x: -64.44, y: 0, z: 39.28}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -15923,6 +15954,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Node
   currentTurret: {fileID: 0}
   tileEffectPrefab: {fileID: 6915508614258229378, guid: 7d04091571f241c4d9b0c715303c81f8, type: 3}
+  useLocalParticleSimulation: 1
+  keepEffectAfterTowerPlaced: 1
+  showEffectDebugLog: 0
 --- !u!1 &1663328632
 GameObject:
   m_ObjectHideFlags: 0
@@ -19767,7 +19801,7 @@ Transform:
   m_GameObject: {fileID: 2064696292}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -62.6, y: 0, z: -46.4}
+  m_LocalPosition: {x: -65.46, y: 3.65, z: -52.17}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -21181,6 +21215,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CenterTowerClick
   towerTiles: {fileID: 1524624719}
+  towerRotator: {fileID: 0}
+  showDebugLog: 1
 --- !u!4 &4149491566080577764
 Transform:
   m_ObjectHideFlags: 0
