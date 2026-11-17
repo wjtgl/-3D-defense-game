@@ -198,7 +198,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AreaEffect
   visualRoot: {fileID: 5863723850980832932}
   baseVisualDiameter: 1
-  radius: 3
+  radius: 0.05
   duration: 3
   slowCheckInterval: 0.25
   skillID: 60001
