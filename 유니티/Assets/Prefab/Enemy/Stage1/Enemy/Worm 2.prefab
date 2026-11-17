@@ -144,6 +144,10 @@ MonoBehaviour:
   enemyID: 20015
   targetVisualTransform: {fileID: 7952527868290647629}
   modelCenterOffset: {x: 0, y: -90, z: 0}
+  enableAirVisual: 1
+  airVisualHeight: 1.5
+  airHoverAmplitude: 0.15
+  airHoverFrequency: 1
   enemyName: Worm
   health: 0
   maxHealth: 0
@@ -206,10 +210,18 @@ MonoBehaviour:
   waypointVerticalTolerance: 3
   waypointReachDistance: 0.5
   firstWaypointSkipDistance: 0.75
+  waypointHeightProbeStep: 0.5
+  skipReachedWaypoint: 1
+  stuckRetrySeconds: 3
+  destinationRetryInterval: 1
+  logDestinationFailures: 1
   rotationSpeed: 12
   rotationOffset: -90
   attackDuration: 1.5
   showDebugLog: 0
+  disableWormRootMotion: 1
+  diagnoseStationaryWorm: 1
+  wormDiagnosticInterval: 3
 --- !u!65 &8717045181612769719
 BoxCollider:
   m_ObjectHideFlags: 0

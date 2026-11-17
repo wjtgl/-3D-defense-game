@@ -11798,8 +11798,9 @@ MonoBehaviour:
   - {fileID: 7284252828710444279, guid: 2b47397b7b1d8b745b1fc7af3779a341, type: 3}
   navMeshSearchRadius: 3
   maxHeightDifference: 3
-  maxHorizontalDifference: 1
+  maxHorizontalDifference: 3
   heightProbeStep: 0.5
+  retryAtFirstWaypoint: 1
   showDebugLog: 1
 --- !u!1 &1201170088
 GameObject:
@@ -20510,7 +20511,7 @@ Transform:
   m_GameObject: {fileID: 2144576225}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 20.39, y: 3.87, z: 18.73}
+  m_LocalPosition: {x: 20.39, y: 3.14, z: 18.73}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []

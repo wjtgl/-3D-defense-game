@@ -1135,6 +1135,7 @@ MonoBehaviour:
   stageClearUI: {fileID: 1665981031}
   waveSkipButtonObject: {fileID: 1234520581}
   hpBarUI: {fileID: 846792564}
+  expectedTotalWaves: 0
   showSpawnDebug: 1
 --- !u!4 &98258426
 Transform:
@@ -11440,8 +11441,11 @@ MonoBehaviour:
   - {fileID: 7284252828710444279, guid: 333fa9d5aa0864b40ad0464b44a0cbf9, type: 3}
   - {fileID: 7284252828710444279, guid: 321b711d6ebdd5546a6e93f336832b00, type: 3}
   - {fileID: 7284252828710444279, guid: 51b52864ad03b4945916655baaed48ba, type: 3}
-  navMeshSearchRadius: 1
+  navMeshSearchRadius: 3
   maxHeightDifference: 0.75
+  maxHorizontalDifference: 3
+  heightProbeStep: 0.5
+  retryAtFirstWaypoint: 1
   showDebugLog: 1
 --- !u!4 &1164836723 stripped
 Transform:

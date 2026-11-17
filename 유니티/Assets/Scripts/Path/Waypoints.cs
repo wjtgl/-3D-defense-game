@@ -29,6 +29,10 @@ public class Waypoints : MonoBehaviour
     [Tooltip("SpawnPoint 위아래로 검색할 간격")]
     [Min(0.1f)] public float heightProbeStep = 0.5f;
 
+    [Header("소환 실패 시 대체 위치")]
+    [Tooltip("지정된 SpawnPoint에서 NavMesh를 찾지 못하면 같은 경로의 첫 번째 웨이포인트에서 재시도합니다. 다른 경로로 소환하지 않습니다.")]
+    public bool retryAtFirstWaypoint = true;
+
     [Header("디버그")]
     public bool showDebugLog = true;
 
@@ -235,32 +239,54 @@ public class Waypoints : MonoBehaviour
             return;
         }
 
-        // SpawnPoint 좌표 가져오기
-        if (!TryGetSpawnPosition(
-            pathIdx,
-            targetPath,
-            out Vector3 requestedPosition))
-        {
+        // 요청된 A/B 경로의 소환 위치만 사용합니다.
+        if (!TryGetSpawnPosition(pathIdx, targetPath, out Vector3 requestedPosition))
             return;
+
+        NavMeshQueryFilter filter = new NavMeshQueryFilter
+        {
+            agentTypeID = prefabAgent.agentTypeID,
+            areaMask = prefabAgent.areaMask
+        };
+
+        string sourceDescription = "SpawnPoints[" + pathIdx + "]";
+        bool found = TryFindSpawnNavMesh(requestedPosition, filter,
+            out Vector3 finalPosition, out string reason);
+
+        // 같은 경로의 첫 웨이포인트만 예비 소환점으로 사용.
+        // 다른 경로로 자동 변경하면 CSV의 A/B 배치가 깨지므로 금지합니다.
+        if (!found && retryAtFirstWaypoint && targetPath[0] != null &&
+            Vector3.Distance(requestedPosition, targetPath[0].position) > 0.01f)
+        {
+            Vector3 backup = targetPath[0].position;
+            if (TryFindSpawnNavMesh(backup, filter, out Vector3 backupPosition,
+                out string backupReason))
+            {
+                found = true;
+                finalPosition = backupPosition;
+                sourceDescription = "같은 경로의 첫 번째 웨이포인트 (예비 소환점)";
+                Debug.LogWarning(
+                    $"[Waypoints] {(pathIdx == 0 ? "A" : "B")} 경로의 " +
+                    $"SpawnPoint 탐색 실패. 동일 경로 Waypoint[0]에서 대신 소환.\n" +
+                    $"원래 위치={requestedPosition}, 원인={reason}\n" +
+                    $"대체 위치={backupPosition}", this);
+            }
+            else
+            {
+                reason += $"\n첫 번째 웨이포인트 재검색도 실패: " +
+                          $"위치={backup}, 상세={backupReason}";
+            }
         }
 
-        // 현재 몬스터와 같은 Agent Type 사용
-        NavMeshQueryFilter filter =
-            new NavMeshQueryFilter
-            {
-                agentTypeID = prefabAgent.agentTypeID,
-                areaMask = prefabAgent.areaMask
-            };
-
-        if (!TryFindSpawnNavMesh(requestedPosition, filter, out Vector3 finalPosition,
-                                 out string reason))
+        if (!found)
         {
             Debug.LogError(
                 $"[Waypoints] 스폰 위치 NavMesh 탐색 실패! Enemy={enemyID} " +
                 $"경로={(pathIdx == 0 ? "A" : "B")}\n" +
                 $"Spawn={requestedPosition}, AgentType={prefabAgent.agentTypeID}\n" +
                 $"반경={navMeshSearchRadius}, 수평허용={maxHorizontalDifference}, " +
-                $"높이허용={maxHeightDifference}\n원인={reason}", this);
+                $"높이허용={maxHeightDifference}\n원인={reason}\n" +
+                "NavMeshSurface의 Agent Type/Bake와 해당 경로 SpawnPoint를 확인하세요.", this);
             return;
         }
 
@@ -271,7 +297,8 @@ public class Waypoints : MonoBehaviour
                 $"Enemy ID: {enemyID}\n" +
                 $"Path: {(pathIdx == 0 ? "A" : "B")}\n" +
                 $"요청 위치: {requestedPosition}\n" +
-                $"NavMesh 위치: {finalPosition}",
+                $"NavMesh 위치: {finalPosition}\n" +
+                $"사용 위치: {sourceDescription}",
                 this
             );
         }
@@ -318,29 +345,64 @@ public class Waypoints : MonoBehaviour
         out Vector3 result, out string reason)
     {
         result = requested;
-        reason = "NavMesh 미발견 또는 허용 범위 밖";
+        reason = "검색된 NavMesh가 없습니다.";
+
         float bestScore = float.PositiveInfinity;
         float step = Mathf.Max(0.1f, heightProbeStep);
         int steps = Mathf.CeilToInt(maxHeightDifference / step);
         bool sampled = false;
+        float nearestHorizontal = float.PositiveInfinity;
+        float nearestVertical = float.PositiveInfinity;
+        Vector3 nearestSurface = Vector3.zero;
+        float nearestScore = float.PositiveInfinity;
+
+        // 원본 높이를 중심으로 상하 반복 탐색하며 최적 후보 선택.
         for (int i = -steps; i <= steps; i++)
         {
             Vector3 probe = requested + Vector3.up * (i * step);
             if (!NavMesh.SamplePosition(probe, out NavMeshHit hit,
-                Mathf.Max(0.05f, navMeshSearchRadius), filter)) continue;
+                Mathf.Max(0.05f, navMeshSearchRadius), filter))
+                continue;
+
             sampled = true;
-            float flat = Vector2.Distance(new Vector2(requested.x, requested.z),
-                                          new Vector2(hit.position.x, hit.position.z));
+            float flat = Vector2.Distance(
+                new Vector2(requested.x, requested.z),
+                new Vector2(hit.position.x, hit.position.z));
             float height = Mathf.Abs(requested.y - hit.position.y);
-            if (flat > maxHorizontalDifference || height > maxHeightDifference) continue;
-            float score = flat * 4f + height;
-            if (score >= bestScore) continue;
+
+            float candidateScore = flat * 4f + height;
+            if (candidateScore < nearestScore)
+            {
+                nearestScore = candidateScore;
+                nearestSurface = hit.position;
+            }
+            nearestHorizontal = Mathf.Min(nearestHorizontal, flat);
+            nearestVertical = Mathf.Min(nearestVertical, height);
+
+            if (flat > maxHorizontalDifference || height > maxHeightDifference)
+                continue;
+
+            if (candidateScore >= bestScore)
+                continue;
+
             result = hit.position;
-            bestScore = score;
+            bestScore = candidateScore;
         }
-        if (bestScore < float.PositiveInfinity) return true;
-        reason = sampled ? "NavMesh가 있지만 수평/높이 허용치 초과" :
-            "근처에 해당 Agent Type/Area Mask의 NavMesh가 없음 (Bake 확인)";
+
+        if (!float.IsPositiveInfinity(bestScore))
+        {
+            reason = "성공";
+            return true;
+        }
+
+        reason = sampled
+            ? $"NavMesh는 발견했지만 허용 범위 밖입니다. " +
+              $"가장 근접한 점수의 후보={nearestSurface}, " +
+              $"최소 수평거리={nearestHorizontal:F2}, " +
+              $"최소 높이차={nearestVertical:F2}. " +
+              "(두 최솟값은 다른 후보에서 나왔을 수 있음)"
+            : "해당 Agent Type/Area Mask의 NavMesh를 찾지 못했습니다. " +
+              "해당 씬 NavMeshSurface를 Bake하고 SpawnPoint 좌표를 확인하세요.";
         return false;
     }
 
@@ -386,41 +448,57 @@ public class Waypoints : MonoBehaviour
         out Vector3 spawnPosition)
     {
         spawnPosition = Vector3.zero;
+        Transform expectedParent = pathIdx == 0 ? leftWayPoints : rightWayPoints;
+        Transform otherParent = pathIdx == 0 ? rightWayPoints : leftWayPoints;
 
-        if (spawnPoints != null &&
-            spawnPoints.Length > pathIdx &&
+        if (spawnPoints != null && spawnPoints.Length > pathIdx &&
             spawnPoints[pathIdx] != null)
         {
             Transform spawn = spawnPoints[pathIdx];
-
-            // 경로 그룹 자체를 등록한 경우
-            if (spawn == leftWayPoints ||
-                spawn == rightWayPoints)
+            if (spawn == leftWayPoints || spawn == rightWayPoints)
             {
                 Debug.LogError(
-                    $"[Waypoints] SpawnPoints[{pathIdx}]에 " +
-                    "경로 그룹 자체가 연결되어 있습니다.\n" +
-                    "실제 SpawnPoint 오브젝트를 연결하세요.",
-                    this
-                );
+                    $"[Waypoints] SpawnPoints[{pathIdx}]에 경로 그룹 자체가 연결되어 있습니다. " +
+                    "실제 SpawnPoint 또는 개별 웨이포인트를 연결하세요.", this);
+                return false;
+            }
+
+            // A 슬롯에 B의 자식을, B 슬롯에 A의 자식을 연결한 경우 차단.
+            if (otherParent != null && spawn.IsChildOf(otherParent))
+            {
+                Debug.LogError(
+                    $"[Waypoints] SpawnPoints[{pathIdx}]의 '{spawn.name}'은 " +
+                    $"{otherParent.name} 아래에 있습니다. " +
+                    $"{(pathIdx == 0 ? "A" : "B")} 경로 소환점으로 다시 연결하세요.", this);
+                return false;
+            }
+
+            // 같은 오브젝트를 A/B에 중복 연결하면 양쪽 소환점이 같아집니다.
+            int otherIdx = 1 - pathIdx;
+            if (spawnPoints.Length > otherIdx && spawnPoints[otherIdx] == spawn)
+            {
+                Debug.LogError(
+                    "[Waypoints] SpawnPoints[0]과 [1]에 똑같은 오브젝트가 연결되어 있습니다. " +
+                    "A와 B에는 별도 소환점을 지정하세요.", this);
                 return false;
             }
 
             spawnPosition = spawn.position;
+            if (showDebugLog)
+                Debug.Log($"[Waypoints] {(pathIdx == 0 ? "A" : "B")} 소환점 " +
+                    $"{spawn.name}, 부모={spawn.parent?.name ?? "없음"}, 위치={spawnPosition}", this);
             return true;
         }
 
-        Debug.LogWarning(
-            $"[Waypoints] SpawnPoints[{pathIdx}]가 " +
-            "없어 첫 번째 웨이포인트를 사용합니다.",
-            this
-        );
-
-        if (targetPath == null ||
-            targetPath.Length == 0 ||
-            targetPath[0] == null)
+        if (targetPath == null || targetPath.Length == 0 || targetPath[0] == null)
+        {
+            Debug.LogError("[Waypoints] 소환점과 첫 번째 웨이포인트 모두 없습니다.", this);
             return false;
+        }
 
+        Debug.LogWarning(
+            $"[Waypoints] SpawnPoints[{pathIdx}]가 비어 있어 " +
+            $"{expectedParent?.name ?? "해당 경로"}의 첫 번째 웨이포인트를 사용합니다.", this);
         spawnPosition = targetPath[0].position;
         return true;
     }
