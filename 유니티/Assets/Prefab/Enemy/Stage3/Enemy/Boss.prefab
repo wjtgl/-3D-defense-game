@@ -22,43 +22,43 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -100.03084
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 9.452917
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 29.660519
+      value: 7.03
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.501816
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalRotation.x
-      value: 0.09752285
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.8369991
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalRotation.z
-      value: -0.19519854
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
-      value: 25.128
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 117.65
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
-      value: -2.067
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_ConstrainProportionsScale
@@ -74,19 +74,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2548168193601941468, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.2652253
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 2548168193601941468, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.22249547
+      value: -0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 2548168193601941468, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.8318954
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2548168193601941468, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0.43370658
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -161,7 +161,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   enemyID: 20052
   targetVisualTransform: {fileID: 7997178175880961365}
-  modelCenterOffset: {x: -57.1, y: 152.8, z: -14.95}
+  modelCenterOffset: {x: -90, y: 0, z: 0}
   enableAirVisual: 1
   airVisualHeight: 1.5
   airHoverAmplitude: 0.15
@@ -225,8 +225,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.38843784, y: 0.37691417, z: 0.36086446}
-  m_Center: {x: 0.02, y: 0.12, z: -0.05}
+  m_Size: {x: 0.38843784, y: 0.19149746, z: 0.48799792}
+  m_Center: {x: 0.02, y: 0.1842386, z: 0.013566933}
 --- !u!54 &5783394973905066705
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -323,11 +323,11 @@ MonoBehaviour:
   bossID: 20052
   malloxID: 20051
   phase2HealthPercent: 50
+  phase2RetryInterval: 3
   bossTimeLimit: 180
   firstSkillDelay: 4
   skillCooldown: 45
   showDebugLog: 1
-  victoryDelay: 1.5
 --- !u!114 &7887814755327112378
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -350,6 +350,10 @@ MonoBehaviour:
   waypointObjectName: BossDiamondWaypoints
   preferSceneParentPoints: 1
   autoPointCount: 2
+  firstPointForPathA: 1
+  firstPointForPathB: 2
+  pingPongMovement: 1
+  minPointSwitchInterval: 0.15
   waypointReachDistance: 0.8
   navMeshSampleRadius: 2
   maxWaypointHeightDifference: 3
@@ -360,6 +364,7 @@ MonoBehaviour:
   stuckRetrySeconds: 4
   turnSpeed: 12
   rotationOffset: -90
+  retryAtAgentHeight: 1
   showDebugLog: 1
 --- !u!4 &7997178175880961365 stripped
 Transform:

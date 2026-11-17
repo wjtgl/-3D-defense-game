@@ -7,55 +7,143 @@ using TMPro;
 public class LoadingSceneManager : MonoBehaviour
 {
     [Header("UI 슬라이더 & 텍스트 연결")]
-    public Slider loadingSlider;         // 방금 세팅한 슬라이더 연결
-    public TextMeshProUGUI progressText; // "LOADING... XX%" 텍스트 연결
+    public Slider loadingSlider;
+    public TextMeshProUGUI progressText;
 
     [Header("로딩 연출 속도")]
-    public float fakeLoadingSpeed = 1.2f; // 게이지가 부드럽게 차오르는 속도 보정
+    [Min(0.01f)]
+    public float fakeLoadingSpeed = 1.2f;
 
-    void Start()
+    private void Start()
     {
-        // 스테이지 선택창이나 결과창에서 저장해 둔 다음에 진입할 씬 이름을 가져옴 (기본값: Stage 1)
-        string targetScene = PlayerPrefs.GetString("TargetScene", "Stage 1");
+        // 승리 화면에서 정지한 시간을 복구합니다.
+        Time.timeScale = 1f;
+
+        if (loadingSlider != null)
+        {
+            loadingSlider.minValue = 0f;
+            loadingSlider.maxValue = 1f;
+            loadingSlider.wholeNumbers = false;
+        }
+
+        SetProgress(0f);
+
+        string targetScene = PlayerPrefs
+            .GetString("TargetScene", "Stage 1")
+            .Trim();
+
+        if (string.IsNullOrEmpty(targetScene))
+        {
+            ShowError("TargetScene에 목적지 씬 이름이 없습니다.");
+            return;
+        }
+
+        if (targetScene == SceneManager.GetActiveScene().name)
+        {
+            ShowError(
+                "목적지가 현재 로딩 씬으로 지정되어 있습니다: "
+                + targetScene
+            );
+            return;
+        }
+
+        if (!Application.CanStreamedLevelBeLoaded(targetScene))
+        {
+            ShowError(
+                $"'{targetScene}' 씬을 불러올 수 없습니다. " +
+                "씬 이름과 Build Profiles의 Scene List 등록 및 " +
+                "체크 상태를 확인하세요."
+            );
+            return;
+        }
+
+        Debug.Log($"[Loading] 목적지: '{targetScene}'", this);
 
         StartCoroutine(LoadSceneAsyncProcess(targetScene));
     }
 
-    IEnumerator LoadSceneAsyncProcess(string sceneName)
+    private IEnumerator LoadSceneAsyncProcess(string sceneName)
     {
         yield return null;
 
-        // 비동기로 씬 백그라운드 로드 시작
-        AsyncOperation operation = SceneManager.LoadSceneAsync(sceneName);
-        operation.allowSceneActivation = false; // 90%에서 로딩을 잠시 멈추고 연출 대기
+        AsyncOperation operation;
+
+        try
+        {
+            operation = SceneManager.LoadSceneAsync(
+                sceneName,
+                LoadSceneMode.Single
+            );
+        }
+        catch (System.Exception exception)
+        {
+            ShowError(
+                $"'{sceneName}' 로드 시작 실패: {exception.Message}"
+            );
+            yield break;
+        }
+
+        if (operation == null)
+        {
+            ShowError(
+                $"'{sceneName}'의 로딩 작업이 생성되지 않았습니다."
+            );
+            yield break;
+        }
+
+        operation.allowSceneActivation = false;
 
         float displayProgress = 0f;
 
-        while (!operation.isDone)
+        while (operation.progress < 0.9f || displayProgress < 1f)
         {
+            float targetProgress =
+                Mathf.Clamp01(operation.progress / 0.9f);
+
+            // 게임 시간 정지 여부와 관계없이 진행합니다.
+            displayProgress = Mathf.MoveTowards(
+                displayProgress,
+                targetProgress,
+                Time.unscaledDeltaTime *
+                Mathf.Max(0.01f, fakeLoadingSpeed)
+            );
+
+            SetProgress(displayProgress);
+
             yield return null;
-
-            // 유니티 자체 로딩 진행도는 0.0 ~ 0.9 사이
-            float targetProgress = Mathf.Clamp01(operation.progress / 0.9f);
-
-            // 슬라이더 바가 툭툭 끊기지 않고 부드럽게 스르륵 차오르도록 보간
-            displayProgress = Mathf.MoveTowards(displayProgress, targetProgress, Time.deltaTime * fakeLoadingSpeed);
-
-            if (loadingSlider != null)
-                loadingSlider.value = displayProgress;
-
-            if (progressText != null)
-                progressText.text = $"LOADING... {(int)(displayProgress * 100)}%";
-
-            // 로딩이 거의 끝났고(99%), 바도 가득 찼을 때 실제 씬 전환 허용
-            if (operation.progress >= 0.9f && displayProgress >= 0.95f)
-            {
-                if (loadingSlider != null) loadingSlider.value = 1f;
-                if (progressText != null) progressText.text = "LOADING... 100%";
-
-                yield return new WaitForSeconds(0.4f); // 꽉 찬 뒤 0.4초 연출 대기
-                operation.allowSceneActivation = true;
-            }
         }
+
+        SetProgress(1f);
+
+        yield return new WaitForSecondsRealtime(0.4f);
+
+        Debug.Log(
+            $"[Loading] 씬 전환 허용: '{sceneName}'",
+            this
+        );
+
+        operation.allowSceneActivation = true;
+
+        yield return operation;
+    }
+
+    private void SetProgress(float progress)
+    {
+        if (loadingSlider != null)
+            loadingSlider.value = progress;
+
+        if (progressText != null)
+        {
+            progressText.text =
+                $"LOADING... {Mathf.FloorToInt(progress * 100f)}%";
+        }
+    }
+
+    private void ShowError(string message)
+    {
+        Debug.LogError("[Loading] " + message, this);
+
+        if (progressText != null)
+            progressText.text = "LOADING ERROR";
     }
 }
