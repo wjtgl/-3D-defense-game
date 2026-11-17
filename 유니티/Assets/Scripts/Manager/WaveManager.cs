@@ -16,6 +16,10 @@ public class WaveManager : MonoBehaviour
     [Header("HP바 UI 연결")]
     public BaseHPBarUI hpBarUI;
 
+    [Header("CSV 데이터 검증")]
+    [Tooltip("스테이지 테이블 Total_Waves 값. 0이면 비교를 생략합니다. 실제 웨이브 행 수를 임의로 잘라내지 않습니다.")]
+    [Min(0)] public int expectedTotalWaves = 0;
+
     [Header("디버그")]
     public bool showSpawnDebug = true;
 
@@ -89,7 +93,10 @@ public class WaveManager : MonoBehaviour
             ElapsedTime += Time.deltaTime;
     }
 
+    // ===================================================
     // 스테이지 확인
+    // ===================================================
+
     private int GetCurrentStageID()
     {
         string sceneName =
@@ -157,6 +164,10 @@ public class WaveManager : MonoBehaviour
 
         uniqueWaveIDs.Sort();
 
+        // 새 CSV 데이터와 스테이지 테이블의 Total_Waves가 불일치해도
+        // 웨이브를 강제로 잘라내지 않습니다. 마지막 보스가 누락될 수 있기 때문입니다.
+        ValidateLoadedWaveData();
+
         GameManager.instance.totalWaves =
             uniqueWaveIDs.Count;
 
@@ -173,7 +184,63 @@ public class WaveManager : MonoBehaviour
         StartCoroutine(ReadyAndStartWaveLoop());
     }
 
+    // ===================================================
+    // 변경된 CSV 데이터 검증 (ENM_SPP 1=A, 2=B, 3=랜덤)
+    // ===================================================
+
+    private void ValidateLoadedWaveData()
+    {
+        if (expectedTotalWaves > 0 && uniqueWaveIDs.Count != expectedTotalWaves)
+        {
+            Debug.LogWarning(
+                $"[WaveManager] 스테이지 테이블과 웨이브 CSV의 수량이 다릅니다.\n" +
+                $"Stage ID: {currentStageID}\n" +
+                $"Total_Waves(Inspector): {expectedTotalWaves}\n" +
+                $"웨이브 CSV 고유 ID 개수: {uniqueWaveIDs.Count}\n" +
+                "데이터를 확인하세요. 현재는 CSV의 모든 웨이브를 진행합니다.", this);
+        }
+
+        int bossID = currentStageID == 40001 ? 20051 :
+                     currentStageID == 40002 ? 20052 : -1;
+        bool bossRowFound = false;
+        int randomPathRows = 0;
+
+        foreach (WaveData row in myStageWaves)
+        {
+            int csvPath = row.ENM_SPP > 0 ? row.ENM_SPP : row.Wave_Type;
+            if (csvPath == 3) randomPathRows++;
+            if (csvPath < 1 || csvPath > 3)
+            {
+                Debug.LogError(
+                    $"[WaveManager] CSV 경로 값 오류: Stage={row.Stage_ID}, " +
+                    $"Wave={row.ID}, Enemy={row.Enemy_ID}, " +
+                    $"ENM_SPP={row.ENM_SPP}, Wave_Type={row.Wave_Type}. " +
+                    "경로는 1(A), 2(B), 3(랜덤)만 지원합니다.", this);
+            }
+            if (row.Enemy_ID == bossID && row.Enemy_Count > 0)
+                bossRowFound = true;
+        }
+
+        if (bossID != -1 && !bossRowFound)
+        {
+            Debug.LogWarning(
+                $"[WaveManager] 스테이지 {currentStageID}에서 보스 {bossID}의 " +
+                "소환 CSV 행을 찾지 못했습니다.", this);
+        }
+
+        if (showSpawnDebug)
+        {
+            Debug.Log($"[WaveManager] CSV 검증: Stage={currentStageID}, " +
+                      $"고유 웨이브={uniqueWaveIDs.Count}, " +
+                      $"랜덤(A/B) 소환 행={randomPathRows}, " +
+                      $"보스 행 존재={(bossID == -1 ? "해당 없음" : bossRowFound.ToString())}", this);
+        }
+    }
+
+    // ===================================================
     // 웨이브 준비
+    // ===================================================
+
     private IEnumerator ReadyAndStartWaveLoop()
     {
         float prepTimer = 2.5f;
@@ -196,7 +263,10 @@ public class WaveManager : MonoBehaviour
         yield return StartCoroutine(WaveMasterLoop());
     }
 
+    // ===================================================
     // 웨이브 메인
+    // ===================================================
+
     private IEnumerator WaveMasterLoop()
     {
         for (int w = 0; w < uniqueWaveIDs.Count; w++)
@@ -376,14 +446,18 @@ public class WaveManager : MonoBehaviour
             GameManager.instance.TriggerStageClear();
     }
 
+    // ===================================================
     // CSV 경로 번호 변환
+    // ===================================================
+
     private bool TryGetPathIndex(
         WaveData wave,
         out int pathIndex)
     {
         pathIndex = -1;
 
-        // CSV 1 = A, 2 = B
+        // ENM_SPP: 1=A, 2=B, 3=A/B 중 한 곳 랜덤.
+        // ENM_SPP가 비어 있으면 기존 Wave_Type을 사용한다.
         int csvPath = wave.ENM_SPP > 0
             ? wave.ENM_SPP
             : wave.Wave_Type;
@@ -400,18 +474,29 @@ public class WaveManager : MonoBehaviour
             return true;
         }
 
+        if (csvPath == 3)
+        {
+            // 이 CSV 행의 소환 루틴에서 한 번만 선택한다.
+            // 같은 행의 Enemy_Count 전체가 선택된 한쪽 경로로 소환된다.
+            pathIndex = UnityEngine.Random.Range(0, 2);
+            return true;
+        }
+
         Debug.LogError(
             $"[WaveManager] CSV 경로 오류\n" +
             $"Enemy ID: {wave.Enemy_ID}\n" +
             $"ENM_SPP: {wave.ENM_SPP}\n" +
             $"Wave_Type: {wave.Wave_Type}\n" +
-            "지원 경로는 1(A), 2(B)입니다."
+            "지원 경로는 1(A), 2(B), 3(A/B 랜덤)입니다."
         );
 
         return false;
     }
 
+    // ===================================================
     // 몬스터 소환
+    // ===================================================
+
     private IEnumerator SpawnSequenceWrapper(WaveData wave)
     {
         // 중간에 소환 루틴이 종료되어도 개수 관리
@@ -423,23 +508,19 @@ public class WaveManager : MonoBehaviour
 
     private IEnumerator SpawnSequence(WaveData wave)
     {
-        // 스테이지 2 마지막 MALLOX / 스테이지 3 LOCKBIT만 A/B 랜덤 소환.
-        // 해당 보스는 CSV 경로값을 무시하고 1회만 소환 요청한다.
-        bool isRandomStageBoss =
+        // MALLOX(스테이지2), LOCKBIT(스테이지3)는 CSV 수량과 무관하게 1회만 생성.
+        // 경로는 모든 몬스터와 동일하게 ENM_SPP 1/2/3을 따른다.
+        bool isStageBoss =
             (currentStageID == 40001 && wave.Enemy_ID == 20051) ||
             (currentStageID == 40002 && wave.Enemy_ID == 20052);
 
-        int pathIndex;
-        if (isRandomStageBoss)
-        {
-            // 동일 스테이지에서 같은 보스가 여러 CSV 행에 있어도 한 번만 소환
-            if (!spawnedStageBossIDs.Add(wave.Enemy_ID))
-                yield break;
+        if (!TryGetPathIndex(wave, out int pathIndex))
+            yield break;
 
-            pathIndex = UnityEngine.Random.Range(0, 2);
-        }
-        else if (!TryGetPathIndex(wave, out pathIndex))
+        if (isStageBoss && !spawnedStageBossIDs.Add(wave.Enemy_ID))
         {
+            if (showSpawnDebug)
+                Debug.Log($"[WaveManager] 보스 {wave.Enemy_ID} 중복 소환 방지", this);
             yield break;
         }
 
@@ -496,7 +577,7 @@ public class WaveManager : MonoBehaviour
             yield return new WaitForSeconds(0.05f);
         }
 
-        if (isStage2 && stage2Waypoints == null)
+        if (isStage2 && (stage2Waypoints == null || !stage2Waypoints.isActiveAndEnabled))
         {
             Debug.LogError(
                 "[WaveManager] 스테이지 2 웨이포인트 없음"
@@ -504,7 +585,7 @@ public class WaveManager : MonoBehaviour
             yield break;
         }
 
-        if (!isStage2 && normalWaypoints == null)
+        if (!isStage2 && (normalWaypoints == null || !normalWaypoints.isActiveAndEnabled))
         {
             Debug.LogError(
                 "[WaveManager] 일반 웨이포인트 없음"
@@ -518,13 +599,14 @@ public class WaveManager : MonoBehaviour
                 $"[WaveManager] 소환 시작\n" +
                 $"Scene: {sceneName}\n" +
                 $"Enemy ID: {wave.Enemy_ID}\n" +
+                $"CSV ENM_SPP: {wave.ENM_SPP}\n" +
                 $"Path: {(pathIndex == 0 ? "A" : "B")}\n" +
-                $"Count: {(isRandomStageBoss ? 1 : wave.Enemy_Count)}" +
-                (isRandomStageBoss ? "\n보스 A/B 경로 랜덤 선택 (1회)" : "")
+                $"Count: {(isStageBoss ? 1 : wave.Enemy_Count)}" +
+                (isStageBoss ? "\n스테이지 보스 1회 소환 (CSV ENM_SPP 적용)" : "")
             );
         }
 
-        int spawnCount = isRandomStageBoss ? 1 : wave.Enemy_Count;
+        int spawnCount = isStageBoss ? 1 : wave.Enemy_Count;
         for (int i = 0; i < spawnCount; i++)
         {
             if (IsGameOver())
@@ -574,7 +656,10 @@ public class WaveManager : MonoBehaviour
         Debug.Log("[WaveManager] LOCKBIT 처치: 최고 기록 저장 완료");
     }
 
+    // ===================================================
     // 웨이브 스킵
+    // ===================================================
+
     public void OnClick_SkipIntermission()
     {
         if (isIntermissionActive)
@@ -587,7 +672,10 @@ public class WaveManager : MonoBehaviour
         }
     }
 
+    // ===================================================
     // 유틸리티
+    // ===================================================
+
     private bool IsGameOver()
     {
         return GameManager.instance != null &&
@@ -616,7 +704,10 @@ public class WaveManager : MonoBehaviour
         }
     }
 
+    // ===================================================
     // 웨이브 초기화
+    // ===================================================
+
     public void ResetWaveManager()
     {
         StopAllCoroutines();

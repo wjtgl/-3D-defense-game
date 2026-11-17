@@ -85,7 +85,17 @@ public class MonsterMovement : MonoBehaviour
             yield break;
         }
 
-        currentPath = pathIndex == 0 ? Waypoints.path1Points : Waypoints.path2Points;
+        // 스테이지 2 MALLOX(20051) 예외: 일반 이동 엔진을 쓰면서
+        // 실제 경로는 Waypoints_Stage2의 A/B 포인트를 사용한다.
+        // 다른 몬스터 및 스테이지 1/3은 기존 Waypoints 경로를 유지.
+        bool useStage2BossPath = enemyStats != null && enemyStats.enemyID == 20051 &&
+            (gameObject.scene.name.Contains("Stage 2") || gameObject.scene.name.Contains("Stage2"));
+
+        if (useStage2BossPath)
+            currentPath = pathIndex == 0 ? Waypoints_Stage2.path1Points : Waypoints_Stage2.path2Points;
+        else
+            currentPath = pathIndex == 0 ? Waypoints.path1Points : Waypoints.path2Points;
+
         if (currentPath == null || currentPath.Length < 2)
         {
             Debug.LogError($"[MonsterMovement] {name}: A/B 경로에 최소 두 개의 포인트가 필요합니다.", this);

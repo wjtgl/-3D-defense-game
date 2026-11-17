@@ -7047,6 +7047,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerRotator
   rotationAngle: 90
   rotationSpeed: 5
+  rotationCooldown: 10
   leftRotateButton: {fileID: 0}
   rightRotateButton: {fileID: 0}
   showDebugLog: 1
@@ -8394,7 +8395,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BaseHPBarUI
   hpFill: {fileID: 88584892}
   hpText: {fileID: 347254301}
-  waveText: {fileID: 0}
+  waveText: {fileID: 1980836802}
   timerText: {fileID: 813299326}
   defeatScreen: {fileID: 0}
   highHPColor: {r: 0.380503, g: 1, b: 0.9767713, a: 1}

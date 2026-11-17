@@ -7601,6 +7601,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerRotator
   rotationAngle: 90
   rotationSpeed: 5
+  rotationCooldown: 10
   leftRotateButton: {fileID: 0}
   rightRotateButton: {fileID: 0}
   showDebugLog: 1
@@ -11788,9 +11789,9 @@ MonoBehaviour:
   - {fileID: 535424298}
   - {fileID: 2144576226}
   enemyPrefabs:
-  - {fileID: 4712506318458359768, guid: 7c6fe5a13dcea5d46ac1663dc5e232a5, type: 3}
+  - {fileID: 2616419416627571295, guid: 48a3b19bfa595014ea8c967886b8b55f, type: 3}
   - {fileID: 7185771403049133820, guid: b383b17ab59795b4aa7e77db5d0ee15a, type: 3}
-  - {fileID: 2616419416627571295, guid: bda8d64eba7fa8b4296e0f42a6315958, type: 3}
+  - {fileID: 4712506318458359768, guid: a1801b045d524b24bb50fd205e2866e3, type: 3}
   - {fileID: 8154047333051860974, guid: 23e809f077b287a43b517b6a2d84847c, type: 3}
   - {fileID: 8617625084777621450, guid: 72faf1d91bac7574fa39b031739487a0, type: 3}
   - {fileID: 7284252828710444279, guid: 2b47397b7b1d8b745b1fc7af3779a341, type: 3}
@@ -13804,7 +13805,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BaseHPBarUI
   hpFill: {fileID: 1486145884}
   hpText: {fileID: 191533169}
-  waveText: {fileID: 0}
+  waveText: {fileID: 451390690}
   timerText: {fileID: 1129945120}
   defeatScreen: {fileID: 0}
   highHPColor: {r: 0.380503, g: 1, b: 0.9767713, a: 1}
