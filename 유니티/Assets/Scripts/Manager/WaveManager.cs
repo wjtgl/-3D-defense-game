@@ -233,6 +233,12 @@ public class WaveManager : MonoBehaviour
 
     private void StartWaveSystem()
     {
+        if (Stage1TutorialController.ShouldWaitForTutorial(gameObject.scene))
+        {
+            Invoke(nameof(StartWaveSystem), 0.1f);
+            return;
+        }
+
         if (DataManager.instance == null ||
             GameManager.instance == null)
         {
@@ -713,7 +719,8 @@ public class WaveManager : MonoBehaviour
             isIntermissionActive = false;
         }
 
-        // 모든 소환과 남은 몬스터 처리가 끝날 때까지 대기
+        // 모든 소환과 실제 생존한 몬스터 처리가 끝날 때까지 대기
+        float nextClearDiagnostic = Time.realtimeSinceStartup + 5f;
         while (activeSpawnSequences > 0 ||
                CountActiveEnemies() > 0)
         {
@@ -724,6 +731,11 @@ public class WaveManager : MonoBehaviour
                 yield break;
             }
 
+            if (showSpawnDebug && Time.realtimeSinceStartup >= nextClearDiagnostic)
+            {
+                LogClearWaitState();
+                nextClearDiagnostic = Time.realtimeSinceStartup + 5f;
+            }
             yield return new WaitForSeconds(0.5f);
         }
 
@@ -759,6 +771,23 @@ public class WaveManager : MonoBehaviour
         out int pathIndex)
     {
         pathIndex = -1;
+        if (currentStageID == 40001 && wave.Enemy_ID == 20051)
+        {
+            pathIndex = 0;
+            if (showSpawnDebug) Debug.Log("[WaveManager] Stage 2 MALLOX: A 고정 (CSV 1 / pathIndex 0)", this);
+            return true;
+        }
+
+        // Stage 3의 보스만 B로 고정합니다. CSV 2 = 코드 인덱스 1.
+        // 일반 몬스터와 Stage 2 보스는 아래의 기존 CSV 변환을 사용합니다.
+        if (currentStageID == 40002 &&
+            (wave.Enemy_ID == 20051 || wave.Enemy_ID == 20052))
+        {
+            pathIndex = 1;
+            if (showSpawnDebug)
+                Debug.Log($"[WaveManager] Stage 3 보스 {wave.Enemy_ID}: B 고정 (CSV 2 / pathIndex 1)", this);
+            return true;
+        }
 
         // ENM_SPP: 1=A, 2=B, 3=A/B 랜덤
         // 값이 없으면 기존 Wave_Type 사용
@@ -811,7 +840,7 @@ public class WaveManager : MonoBehaviour
     private IEnumerator SpawnSequence(WaveData wave)
     {
         // Stage 2 MALLOX와 Stage 3 LOCKBIT은 1회 소환
-        // 경로는 CSV의 ENM_SPP 값을 따릅니다.
+        // Stage 3 보스는 B 고정, 나머지 경로는 CSV의 ENM_SPP 값을 따릅니다.
         bool isStageBoss =
             (currentStageID == 40001 &&
              wave.Enemy_ID == 20051) ||
@@ -921,7 +950,9 @@ public class WaveManager : MonoBehaviour
                 $"Path: {(pathIndex == 0 ? "A" : "B")}\n" +
                 $"Count: {(isStageBoss ? 1 : wave.Enemy_Count)}" +
                 (isStageBoss
-                    ? "\n스테이지 보스 1회 소환 (CSV ENM_SPP 적용)"
+                    ? (currentStageID == 40002
+                        ? "\n스테이지 보스 1회 소환 (B 고정)"
+                        : "\n스테이지 보스 1회 소환 (CSV ENM_SPP 적용)")
                     : "")
             );
         }
@@ -1024,9 +1055,30 @@ public class WaveManager : MonoBehaviour
                GameManager.instance.isGameOver;
     }
 
+    private bool IsLivingStageEnemy(Enemy enemy)
+    {
+        // 태그가 붙은 이펙트, 사망 연출, 다른 씬의 오브젝트는 전투 중인 적이 아닙니다.
+        return enemy != null && enemy.gameObject.scene == gameObject.scene &&
+               enemy.gameObject.activeInHierarchy && !enemy.IsDeadCheck() && enemy.health > 0f;
+    }
+
     private int CountActiveEnemies()
     {
-        return GameObject.FindGameObjectsWithTag("Enemy").Length;
+        int count = 0;
+        foreach (Enemy enemy in FindObjectsByType<Enemy>(FindObjectsSortMode.None))
+            if (IsLivingStageEnemy(enemy)) count++;
+        return count;
+    }
+
+    private void LogClearWaitState()
+    {
+        var living = new List<string>();
+        foreach (Enemy enemy in FindObjectsByType<Enemy>(FindObjectsSortMode.None))
+            if (IsLivingStageEnemy(enemy))
+                living.Add($"{enemy.name} (ID={enemy.enemyID}, HP={enemy.health:F1}, 위치={enemy.transform.position})");
+        Debug.LogWarning(
+            $"[WaveManager] 마지막 웨이브 클리어 대기: 소환 작업={activeSpawnSequences}, 생존 적={living.Count}\n" +
+            string.Join("\n", living), this);
     }
 
     private void SaveBestTime()

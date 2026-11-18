@@ -74,19 +74,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2548168193601941468, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.7071068
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 2548168193601941468, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.7071068
+      value: -0.5
       objectReference: {fileID: 0}
     - target: {fileID: 2548168193601941468, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: 0.5
       objectReference: {fileID: 0}
     - target: {fileID: 2548168193601941468, guid: 3df5550b1adbd75428eafb76b2141e45, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0
+      value: 0.5
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -161,7 +161,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   enemyID: 20052
   targetVisualTransform: {fileID: 7997178175880961365}
-  modelCenterOffset: {x: -90, y: 0, z: 0}
+  modelCenterOffset: {x: -90, y: 90, z: 0}
   enableAirVisual: 1
   airVisualHeight: 1.5
   airHoverAmplitude: 0.15
@@ -288,7 +288,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e0bf6cff19b69540ac4e8a17ce3f268, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement
-  pathIndex: 0
+  pathIndex: 1
   navMeshSearchRadius: 1
   maxHeightDifference: 0.75
   waypointHorizontalTolerance: 1

@@ -40,6 +40,17 @@ public class MonsterMovement : MonoBehaviour
     public float rotationSpeed = 12f;
     public float rotationOffset = -90f;
 
+    [Header("Trojan 전용 바라보는 방향 (20031~20033)")]
+    [Tooltip("Trojan 루트의 Y축 방향 보정. Enemy의 Body001 모델 보정과 별개입니다. 실행 중 이 값을 조절할 수 있습니다.")]
+    public float trojanYawOffset = 0f;
+    private bool IsTrojan => enemyStats != null && enemyStats.enemyID >= 20031 && enemyStats.enemyID <= 20033;
+
+    [Header("MALLOX 전용 바라보는 방향")]
+    [Tooltip("MALLOX에만 적용되는 Y축 보정. Enemy의 모델 X축 -90과 Base Offset은 변경하지 않습니다. 실행 중 조절 가능합니다.")]
+    public float malloxYawOffset = 0f;
+    private bool IsMallox => (enemyStats != null && enemyStats.enemyID == 20051) ||
+        GetComponent<MidBossMallox>() != null;
+
     [Header("중앙 타워 공격")]
     [Min(0f)] public float attackDuration = 1.5f;
 
@@ -93,6 +104,8 @@ public class MonsterMovement : MonoBehaviour
     [Min(0.1f)] public float stage3GoalReachVertical = 2f;
 
     private bool isStage3NormalMovement;
+    private bool isStage3Mallox;
+    private float nextMalloxResumeWarningTime;
     private float nextStage3DiagnosticTime;
     private float nextStage3GoalWarningTime = -999f;
     private Vector3 lastStage3DiagnosticRoot;
@@ -137,7 +150,15 @@ public class MonsterMovement : MonoBehaviour
         }
 
 
-        if (GetComponent<MonsterMovement_Stage2>() != null)
+        MonsterMovement_Stage2 stage2Movement = GetComponent<MonsterMovement_Stage2>();
+        if (IsMallox)
+        {
+            // enemyID를 MidBossMallox.Awake가 아직 설정하지 않은 순서에도 대응합니다.
+            if (enemyStats != null) enemyStats.enemyID = 20051;
+            if (stage2Movement != null) stage2Movement.enabled = false;
+            ConfigureMalloxPhysicsAndAnimation();
+        }
+        else if (stage2Movement != null)
         {
             initializationFailed = true;
             Debug.LogError($"[MonsterMovement] {name}: 이동 스크립트 중복. 프리팹에서 하나만 남겨주세요.", this);
@@ -194,6 +215,7 @@ public class MonsterMovement : MonoBehaviour
         if (initializationFailed) return;
         // 다른 컴포넌트의 Awake가 물리 설정을 바꿨을 수도 있어 Start에서 재확인.
         if (IsWorm) ConfigureWormRigidbody();
+        if (IsMallox) ConfigureMalloxPhysicsAndAnimation();
         spawnTime = Time.time;
         StartCoroutine(InitializeMovement());
     }
@@ -213,15 +235,19 @@ public class MonsterMovement : MonoBehaviour
         bool manualSync = (IsWorm && wormManualPositionSync) ||
                           (isStage2Mallox && stage2MalloxManualPositionSync) ||
                           (isStage3NormalMovement && stage3ManualPositionSync);
-        if (!manualSync || initializationFailed || hasFinished || isAttacking ||
+        if (initializationFailed || hasFinished || isAttacking ||
             (enemyStats != null && enemyStats.IsDeadCheck()))
             return;
         if (agent == null || !agent.enabled || !agent.isOnNavMesh)
             return;
 
-        if (agent.updatePosition)
-            agent.updatePosition = false;
-        transform.position = agent.nextPosition;
+        if (manualSync)
+        {
+            if (agent.updatePosition) agent.updatePosition = false;
+            transform.position = agent.nextPosition;
+        }
+        // Animator의 프레임 평가 이후 루트의 수평 방향만 보정합니다.
+        if (IsMallox || IsTrojan) UpdateMonsterRotation(true);
     }
 
     private IEnumerator InitializeMovement()
@@ -254,8 +280,19 @@ public class MonsterMovement : MonoBehaviour
             (enemyStats == null || enemyStats.enemyID != 20052) &&
             GetComponent<BossDiamondMovement>() == null;
 
+        isStage3Mallox = isStage3NormalMovement &&
+            enemyStats != null && enemyStats.enemyID == 20051;
+        if (isStage3Mallox)
+        {
+            // Stage 3 MALLOX는 B 소환 위치와 같은 B 경로를 사용합니다.
+            pathIndex = 1;
+            Debug.Log($"[Stage3 MALLOX] B 경로 초기화 시작. BaseOffset={agent.baseOffset}, " +
+                      $"루트={transform.position}, AgentEnabled={agent.enabled}", this);
+        }
+
         if (isStage2Mallox)
         {
+            pathIndex = 0; // Stage 2 MALLOX: A 소환과 A 이동을 일치시킵니다.
             Waypoints_Stage2 stage2 = Waypoints_Stage2.Instance;
             if (stage2 == null || stage2.gameObject.scene != gameObject.scene)
             {
@@ -314,7 +351,7 @@ public class MonsterMovement : MonoBehaviour
                 waypointVerticalTolerance = Mathf.Max(waypointVerticalTolerance, stage3VerticalTolerance);
                 ConfigureStage3PhysicsAndAnimation();
                 Debug.Log($"[Stage3 A/B] ID={(enemyStats != null ? enemyStats.enemyID : -1)}, " +
-                          $"경로={(pathIndex == 0 ? "A/Left" : "B/Right")}, 포인트={currentPath.Length}, " +
+                          $"경로={(pathIndex == 0 ? "A/Left" : "B/Right")}, 포인트={(currentPath != null ? currentPath.Length : 0)}, " +
                           $"수평허용={waypointHorizontalTolerance}, 높이허용={waypointVerticalTolerance}, " +
                           $"수동동기화={stage3ManualPositionSync}", this);
             }
@@ -402,12 +439,63 @@ public class MonsterMovement : MonoBehaviour
     private bool TryFindSpawnNavMesh(Vector3 request, out Vector3 result)
     {
         result = request;
+        if (isStage2Mallox || isStage3Mallox)
+            return TryFindMalloxSpawnSurface(request, out result);
+
         if (!NavMesh.SamplePosition(request, out NavMeshHit hit, navMeshSearchRadius, GetFilter()))
             return false;
         if (Mathf.Abs(request.y - hit.position.y) > maxHeightDifference)
             return false;
         result = hit.position;
         return true;
+    }
+
+    // Base Offset이 있는 MALLOX의 루트를 도로 표면으로 다시 찾을 때,
+    // 검색 반경 전체를 키우는 대신 같은 X/Z를 중심으로 높이만 탐색합니다.
+    private bool TryFindMalloxSpawnSurface(Vector3 request, out Vector3 result)
+    {
+        result = request;
+        float radius = Mathf.Max(0.05f, navMeshSearchRadius);
+        float offsetAllowance = Mathf.Abs(agent.baseOffset) *
+            Mathf.Max(1f, Mathf.Abs(transform.lossyScale.y));
+        float verticalLimit = Mathf.Max(0f, maxHeightDifference) + offsetAllowance;
+        float step = Mathf.Max(0.1f, waypointHeightProbeStep);
+        int count = Mathf.CeilToInt(verticalLimit / step);
+        float bestScore = float.PositiveInfinity;
+        NavMeshQueryFilter filter = GetFilter();
+
+        for (int i = -count; i <= count; i++)
+        {
+            Vector3 probe = request + Vector3.up * (i * step);
+            if (!NavMesh.SamplePosition(probe, out NavMeshHit hit, radius, filter))
+                continue;
+            float horizontal = HorizontalDistance(request, hit.position);
+            float vertical = Mathf.Abs(request.y - hit.position.y);
+            if (horizontal > radius || vertical > verticalLimit)
+                continue;
+            float score = horizontal * 4f + vertical;
+            if (score >= bestScore) continue;
+            bestScore = score;
+            result = hit.position;
+        }
+        return !float.IsPositiveInfinity(bestScore);
+    }
+
+    // NavMesh 목적지는 도로 좌표이고 Agent/루트에는 높이 보정이 포함될 수 있습니다.
+    private float DestinationHeightTolerance(float originalTolerance)
+    {
+        if (!isStage2Mallox && !isStage3Mallox) return originalTolerance;
+        float offsetAllowance = Mathf.Abs(agent.baseOffset) *
+            Mathf.Max(1f, Mathf.Abs(transform.lossyScale.y));
+        return Mathf.Max(originalTolerance, offsetAllowance + 0.5f);
+    }
+
+    private bool ReachedMalloxDestination()
+    {
+        float reach = Mathf.Max(waypointReachDistance, agent.stoppingDistance);
+        return HorizontalDistance(agent.nextPosition, currentDestination) <= reach &&
+            Mathf.Abs(agent.nextPosition.y - currentDestination.y) <=
+                DestinationHeightTolerance(Mathf.Max(0.5f, agent.height));
     }
 
     private static float HorizontalDistance(Vector3 a, Vector3 b)
@@ -533,7 +621,7 @@ public class MonsterMovement : MonoBehaviour
         // 현재 위치에 이미 도착한 웨이포인트는 즉시 건너뛴다.
         // 반복/중복 배치된 포인트가 있어도 시작점에서 무한 정지하지 않게 한다.
         if (skipReachedWaypoint && HorizontalDistance(agent.nextPosition, destination) <= waypointReachDistance &&
-            Mathf.Abs(agent.nextPosition.y - destination.y) <= Mathf.Max(0.5f, agent.height))
+            Mathf.Abs(agent.nextPosition.y - destination.y) <= DestinationHeightTolerance(Mathf.Max(0.5f, agent.height)))
         {
             currentIndex++;
             if (currentIndex < currentPath.Length) SetNextDestination();
@@ -591,6 +679,43 @@ public class MonsterMovement : MonoBehaviour
 
         if (agent.pathPending) return;
 
+        if (isStage2Mallox || isStage3Mallox)
+        {
+            // RemainingDistance가 Infinity이거나 도착 후 경로가 사라져도
+            // 실제 목적지에 도착했다면 다음 포인트로 전환합니다.
+            if (ReachedMalloxDestination())
+            {
+                currentIndex++;
+                if (currentIndex < currentPath.Length)
+                    SetNextDestination();
+                else
+                    OnReachGoal();
+                return;
+            }
+
+            if (!agent.hasPath)
+            {
+                if (Time.time >= nextDestinationRetryTime)
+                {
+                    destinationAssigned = false;
+                    SetNextDestination();
+                }
+                return;
+            }
+
+            // 공격/사망 상태는 위에서 제외하며 스턴과 속도 0은 유지합니다.
+            if (agent.isStopped && enemyStats != null &&
+                !enemyStats.isStunned && enemyStats.GetCurrentSpeed() > 0f)
+            {
+                agent.isStopped = false;
+                if (showDebugLog && Time.time >= nextMalloxResumeWarningTime)
+                {
+                    nextMalloxResumeWarningTime = Time.time + 3f;
+                    Debug.LogWarning($"[MALLOX 이동 복구] {gameObject.scene.name}: 공격/스턴 중이 아닌 Agent의 정지 상태를 해제했습니다.", this);
+                }
+            }
+        }
+
         // Agent에 목적지가 있어도 장시간 제자리면 경로를 재계산한다.
         // 느려진 몬스터/스턴 상태는 정지로 오인하지 않는다.
         if (agent.speed > 0.1f && !agent.isStopped)
@@ -633,7 +758,7 @@ public class MonsterMovement : MonoBehaviour
         // 도착 처리하지 않습니다 (HasPath가 거짓인 프레임의 오판 방지).
         if ((isStage2Mallox || isStage3NormalMovement) &&
             (HorizontalDistance(agent.nextPosition, currentDestination) > Mathf.Max(0.8f, reach) ||
-             Mathf.Abs(agent.nextPosition.y - currentDestination.y) > Mathf.Max(1f, agent.height)))
+             Mathf.Abs(agent.nextPosition.y - currentDestination.y) > DestinationHeightTolerance(Mathf.Max(1f, agent.height))))
         {
             if (!agent.hasPath && Time.time >= nextDestinationRetryTime)
             {
@@ -705,12 +830,20 @@ public class MonsterMovement : MonoBehaviour
         agent.angularSpeed = 360f;
     }
 
-    private void UpdateMonsterRotation()
+    private void UpdateMonsterRotation(bool latePass = false)
     {
-        Vector3 direction = agent.desiredVelocity;
+        // MALLOX는 LateUpdate에서 한 번만 회전시켜 애니메이션과 덮어쓰기를 피합니다.
+        if ((IsMallox || IsTrojan) && !latePass) return;
+        Vector3 direction = (IsMallox || IsTrojan) ? agent.velocity : agent.desiredVelocity;
         direction.y = 0f;
+        if (direction.sqrMagnitude <= 0.01f && (IsMallox || IsTrojan))
+        {
+            direction = agent.desiredVelocity;
+            direction.y = 0f;
+        }
         if (direction.sqrMagnitude <= 0.01f) return;
-        Quaternion target = Quaternion.LookRotation(direction) * Quaternion.Euler(0f, rotationOffset, 0f);
+        float yaw = IsMallox ? malloxYawOffset : (IsTrojan ? trojanYawOffset : rotationOffset);
+        Quaternion target = Quaternion.LookRotation(direction) * Quaternion.Euler(0f, yaw, 0f);
         transform.rotation = Quaternion.Slerp(transform.rotation, target, Time.deltaTime * rotationSpeed);
     }
 
@@ -749,7 +882,7 @@ public class MonsterMovement : MonoBehaviour
             bool nearFinalPoint = hasFinalWaypointDestination && agent != null &&
                 agent.enabled && agent.isOnNavMesh &&
                 HorizontalDistance(agent.nextPosition, finalWaypointDestination) <= Mathf.Max(1.25f, waypointReachDistance) &&
-                Mathf.Abs(agent.nextPosition.y - finalWaypointDestination.y) <= Mathf.Max(2f, agent.height);
+                Mathf.Abs(agent.nextPosition.y - finalWaypointDestination.y) <= DestinationHeightTolerance(Mathf.Max(2f, agent.height));
 
             if (!passedFinalPoint || !nearFinalPoint)
             {
@@ -781,7 +914,7 @@ public class MonsterMovement : MonoBehaviour
                 HorizontalDistance(agent.nextPosition, finalWaypointDestination) <=
                     Mathf.Max(waypointReachDistance, stage3GoalReachHorizontal) &&
                 Mathf.Abs(agent.nextPosition.y - finalWaypointDestination.y) <=
-                    Mathf.Max(0.1f, stage3GoalReachVertical);
+                    DestinationHeightTolerance(Mathf.Max(0.1f, stage3GoalReachVertical));
 
             if (!reachedLastIndex || !arrivedAtFinalPoint)
             {
@@ -850,6 +983,8 @@ public class MonsterMovement : MonoBehaviour
             $"경로={(pathIndex == 0 ? "A" : "B")}, " +
             $"Waypoint={currentIndex}/{(currentPath != null ? currentPath.Length : 0)}, " +
             $"AgentSpeed={agent.speed:F2}, Stun={(enemyStats != null && enemyStats.isStunned)}, " +
+            $"BaseOffset={agent.baseOffset}, 목적지={currentDestination}, " +
+            $"목적지지정={destinationAssigned}, Pending={agent.pathPending}, " +
             $"NavMesh={agent.isOnNavMesh}, Stopped={agent.isStopped}, " +
             $"HasPath={agent.hasPath}, PathStatus={agent.pathStatus}, " +
             $"Remaining={agent.remainingDistance:F2}, " +
@@ -861,8 +996,12 @@ public class MonsterMovement : MonoBehaviour
 
     private void ConfigureStage2MalloxPhysicsAndAnimation()
     {
-        if (!isStage2Mallox) return;
-        // Stage 2의 Rigidbody 중력/FreezePosition이 Agent의 이동을 가로막지 않게 보정.
+        if (isStage2Mallox) ConfigureMalloxPhysicsAndAnimation();
+    }
+
+    private void ConfigureMalloxPhysicsAndAnimation()
+    {
+        if (!IsMallox) return;
         Rigidbody body = GetComponent<Rigidbody>();
         if (body != null)
         {

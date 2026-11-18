@@ -11,7 +11,7 @@ public class FinalBossLockbit : MonoBehaviour
     [Header("Boss ID")]
     [SerializeField] private int bossID = 20052;
 
-    [Header("Mid-boss portal spawn (once at 50% HP)")]
+    [Header("Mid-boss B portal spawn (once at 50% HP)")]
     [SerializeField] private int malloxID = 20051;
     [SerializeField, Range(0f, 100f)] private float phase2HealthPercent = 50f;
     [Tooltip("If a portal or NavMesh spawn fails, retry after this delay. Does not duplicate successful summons.")]
@@ -99,7 +99,7 @@ public class FinalBossLockbit : MonoBehaviour
             float hpPercent = 100f * enemyStats.health / enemyStats.maxHealth;
             Debug.Log($"[LOCKBIT] HP {hpPercent:F1}% <= {phase2HealthPercent:F1}% : trying to summon MALLOX({malloxID})", this);
 
-            if (TrySummonMalloxAtRandomPortal())
+            if (TrySummonMalloxAtPortalB())
             {
                 phase2Triggered = true;
                 if (bossAnimation != null)
@@ -211,7 +211,7 @@ public class FinalBossLockbit : MonoBehaviour
         CompleteBossBattle();
     }
 
-    private bool TrySummonMalloxAtRandomPortal()
+    private bool TrySummonMalloxAtPortalB()
     {
         Waypoints waypointSystem = Waypoints.Instance;
         if (waypointSystem == null || waypointSystem.gameObject.scene != gameObject.scene)
@@ -265,33 +265,28 @@ public class FinalBossLockbit : MonoBehaviour
             return false;
         }
 
-        // The Stage 3 Waypoints singleton initializes these static A/B paths in Awake.
-        int firstPath = Random.Range(0, 2);
-        for (int attempt = 0; attempt < 2; attempt++)
+        // Stage 3의 추가 중간보스도 B에서만 소환합니다.
+        // CSV 2(B) = SpawnEnemy의 pathIndex 1.
+        const int pathIndex = 1;
+        Transform[] path = waypointSystem.GetPath(pathIndex);
+        if (path == null || path.Length < 2 || path[0] == null)
         {
-            int pathIndex = attempt == 0 ? firstPath : 1 - firstPath;
-            Transform[] path = pathIndex == 0 ? Waypoints.path1Points : Waypoints.path2Points;
-            if (path == null || path.Length < 2 || path[0] == null)
-            {
-                Debug.LogWarning($"[LOCKBIT] Portal {(pathIndex == 0 ? "A" : "B")} has fewer than 2 valid route points.", waypointSystem);
-                continue;
-            }
-
-            int before = CountMalloxInScene();
-            // The existing Waypoints.SpawnEnemy is void and performs synchronous Instantiate.
-            // Compare instances to determine actual success, not merely whether called.
-            waypointSystem.SpawnEnemy(malloxID, pathIndex);
-            int after = CountMalloxInScene();
-            if (after > before)
-            {
-                Debug.Log($"[LOCKBIT] MALLOX({malloxID}) spawned at portal {(pathIndex == 0 ? "A" : "B")}, " +
-                          $"HP={enemyStats.health:F1}/{enemyStats.maxHealth:F1}", this);
-                return true;
-            }
-
-            Debug.LogWarning($"[LOCKBIT] SpawnEnemy({malloxID}, {pathIndex}) returned without creating MALLOX. " +
-                             "Check [Waypoints] errors. Trying another portal.", waypointSystem);
+            Debug.LogWarning("[LOCKBIT] B 포털 경로가 준비되지 않았습니다. A로 변경하지 않고 다음 재시도까지 대기합니다.", waypointSystem);
+            return false;
         }
+
+        int before = CountMalloxInScene();
+        waypointSystem.SpawnEnemy(malloxID, pathIndex);
+        int after = CountMalloxInScene();
+        if (after > before)
+        {
+            Debug.Log($"[LOCKBIT] MALLOX({malloxID}) spawned at portal B (CSV 2 / pathIndex 1), " +
+                      $"HP={enemyStats.health:F1}/{enemyStats.maxHealth:F1}", this);
+            return true;
+        }
+
+        Debug.LogWarning($"[LOCKBIT] SpawnEnemy({malloxID}, 1) did not create MALLOX. " +
+                         "B 포털에서만 재시도합니다. [Waypoints] 오류를 확인하세요.", waypointSystem);
         return false;
     }
 

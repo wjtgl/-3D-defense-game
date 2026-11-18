@@ -26,7 +26,7 @@ public class BossDiamondMovement : MonoBehaviour
     [Tooltip("자동 검색한 부모의 앞쪽 자식 몇 개를 사용할지 지정합니다. 2이면 두 지점만 왕복합니다.")]
     [SerializeField, Min(2)] private int autoPointCount = 2;
 
-    [Header("A/B 랜덤 소환 시작 포인트")]
+    [Header("소환 경로별 시작 포인트 (Stage 3은 B 고정)")]
     [Tooltip("Waypoints에서 A 경로(0)로 스폰했을 때 먼저 이동할 포인트 번호. 1 = Element 0")]
     [SerializeField, Min(1)] private int firstPointForPathA = 1;
 
@@ -109,6 +109,15 @@ public class BossDiamondMovement : MonoBehaviour
 
         int spawnPathIndex = normalMovement != null ? normalMovement.pathIndex : 0;
 
+        // 실제 B 소환은 Waypoints가 담당합니다. 여기서는 같은 B 이동 경로를 사용합니다.
+        string sceneKey = gameObject.scene.name.Replace(" ", "").Replace("_", "");
+        if (string.Equals(sceneKey, "Stage3", System.StringComparison.OrdinalIgnoreCase))
+        {
+            spawnPathIndex = 1;
+            if (normalMovement != null)
+                normalMovement.pathIndex = spawnPathIndex;
+        }
+
         if (!FindDiamondPoints(spawnPathIndex))
         {
             Debug.LogError("[LOCKBIT] 이동 포인트 검색 실패. 씬의 BossDiamondWaypoints에 자식 포인트를 두 개 이상 배치하세요.", this);
@@ -141,7 +150,7 @@ public class BossDiamondMovement : MonoBehaviour
                 $"{requestedPointNumber}번이 존재하지 않아 {currentIndex + 1}번으로 조정했습니다.", this);
         }
 
-        Debug.Log($"[LOCKBIT] 랜덤 스폰 경로={(spawnPathIndex == 1 ? "B" : "A")} " +
+        Debug.Log($"[LOCKBIT] 소환 기준 이동 경로={(spawnPathIndex == 1 ? "B" : "A")} " +
                   $"(pathIndex={spawnPathIndex}), 첫 목표=Point {currentIndex + 1}/{diamondPoints.Length} " +
                   $"({diamondPoints[currentIndex].name}, {diamondPoints[currentIndex].position})", this);
 

@@ -121,6 +121,10 @@ public class BuildManager : MonoBehaviour
             return false;
         }
 
+        if (!Stage1TutorialController.CanUpgrade(currentTurret)) return false;
+        if (Stage1TutorialController.UseSingleUpgradeForTutorial(currentTurret))
+            toFullLevel = false;
+
         if (WasProcessedThisFrame(node))
             return false;
 
@@ -235,6 +239,8 @@ public class BuildManager : MonoBehaviour
             }
         }
 
+        if (Stage1TutorialController.ShouldWaitForTutorial(gameObject.scene))
+            Stage1TutorialController.PreparePracticeMoney(cost);
         int beforeGold = MoneyManager.instance.currentGold;
 
         // 결제 성공한 경우에만 타워 변경
@@ -321,6 +327,7 @@ public class BuildManager : MonoBehaviour
             $"{MoneyManager.instance.currentGold}"
         );
 
+        Stage1TutorialController.NotifyTowerUpgraded(node, upgradedTurret);
         return true;
     }
 
@@ -359,6 +366,8 @@ public class BuildManager : MonoBehaviour
             return null;
         }
 
+        if (!Stage1TutorialController.CanPlace(targetNode, towerID)) return null;
+
         TowerData data =
             DataManager.instance.towerTable.Find(
                 x => x.ID == towerID
@@ -376,6 +385,8 @@ public class BuildManager : MonoBehaviour
             return null;
         }
 
+        if (Stage1TutorialController.ShouldWaitForTutorial(gameObject.scene))
+            Stage1TutorialController.PreparePracticeMoney(data.Place_Cost);
         if (!MoneyManager.instance.SpendMoney(data.Place_Cost))
             return null;
 
@@ -413,6 +424,7 @@ public class BuildManager : MonoBehaviour
             );
         }
 
+        Stage1TutorialController.NotifyTowerPlaced(targetNode, ts);
         return turret;
     }
 
@@ -425,6 +437,8 @@ public class BuildManager : MonoBehaviour
         {
             return;
         }
+
+        if (!Stage1TutorialController.CanSell(currentTurret)) return;
 
         if (WasProcessedThisFrame(node))
             return;
@@ -457,5 +471,6 @@ public class BuildManager : MonoBehaviour
 
         currentTurret.gameObject.SetActive(false);
         Destroy(currentTurret.gameObject);
+        Stage1TutorialController.NotifyTowerSold(node);
     }
 }

@@ -2,6 +2,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using System.Collections;
 
+// WaveManager 등 일반 Update/LateUpdate 처리 후 결과 화면의 HUD를 정리합니다.
+[DefaultExecutionOrder(10000)]
 public class MenuManager : MonoBehaviour
 {
     public static MenuManager instance;
@@ -17,65 +19,175 @@ public class MenuManager : MonoBehaviour
     [Header("설정 패널")]
     public GameObject settingsUI;
 
-    private bool isMenuOpen = false;
-    private bool isSettingsOpen = false;
+    [Header("결과 화면에서 숨길 게임 버튼")]
+    public GameObject menuButtonObject;
+    public GameObject timeSpeedButtonObject;
+    public GameObject waveSkipButtonObject;
+
+    [Header("승리 / 패배 화면")]
+    public GameObject victoryScreen;
+    public GameObject defeatScreen;
+
+    private bool isMenuOpen;
+    private bool isSettingsOpen;
     private Coroutine animCoroutine;
     private Coroutine settingsCoroutine;
     private CanvasGroup settingsCanvasGroup;
+    private bool resultHUDHidden;
+    private bool menuButtonWasActive;
+    private bool timeSpeedButtonWasActive;
 
-    void Awake()
+    private void Awake()
     {
         instance = this;
+        BindSceneObjects();
     }
 
-    void Start()
+    private void Start()
     {
-        if (menuPanel != null) menuPanel.SetActive(false);
-        if (menuCanvasGroup != null)
-        {
-            menuCanvasGroup.alpha = 0f;
-            menuCanvasGroup.interactable = false;
-            menuCanvasGroup.blocksRaycasts = false;
-        }
-        if (menuBackgroundPanel != null) menuBackgroundPanel.SetActive(false);
+        BindSceneObjects();
+        ClosePanelsImmediately();
 
-        // 설정 패널 초기화
+        if (IsResultScreenActive())
+            HideResultHUD();
+    }
+
+    private void BindSceneObjects()
+    {
+        // 같은 씬에서 비활성 상태인 결과 화면도 검색합니다.
+        if (menuButtonObject == null) menuButtonObject = FindSceneObject("Menu_Button");
+        if (timeSpeedButtonObject == null) timeSpeedButtonObject = FindSceneObject("TimeSpeedButton");
+        if (waveSkipButtonObject == null) waveSkipButtonObject = FindSceneObject("Wave_Skip");
+        if (victoryScreen == null) victoryScreen = FindSceneObject("VictoryScreen");
+        if (defeatScreen == null) defeatScreen = FindSceneObject("DefeatScreen");
+
+        if (menuCanvasGroup == null && menuPanel != null)
+            menuCanvasGroup = menuPanel.GetComponent<CanvasGroup>();
         if (settingsUI != null)
-        {
             settingsCanvasGroup = settingsUI.GetComponent<CanvasGroup>();
-            settingsUI.SetActive(false);
-            if (settingsCanvasGroup != null)
-            {
-                settingsCanvasGroup.alpha = 0f;
-                settingsCanvasGroup.interactable = false;
-                settingsCanvasGroup.blocksRaycasts = false;
-            }
-        }
     }
 
-    void Update()
+    private GameObject FindSceneObject(string objectName)
     {
-        // ESC 키로 메뉴 토글 (씬 전환 중에는 무시)
+        if (!gameObject.scene.IsValid()) return null;
+        foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+        {
+            Transform found = FindRecursive(root.transform, objectName);
+            if (found != null) return found.gameObject;
+        }
+        return null;
+    }
+
+    private Transform FindRecursive(Transform current, string objectName)
+    {
+        if (current.name == objectName) return current;
+        for (int i = 0; i < current.childCount; i++)
+        {
+            Transform found = FindRecursive(current.GetChild(i), objectName);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private bool IsResultScreenActive()
+    {
+        return (GameManager.instance != null && GameManager.instance.isGameOver) ||
+               (victoryScreen != null && victoryScreen.activeInHierarchy) ||
+               (defeatScreen != null && defeatScreen.activeInHierarchy);
+    }
+
+    private void Update()
+    {
+        if (IsResultScreenActive())
+        {
+            HideResultHUD();
+            return;
+        }
+
         if (Input.GetKeyDown(KeyCode.Escape) && menuCanvasGroup != null)
             OnClickMenuButton();
     }
 
-    // Menu_Button On Click()에 연결
+    private void LateUpdate()
+    {
+        if (IsResultScreenActive())
+        {
+            // WaveManager가 Skip을 다시 표시해도 마지막에 숨깁니다.
+            HideResultHUD();
+        }
+        else if (resultHUDHidden)
+        {
+            resultHUDHidden = false;
+            if (menuButtonObject != null) menuButtonObject.SetActive(menuButtonWasActive);
+            if (timeSpeedButtonObject != null) timeSpeedButtonObject.SetActive(timeSpeedButtonWasActive);
+            // Wave_Skip의 재표시는 WaveManager가 담당합니다.
+        }
+    }
+
+    private void HideResultHUD()
+    {
+        if (!resultHUDHidden)
+        {
+            menuButtonWasActive = menuButtonObject != null && menuButtonObject.activeSelf;
+            timeSpeedButtonWasActive = timeSpeedButtonObject != null && timeSpeedButtonObject.activeSelf;
+            resultHUDHidden = true;
+        }
+
+        ClosePanelsImmediately();
+        SetInactive(menuButtonObject);
+        SetInactive(timeSpeedButtonObject);
+        SetInactive(waveSkipButtonObject);
+        // 시간과 BGM은 변경하지 않고 승리/패배 처리 상태를 유지합니다.
+    }
+
+    private static void SetInactive(GameObject target)
+    {
+        if (target != null && target.activeSelf)
+            target.SetActive(false);
+    }
+
+    private static void HideCanvasGroup(CanvasGroup target)
+    {
+        if (target == null) return;
+        target.alpha = 0f;
+        target.interactable = false;
+        target.blocksRaycasts = false;
+    }
+
+    private void StopPanelAnimations()
+    {
+        if (animCoroutine != null) StopCoroutine(animCoroutine);
+        if (settingsCoroutine != null) StopCoroutine(settingsCoroutine);
+        animCoroutine = null;
+        settingsCoroutine = null;
+    }
+
+    private void ClosePanelsImmediately()
+    {
+        StopPanelAnimations();
+        isMenuOpen = false;
+        isSettingsOpen = false;
+        HideCanvasGroup(menuCanvasGroup);
+        HideCanvasGroup(settingsCanvasGroup);
+        SetInactive(menuPanel);
+        SetInactive(menuBackgroundPanel);
+        SetInactive(settingsUI);
+    }
+
+    // Menu_Button On Click() 연결 유지
     public void OnClickMenuButton()
     {
+        if (IsResultScreenActive()) return;
         if (isMenuOpen) CloseMenu();
         else OpenMenu();
     }
 
     public void OpenMenu()
     {
+        if (IsResultScreenActive() || menuPanel == null) return;
         isMenuOpen = true;
         Time.timeScale = 0f;
-
-        // BGM 일시정지
-        if (BGMManager.Instance != null)
-            BGMManager.Instance.PauseBGM();
-
+        if (BGMManager.Instance != null) BGMManager.Instance.PauseBGM();
         menuPanel.SetActive(true);
         if (menuBackgroundPanel != null) menuBackgroundPanel.SetActive(true);
         if (animCoroutine != null) StopCoroutine(animCoroutine);
@@ -84,46 +196,47 @@ public class MenuManager : MonoBehaviour
 
     public void CloseMenu()
     {
+        if (IsResultScreenActive())
+        {
+            HideResultHUD();
+            return;
+        }
         if (menuCanvasGroup == null) return;
-
-        // 설정 패널 열려있으면 먼저 닫기
         if (isSettingsOpen) CloseSettings();
-
         if (animCoroutine != null) StopCoroutine(animCoroutine);
         animCoroutine = StartCoroutine(CloseMenuCoroutine());
     }
 
-    IEnumerator CloseMenuCoroutine()
+    private IEnumerator CloseMenuCoroutine()
     {
         yield return StartCoroutine(AnimatePanel(menuCanvasGroup, false, animDuration));
-
+        if (IsResultScreenActive())
+        {
+            HideResultHUD();
+            yield break;
+        }
         if (menuCanvasGroup == null) yield break;
-        menuPanel.SetActive(false);
-        if (menuBackgroundPanel != null) menuBackgroundPanel.SetActive(false);
+        SetInactive(menuPanel);
+        SetInactive(menuBackgroundPanel);
         isMenuOpen = false;
+        animCoroutine = null;
         Time.timeScale = 1f;
-
-        // BGM 재개 (멈춘 지점부터)
-        if (BGMManager.Instance != null)
-            BGMManager.Instance.ResumeBGM();
+        if (BGMManager.Instance != null) BGMManager.Instance.ResumeBGM();
     }
 
-    // 설정 버튼 On Click()에 연결
     public void OnClickSetting()
     {
+        if (IsResultScreenActive()) return;
         if (isSettingsOpen) CloseSettings();
         else OpenSettings();
     }
 
     public void OpenSettings()
     {
-        if (settingsUI == null) return;
+        if (IsResultScreenActive() || settingsUI == null) return;
         isSettingsOpen = true;
-
-        // 설정 패널을 맨 앞으로
         settingsUI.transform.SetAsLastSibling();
         settingsUI.SetActive(true);
-
         if (settingsCoroutine != null) StopCoroutine(settingsCoroutine);
         settingsCoroutine = StartCoroutine(AnimatePanel(settingsCanvasGroup, true, animDuration));
     }
@@ -135,25 +248,22 @@ public class MenuManager : MonoBehaviour
         settingsCoroutine = StartCoroutine(CloseSettingsCoroutine());
     }
 
-    IEnumerator CloseSettingsCoroutine()
+    private IEnumerator CloseSettingsCoroutine()
     {
         yield return StartCoroutine(AnimatePanel(settingsCanvasGroup, false, animDuration));
-        if (settingsUI != null) settingsUI.SetActive(false);
+        SetInactive(settingsUI);
         isSettingsOpen = false;
+        settingsCoroutine = null;
     }
 
-    // 공용 패널 페이드 애니메이션
-    IEnumerator AnimatePanel(CanvasGroup cg, bool open, float duration)
+    private IEnumerator AnimatePanel(CanvasGroup cg, bool open, float duration)
     {
         if (cg == null) yield break;
-
         float elapsed = 0f;
-        float startAlpha = open ? 0f : 1f;
+        float startAlpha = cg.alpha;
         float endAlpha = open ? 1f : 0f;
-
         cg.interactable = false;
         cg.blocksRaycasts = false;
-
         while (elapsed < duration)
         {
             if (cg == null) yield break;
@@ -162,44 +272,38 @@ public class MenuManager : MonoBehaviour
             cg.alpha = Mathf.Lerp(startAlpha, endAlpha, t);
             yield return null;
         }
-
         if (cg == null) yield break;
         cg.alpha = endAlpha;
-
-        if (open)
+        if (open && !IsResultScreenActive())
         {
             cg.interactable = true;
             cg.blocksRaycasts = true;
         }
     }
 
-    // 계속하기 버튼 On Click()에 연결
     public void OnClickContinue()
     {
         CloseMenu();
     }
 
-    // 다시하기 버튼 On Click()에 연결
     public void OnClickRestart()
     {
-        if (animCoroutine != null) StopCoroutine(animCoroutine);
-        animCoroutine = null;
-
+        StopPanelAnimations();
         Time.timeScale = 1f;
-        if (BGMManager.Instance != null)
-            BGMManager.Instance.ResumeBGM();
+        if (BGMManager.Instance != null) BGMManager.Instance.ResumeBGM();
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 
-    // 나가기 버튼 On Click()에 연결
     public void OnClickExit()
     {
-        if (animCoroutine != null) StopCoroutine(animCoroutine);
-        animCoroutine = null;
-
+        StopPanelAnimations();
         Time.timeScale = 1f;
-        if (BGMManager.Instance != null)
-            BGMManager.Instance.ResumeBGM();
+        if (BGMManager.Instance != null) BGMManager.Instance.ResumeBGM();
         SceneManager.LoadScene("Stage Select");
+    }
+
+    private void OnDestroy()
+    {
+        if (instance == this) instance = null;
     }
 }

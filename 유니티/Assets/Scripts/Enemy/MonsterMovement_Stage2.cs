@@ -40,6 +40,16 @@ public class MonsterMovement_Stage2 : MonoBehaviour
     public float rotationSpeed = 12f;
     public float rotationOffset = -90f;
 
+    [Header("Trojan 전용 바라보는 방향 (20031~20033)")]
+    [Tooltip("Trojan 루트의 Y축 방향 보정. Enemy의 Body001 모델 보정과 별개입니다. 실행 중 이 값을 조절할 수 있습니다.")]
+    public float trojanYawOffset = 0f;
+    private bool IsTrojan => enemyStats != null && enemyStats.enemyID >= 20031 && enemyStats.enemyID <= 20033;
+
+    [Header("Spyware 전용 바라보는 방향 (20041~20043)")]
+    [Tooltip("Spyware 루트의 Y축 보정. 기존 모델 회전, 공중 부유 높이와는 별개입니다. 실행 중 조절 가능합니다.")]
+    public float spywareYawOffset = 0f;
+    private bool IsSpyware => enemyStats != null && enemyStats.enemyID >= 20041 && enemyStats.enemyID <= 20043;
+
     [Header("중앙 타워 공격")]
     [Min(0f)] public float attackDuration = 1.5f;
 
@@ -110,12 +120,13 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         enemyAnimation = GetComponent<EnemyAnimation>();
 
         // 20051은 Stage 2와 3 모두 공용 이동 스크립트만 사용해야 합니다.
-        if (enemyStats != null && enemyStats.enemyID == 20051)
+        if ((enemyStats != null && enemyStats.enemyID == 20051) || GetComponent<MidBossMallox>() != null)
         {
             initializationFailed = true;
-            Debug.LogError("[Stage2 Move] MALLOX(20051)는 MonsterMovement_Stage2를 사용하지 않습니다. " +
-                "MiddleBoss 프리팹에서 MonsterMovement_Stage2 컴포넌트만 제거하고 " +
-                "MonsterMovement를 남겨주세요.", this);
+            // MALLOX는 공용 MonsterMovement가 담당합니다.
+            // 비활성화된 이 컴포넌트는 NavMeshAgent 설정을 변경하지 않습니다.
+            if (showDebugLog)
+                Debug.Log("[Stage2 Move] MALLOX 이동을 공용 MonsterMovement에 맡깁니다.", this);
             enabled = false;
             return;
         }
@@ -555,6 +566,12 @@ public class MonsterMovement_Stage2 : MonoBehaviour
     // NavMeshAgent.updatePosition은 위 Awake/Initialize에서 false로 설정됩니다.
     private void LateUpdate()
     {
+        // Trojan은 애니메이션 평가 이후 루트 방향만 갱신합니다. 경로/위치는 변경하지 않습니다.
+        if ((IsTrojan || IsSpyware) && !initializationFailed && !hasFinished && !isAttacking &&
+            agent != null && agent.enabled && agent.isOnNavMesh &&
+            (enemyStats == null || !enemyStats.IsDeadCheck()))
+            UpdateMonsterRotation(true);
+
         if (!IsWorm2 || !manualWormPositionSync || initializationFailed || hasFinished || isAttacking)
             return;
         if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
@@ -613,12 +630,19 @@ public class MonsterMovement_Stage2 : MonoBehaviour
         agent.angularSpeed = 360f;
     }
 
-    private void UpdateMonsterRotation()
+    private void UpdateMonsterRotation(bool latePass = false)
     {
-        Vector3 direction = agent.desiredVelocity;
+        if ((IsTrojan || IsSpyware) && !latePass) return;
+        Vector3 direction = (IsTrojan || IsSpyware) ? agent.velocity : agent.desiredVelocity;
         direction.y = 0f;
+        if ((IsTrojan || IsSpyware) && direction.sqrMagnitude <= 0.01f)
+        {
+            direction = agent.desiredVelocity;
+            direction.y = 0f;
+        }
         if (direction.sqrMagnitude <= 0.01f) return;
-        Quaternion target = Quaternion.LookRotation(direction) * Quaternion.Euler(0f, rotationOffset, 0f);
+        float yaw = IsTrojan ? trojanYawOffset : (IsSpyware ? spywareYawOffset : rotationOffset);
+        Quaternion target = Quaternion.LookRotation(direction) * Quaternion.Euler(0f, yaw, 0f);
         transform.rotation = Quaternion.Slerp(transform.rotation, target, Time.deltaTime * rotationSpeed);
     }
 

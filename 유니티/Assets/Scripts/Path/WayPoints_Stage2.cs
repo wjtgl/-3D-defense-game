@@ -78,6 +78,9 @@ public class Waypoints_Stage2 : MonoBehaviour
     {
         if (GameManager.instance != null && GameManager.instance.isGameOver) return;
 
+        // Stage 2 MALLOX는 CSV의 A/B/랜덤 요청과 관계없이 A로 소환합니다.
+        if (enemyID == 20051) pathIdx = 0;
+
         if (pathIdx != 0 && pathIdx != 1)
         {
             Debug.LogError($"[Stage2 Spawn] 잘못된 pathIndex={pathIdx} (0=A, 1=B)", this);
@@ -116,7 +119,7 @@ public class Waypoints_Stage2 : MonoBehaviour
         // MidBossMallox의 RequireComponent(typeof(MonsterMovement))와 충돌 방지.
         bool isMallox = enemyID == 20051;
         bool validMovement = isMallox
-            ? (standardMovement != null && stage2Movement == null)
+            ? (standardMovement != null)
             : (stage2Movement != null && standardMovement == null);
         if (!validMovement)
         {
@@ -176,7 +179,9 @@ public class Waypoints_Stage2 : MonoBehaviour
                 Destroy(enemyObj);
                 return;
             }
-            movement.pathIndex = pathIdx;
+            movement.pathIndex = 0;
+            MonsterMovement_Stage2 duplicate = enemyObj.GetComponent<MonsterMovement_Stage2>();
+            if (duplicate != null) duplicate.enabled = false;
         }
         else
         {

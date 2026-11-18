@@ -157,6 +157,20 @@ public class Waypoints : MonoBehaviour
             GameManager.instance.isGameOver)
             return;
 
+        // CSV 웨이브 외의 스킬/외부 호출도 실제 생성 전에 B로 통일합니다.
+        string spawnSceneName = gameObject.scene.name
+            .Replace(" ", "").Replace("_", "");
+        bool isStage3Boss =
+            string.Equals(spawnSceneName, "Stage3", StringComparison.OrdinalIgnoreCase) &&
+            (enemyID == 20051 || enemyID == 20052);
+
+        if (isStage3Boss)
+        {
+            if (showDebugLog && pathIdx != 1)
+                Debug.Log($"[Waypoints] Stage 3 보스 {enemyID}: 요청 경로 {pathIdx} → B(1)로 고정", this);
+            pathIdx = 1;
+        }
+
         if (pathIdx != 0 && pathIdx != 1)
         {
             Debug.LogError(

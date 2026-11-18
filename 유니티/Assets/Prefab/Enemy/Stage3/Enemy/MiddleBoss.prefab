@@ -78,19 +78,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8396670001580682531, guid: 36ddfb03dc21c1e42b166f7f9907d184, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.47771442
+      value: -0.000000030908623
       objectReference: {fileID: 0}
     - target: {fileID: -8396670001580682531, guid: 36ddfb03dc21c1e42b166f7f9907d184, type: 3}
       propertyPath: m_LocalRotation.x
-      value: -0.47771442
+      value: 0.000000030908623
       objectReference: {fileID: 0}
     - target: {fileID: -8396670001580682531, guid: 36ddfb03dc21c1e42b166f7f9907d184, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0.5213338
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8396670001580682531, guid: 36ddfb03dc21c1e42b166f7f9907d184, type: 3}
       propertyPath: m_LocalRotation.z
-      value: 0.5213338
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: 919132149155446097, guid: 36ddfb03dc21c1e42b166f7f9907d184, type: 3}
       propertyPath: m_Name
@@ -189,7 +189,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Enemy
   enemyID: 20051
   targetVisualTransform: {fileID: 2591543786128704979}
-  modelCenterOffset: {x: -90, y: 95, z: 0}
+  modelCenterOffset: {x: -90, y: 180, z: 0}
   enableAirVisual: 1
   airVisualHeight: 1.5
   airHoverAmplitude: 0.15
@@ -249,7 +249,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1e0bf6cff19b69540ac4e8a17ce3f268, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MonsterMovement
-  pathIndex: 0
+  pathIndex: 1
   navMeshSearchRadius: 5
   maxHeightDifference: 0.75
   waypointHorizontalTolerance: 1
@@ -266,6 +266,13 @@ MonoBehaviour:
   attackDuration: 1.5
   showDebugLog: 0
   stage2MalloxManualPositionSync: 1
+  stage3ManualPositionSync: 1
+  stage3FixPhysicsAndRootMotion: 1
+  stage3HorizontalTolerance: 2
+  stage3VerticalTolerance: 5
+  stage3RequireFinalWaypointForGoal: 1
+  stage3GoalReachHorizontal: 1.25
+  stage3GoalReachVertical: 2
   disableWormRootMotion: 1
   diagnoseStationaryWorm: 1
   wormDiagnosticInterval: 3

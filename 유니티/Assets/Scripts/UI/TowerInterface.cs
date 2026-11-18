@@ -51,9 +51,9 @@ public class TowerInterface : MonoBehaviour
 
     private static readonly string[,] descTexts = new string[3, 3]
     {
-        { "LVL 1 퍼지", "LVL 2 퍼지", "LVL 3 퍼지" },
-        { "LVL 1 퀀텀 필", "LVL 2 퀀텀 필", "LVL 3 퀀텀 필" },
-        { "LVL 1 인터럽트", "LVL 2 인터럽트", "LVL 3 인터럽트" }
+        { "퍼지", "퍼지", "퍼지" },
+        { "퀀텀 필", "퀀텀 필", "퀀텀 필" },
+        { "인터럽트", "인터럽트", "인터럽트" }
     };
 
     private Turret currentTurret;
