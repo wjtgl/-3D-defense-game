@@ -304,6 +304,14 @@ MonoBehaviour:
   rotationOffset: -90
   attackDuration: 1.5
   showDebugLog: 1
+  stage2MalloxManualPositionSync: 1
+  stage3ManualPositionSync: 1
+  stage3FixPhysicsAndRootMotion: 1
+  stage3HorizontalTolerance: 2
+  stage3VerticalTolerance: 5
+  stage3RequireFinalWaypointForGoal: 1
+  stage3GoalReachHorizontal: 1.25
+  stage3GoalReachVertical: 2
   disableWormRootMotion: 1
   diagnoseStationaryWorm: 1
   wormDiagnosticInterval: 3
@@ -340,12 +348,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9e93d334cdfbcbb4da4b3b636f8ac2da, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossDiamondMovement
-  diamondPoints:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  diamondPoints: []
   waypointParentName: BossDiamondWaypoints
   waypointObjectName: BossDiamondWaypoints
   preferSceneParentPoints: 1

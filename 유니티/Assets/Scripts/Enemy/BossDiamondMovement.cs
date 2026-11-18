@@ -66,6 +66,7 @@ public class BossDiamondMovement : MonoBehaviour
     [Header("디버그")]
     [SerializeField] private bool showDebugLog = true;
 
+    private bool usingCustomBRoute;
     private NavMeshAgent agent;
     private Enemy enemy;
     private MonsterMovement normalMovement;
@@ -106,7 +107,9 @@ public class BossDiamondMovement : MonoBehaviour
         if (normalMovement != null)
             normalMovement.enabled = false;
 
-        if (!FindDiamondPoints())
+        int spawnPathIndex = normalMovement != null ? normalMovement.pathIndex : 0;
+
+        if (!FindDiamondPoints(spawnPathIndex))
         {
             Debug.LogError("[LOCKBIT] 이동 포인트 검색 실패. 씬의 BossDiamondWaypoints에 자식 포인트를 두 개 이상 배치하세요.", this);
             yield break;
@@ -118,9 +121,8 @@ public class BossDiamondMovement : MonoBehaviour
         // Waypoints.SpawnEnemy()가 Instantiate 직후 MonsterMovement.pathIndex를
         // 0(A) 또는 1(B)로 기록합니다. Start에서 한 프레임 기다렸으므로
         // 비활성화된 MonsterMovement에서도 경로 값을 안전하게 읽을 수 있습니다.
-        int spawnPathIndex = normalMovement != null ? normalMovement.pathIndex : 0;
         int requestedPointNumber = spawnPathIndex == 1
-            ? firstPointForPathB
+            ? (usingCustomBRoute ? 1 : firstPointForPathB)
             : firstPointForPathA;
 
         // 포인트 번호는 Inspector에서 1부터, 배열 인덱스는 0부터 시작합니다.
@@ -177,7 +179,7 @@ public class BossDiamondMovement : MonoBehaviour
         return null;
     }
 
-    private bool FindDiamondPoints()
+    private bool FindDiamondPoints(int spawnPathIndex)
     {
         Transform routeParent = FindSceneTransform(waypointParentName);
 
@@ -188,12 +190,13 @@ public class BossDiamondMovement : MonoBehaviour
             BossDiamondRoute configuredRoute = routeParent.GetComponent<BossDiamondRoute>();
             if (configuredRoute != null)
             {
-                if (!configuredRoute.TryGetRoute(out Transform[] configuredPoints, out string error))
+                if (!configuredRoute.TryGetRoute(spawnPathIndex, out Transform[] configuredPoints, out string error))
                 {
                     Debug.LogError($"[LOCKBIT] BossDiamondRoute 설정 오류: {error}", configuredRoute);
                     return false;
                 }
                 diamondPoints = configuredPoints;
+                usingCustomBRoute = spawnPathIndex == 1 && configuredRoute.HasCustomBRoute;
                 if (showDebugLog)
                     Debug.Log($"[LOCKBIT] BossDiamondRoute에서 {diamondPoints.Length}개 포인트를 읽었습니다.", configuredRoute);
                 return true;

@@ -17220,7 +17220,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 058b58eadd471cd438f47ace0da913d0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResultScreenUI
-  nextSceneName: Stage 2
+  nextSceneName: Stage 3
   stageText: {fileID: 542218235}
   stageTextInfo: {fileID: 924471535}
   clearTimeText: {fileID: 1840338080}

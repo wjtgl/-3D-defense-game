@@ -328,6 +328,14 @@ public class Waypoints : MonoBehaviour
 
         spawnedMovement.pathIndex = pathIdx;
 
+        // 웜 프리팹의 물리 설정이 잘못 저장되어 있어도,
+        // 인스턴스에 생성 직후 안전한 Rigidbody 설정을 적용합니다.
+        // NavMeshAgent가 이동을 담당하고 Rigidbody는 트리거 충돌만 처리합니다.
+        if (enemyID >= 20011 && enemyID <= 20013)
+        {
+            ConfigureWormPhysics(enemyObject, enemyID);
+        }
+
         if (showDebugLog)
         {
             Debug.Log(
@@ -338,6 +346,32 @@ public class Waypoints : MonoBehaviour
                 $"실제 좌표: {enemyObject.transform.position}",
                 enemyObject
             );
+        }
+    }
+
+    private void ConfigureWormPhysics(GameObject enemyObject, int enemyID)
+    {
+        Rigidbody body = enemyObject.GetComponent<Rigidbody>();
+        if (body != null)
+        {
+            // 비운동학적 Rigidbody + FreezeAll은 NavMeshAgent 이동을 막을 수 있음.
+            body.isKinematic = true;
+            body.useGravity = false;
+            body.constraints = RigidbodyConstraints.FreezeRotation;
+        }
+
+        Animator[] animators = enemyObject.GetComponentsInChildren<Animator>(true);
+        foreach (Animator animator in animators)
+        {
+            if (animator != null)
+                animator.applyRootMotion = false;
+        }
+
+        if (showDebugLog)
+        {
+            string state = body == null ? "Rigidbody 없음" :
+                $"Kinematic={body.isKinematic}, Gravity={body.useGravity}, Constraints={body.constraints}";
+            Debug.Log($"[Waypoints] Worm 물리 초기화 Enemy={enemyID} Path={(enemyObject.GetComponent<MonsterMovement>().pathIndex == 0 ? "A" : "B")} / {state}", enemyObject);
         }
     }
 
@@ -455,11 +489,25 @@ public class Waypoints : MonoBehaviour
             spawnPoints[pathIdx] != null)
         {
             Transform spawn = spawnPoints[pathIdx];
-            if (spawn == leftWayPoints || spawn == rightWayPoints)
+            // Stage 3 씬에서 SpawnPoints[0/1]에 경로 부모 자체가 저장된 경우가 있습니다.
+            // 부모 Transform의 원점을 소환점으로 쓰지 말고 해당 A/B 첫 포인트를 사용.
+            if (spawn == expectedParent)
             {
-                Debug.LogError(
-                    $"[Waypoints] SpawnPoints[{pathIdx}]에 경로 그룹 자체가 연결되어 있습니다. " +
-                    "실제 SpawnPoint 또는 개별 웨이포인트를 연결하세요.", this);
+                if (targetPath == null || targetPath.Length == 0 || targetPath[0] == null)
+                {
+                    Debug.LogError($"[Waypoints] 경로 {(pathIdx == 0 ? "A" : "B")}의 첫 번째 포인트가 없습니다.", this);
+                    return false;
+                }
+                spawnPosition = targetPath[0].position;
+                Debug.LogWarning($"[Stage3 A/B] SpawnPoints[{pathIdx}]에 '{spawn.name}' 부모가 연결되어 있어 " +
+                                 $"실제 첫 번째 자식 '{targetPath[0].name}'에서 소환합니다. " +
+                                 "가능하면 Inspector에서 개별 SpawnPoint로 변경하세요.", this);
+                return true;
+            }
+            if (spawn == otherParent)
+            {
+                Debug.LogError($"[Waypoints] SpawnPoints[{pathIdx}]에 반대 경로의 부모가 연결되었습니다. " +
+                               "A/B 소환점 연결을 확인하세요.", this);
                 return false;
             }
 
